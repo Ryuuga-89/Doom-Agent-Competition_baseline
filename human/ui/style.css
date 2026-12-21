@@ -1,0 +1,32 @@
+body { margin: 1rem auto; max-width: 900px; color: #eee; background: #171a20; font-family: sans-serif; }
+canvas { display: block; max-width: 100%; height: auto; background: #000; cursor: crosshair; }
+input, button { padding: .6rem; }
+
+#game-controls { margin-bottom: .6rem; }
+#fullscreen-error { margin: .4rem 0 0; color: #ffb4ab; }
+
+#game-stage:fullscreen {
+  display: grid;
+  place-items: center;
+  background: #000;
+}
+
+#game-stage:fullscreen canvas {
+  width: min(100vw, calc(100vh * 4 / 3));
+  width: min(100vw, calc(100dvh * 4 / 3));
+  aspect-ratio: 4 / 3;
+}
+
+#game-stage:fullscreen .game-chrome {
+  position: absolute;
+  inset-block-start: .75rem;
+  inset-inline-end: .75rem;
+  box-sizing: border-box;
+  max-width: calc(100% - 1.5rem);
+  padding: .5rem;
+  background: #171a20ed;
+  border-radius: .25rem;
+}
+
+#game-stage:fullscreen #status { margin: 0 0 .4rem; }
+#game-stage:fullscreen #game-controls { margin: 0; }

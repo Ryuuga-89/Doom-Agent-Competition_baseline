@@ -1,0 +1,17 @@
+{
+  "cases": 9,
+  "errors": [],
+  "verified_actions": 151200,
+  "verified_rgb_inputs": 151200,
+  "combat_confirmed_matches": [
+    "v29-visual-s42-r0",
+    "v29-visual-s42-r1",
+    "v29-visual-s123-r0",
+    "v29-visual-s123-r1",
+    "v29-visual-s2026-r0",
+    "v29-visual-s2026-r1"
+  ],
+  "analysis_source_sha256": "50af024557b7a84ace846d2bdeb80fbd967494fec949f20a5bacfcc41e967363",
+  "verdict": "COMBAT_CONFIRMED",
+  "note": "fixed seeds do not imply identical observation/action/outcome series; HP drops alone are not player damage proof"
+}

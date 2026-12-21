@@ -1,0 +1,122 @@
+[
+  {
+    "phase": "smoke",
+    "case": "visual-s42-r0",
+    "original": "/tmp/v29-smoke-visual-s42-r0/jobs/dfd60310a89745069f57c19fa71b9dda/recordings/artifacts/matches/v29-smoke-visual-s42-r0/history.jsonl",
+    "archived": "/checkout/battle/artifacts/issue29-archive/smoke/visual-s42-r0/history.jsonl",
+    "bytes": 268412541,
+    "sha256": "7ddd1389ed71710a2f95deab151d6c7fbe721fc7b3982c128ba9e54cb3831d90",
+    "truncated": true,
+    "format": "issue29-rgb-zlib-jsonl-v1"
+  },
+  {
+    "phase": "smoke2",
+    "case": "visual-s42-r0",
+    "original": "/tmp/v29-smoke-visual-s42-r0/jobs/5e9355eaccc14110947a95b5e7682b24/recordings/artifacts/matches/v29-smoke-visual-s42-r0/history.jsonl",
+    "archived": "/checkout/battle/artifacts/issue29-archive/smoke2/visual-s42-r0/history.jsonl",
+    "bytes": 259580856,
+    "sha256": "160b46335064c498cc1e4c67a5b98e0ec76332f3c1a0efcc94a2e8f53a08e1ea",
+    "truncated": false,
+    "format": "issue29-rgb-xor-zlib-jsonl-v1"
+  },
+  {
+    "phase": "smoke3",
+    "case": "visual-s42-r0",
+    "original": "/tmp/v29-smoke-visual-s42-r0/jobs/962f4642133b4faea396e04006838beb/recordings/artifacts/matches/v29-smoke-visual-s42-r0/history.jsonl",
+    "archived": "/checkout/battle/artifacts/issue29-archive/smoke3/visual-s42-r0/history.jsonl",
+    "bytes": 186268224,
+    "sha256": "1ff8fcedfe5795a9ec54589d37ef47e7ad2d3a88542658e358985ebaf1bf91f4",
+    "truncated": false,
+    "format": "issue29-rgb-palette-zlib-jsonl-v1"
+  },
+  {
+    "phase": "main",
+    "case": "fire-s42-r0",
+    "original": "/tmp/v29-fire-s42-r0/jobs/75d1d11a6bbc4fbbbc4e0eaab428fdf1/recordings/artifacts/matches/v29-fire-s42-r0/history.jsonl",
+    "archived": "/checkout/battle/artifacts/issue29-archive/main/fire-s42-r0/history.jsonl",
+    "bytes": 228758733,
+    "sha256": "c43bf2e49bc9c5b08ae660ac7277ce675a5a37edd1c4be789974dbe8a56eb5ad",
+    "truncated": false,
+    "format": "issue29-rgb-palette-zlib-jsonl-v1"
+  },
+  {
+    "phase": "main",
+    "case": "explore-s42-r0",
+    "original": "/tmp/v29-explore-s42-r0/jobs/6bbec698133b42d7a7cfc95828514709/recordings/artifacts/matches/v29-explore-s42-r0/history.jsonl",
+    "archived": "/checkout/battle/artifacts/issue29-archive/main/explore-s42-r0/history.jsonl",
+    "bytes": 164160504,
+    "sha256": "6134eb4cbe840a46d80289bb9b1cc31fcce6b6c61ca30c7c722660c47204ae7b",
+    "truncated": false,
+    "format": "issue29-rgb-palette-zlib-jsonl-v1"
+  },
+  {
+    "phase": "main",
+    "case": "wall-s42-r0",
+    "original": "/tmp/v29-wall-s42-r0/jobs/c43b2f936aa84d0abaf41326b99f40a4/recordings/artifacts/matches/v29-wall-s42-r0/history.jsonl",
+    "archived": "/checkout/battle/artifacts/issue29-archive/main/wall-s42-r0/history.jsonl",
+    "bytes": 172538287,
+    "sha256": "757dffa0718936a44cc4256c786a2d57d716693affcce878f783863fb8af7ce7",
+    "truncated": false,
+    "format": "issue29-rgb-palette-zlib-jsonl-v1"
+  },
+  {
+    "phase": "main",
+    "case": "visual-s42-r0",
+    "original": "/tmp/v29-visual-s42-r0/jobs/35a1ab5b87e1417bb556300f7da11ad3/recordings/artifacts/matches/v29-visual-s42-r0/history.jsonl",
+    "archived": "/checkout/battle/artifacts/issue29-archive/main/visual-s42-r0/history.jsonl",
+    "bytes": 180143925,
+    "sha256": "87c689d697d7221c723ea559e474b69c5c4fd20f16ffd62d7056f6a1ec714aa0",
+    "truncated": false,
+    "format": "issue29-rgb-palette-zlib-jsonl-v1"
+  },
+  {
+    "phase": "main",
+    "case": "visual-s42-r1",
+    "original": "/tmp/v29-visual-s42-r1/jobs/14151978e7b14a2d88ef597c1225f55c/recordings/artifacts/matches/v29-visual-s42-r1/history.jsonl",
+    "archived": "/checkout/battle/artifacts/issue29-archive/main/visual-s42-r1/history.jsonl",
+    "bytes": 179427933,
+    "sha256": "9301d125e2657b9abd54c50515cecb4b5e5530354146cba799a1249dfbb81136",
+    "truncated": false,
+    "format": "issue29-rgb-palette-zlib-jsonl-v1"
+  },
+  {
+    "phase": "main",
+    "case": "visual-s123-r0",
+    "original": "/tmp/v29-visual-s123-r0/jobs/4a0dc840a899442b9e772223d055cf87/recordings/artifacts/matches/v29-visual-s123-r0/history.jsonl",
+    "archived": "/checkout/battle/artifacts/issue29-archive/main/visual-s123-r0/history.jsonl",
+    "bytes": 179019237,
+    "sha256": "7f67a269e62c510dfcc45990bdbb2737bdaaba2cf379c456a9da443373cebcb2",
+    "truncated": false,
+    "format": "issue29-rgb-palette-zlib-jsonl-v1"
+  },
+  {
+    "phase": "main",
+    "case": "visual-s123-r1",
+    "original": "/tmp/v29-visual-s123-r1/jobs/7ce73b9b66b245da85743c74c31554ee/recordings/artifacts/matches/v29-visual-s123-r1/history.jsonl",
+    "archived": "/checkout/battle/artifacts/issue29-archive/main/visual-s123-r1/history.jsonl",
+    "bytes": 180343779,
+    "sha256": "d388ddd505c21739cfa7d11c5cd050df020403b3031df62ea076939e01f19299",
+    "truncated": false,
+    "format": "issue29-rgb-palette-zlib-jsonl-v1"
+  },
+  {
+    "phase": "main",
+    "case": "visual-s2026-r0",
+    "original": "/tmp/v29-visual-s2026-r0/jobs/adf5ab2a4da240f59dbbc9ff0dc09c8d/recordings/artifacts/matches/v29-visual-s2026-r0/history.jsonl",
+    "archived": "/checkout/battle/artifacts/issue29-archive/main/visual-s2026-r0/history.jsonl",
+    "bytes": 179018319,
+    "sha256": "df182c2211ccf646996ab773d14eb609fd517cf043cf88cbed133676857ad693",
+    "truncated": false,
+    "format": "issue29-rgb-palette-zlib-jsonl-v1"
+  },
+  {
+    "phase": "main",
+    "case": "visual-s2026-r1",
+    "original": "/tmp/v29-visual-s2026-r1/jobs/66366c8d0510433f93c9d9c3f44cc4c1/recordings/artifacts/matches/v29-visual-s2026-r1/history.jsonl",
+    "archived": "/checkout/battle/artifacts/issue29-archive/main/visual-s2026-r1/history.jsonl",
+    "bytes": 175263721,
+    "sha256": "17d1cc356c8ebba45cd6cf79649cebe762e5f67b43eac0c2e4fcddbaf45e2fa8",
+    "truncated": false,
+    "format": "issue29-rgb-palette-zlib-jsonl-v1"
+  }
+]

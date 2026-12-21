@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "results_verified": 132,
+  "containers_verified": 396,
+  "operational_failures": [
+    "v32-sf-000",
+    "v32-sf-001"
+  ],
+  "gates": {
+    "random_100_completed": true,
+    "visual_30_completed": true,
+    "sf_2_completed": false,
+    "all_planned_results_obtained": true
+  },
+  "errors": [],
+  "final_owned_containers": [],
+  "final_resources": [],
+  "final_workers": [],
+  "new_host_vizdoom_ipc": [],
+  "scope": "live Docker owner-label queries; process PID/start/UID/boot checks; engine per-result cleanup; private IPC removed with containers"
+}

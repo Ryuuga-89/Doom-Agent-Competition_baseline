@@ -1,0 +1,2081 @@
+{
+  "smoke": {
+    "started_unix": 1794423857.5951176,
+    "smoke": true,
+    "cases": {
+      "visual-s42-r0": {
+        "mode": "visual",
+        "state_dir": "/tmp/v29-smoke-visual-s42-r0",
+        "config": {
+          "schema_version": 1,
+          "match_id": "v29-smoke-visual-s42-r0",
+          "game_profile": {
+            "id": "duel-ai-vs-ai",
+            "version": "1.0.0"
+          },
+          "seed": 42,
+          "participants": [
+            {
+              "slot": 0,
+              "id": "visual-0",
+              "kind": "ai",
+              "image": "vizdoom-visual:issue29"
+            },
+            {
+              "slot": 1,
+              "id": "visual-1",
+              "kind": "ai",
+              "image": "vizdoom-visual:issue29"
+            }
+          ],
+          "recording": {
+            "actions": true,
+            "observations": true,
+            "events": true,
+            "referee": false,
+            "demos": false,
+            "video": false,
+            "max_bytes": 268435456,
+            "directory": "artifacts/matches"
+          },
+          "sandbox_policy": {
+            "id": "default-cpu",
+            "version": "1.0.0"
+          }
+        },
+        "result": {
+          "schema_version": 1,
+          "match_id": "v29-smoke-visual-s42-r0",
+          "game_profile": {
+            "id": "duel-ai-vs-ai",
+            "version": "1.0.0"
+          },
+          "seed": 42,
+          "participants": [
+            {
+              "slot": 0,
+              "id": "visual-0",
+              "kind": "ai",
+              "image": "vizdoom-visual:issue29"
+            },
+            {
+              "slot": 1,
+              "id": "visual-1",
+              "kind": "ai",
+              "image": "vizdoom-visual:issue29"
+            }
+          ],
+          "agent_profiles": [
+            {
+              "slot": 0,
+              "id": "v29-visual",
+              "version": "1.0.0"
+            },
+            {
+              "slot": 1,
+              "id": "v29-visual",
+              "version": "1.0.0"
+            }
+          ],
+          "reason": "time_limit",
+          "completed": true,
+          "outcome": "win",
+          "winner_slot": 1,
+          "stats": [
+            {
+              "slot": 0,
+              "participant_id": "visual-0",
+              "frags": -1,
+              "deaths": 6,
+              "kills": null
+            },
+            {
+              "slot": 1,
+              "participant_id": "visual-1",
+              "frags": 3,
+              "deaths": 2,
+              "kills": null
+            }
+          ],
+          "start_tic": 1,
+          "end_tic": 8401,
+          "stats_tic": 8401,
+          "game_tics": 8400,
+          "decisions": 8400,
+          "invalid_actions": [
+            0,
+            0
+          ],
+          "elapsed_seconds": 27.598,
+          "pacing": {
+            "mode": "fast",
+            "ticrate": 35,
+            "overrun_policy": "catch_up_without_skipping",
+            "game_tics": 8400,
+            "elapsed_seconds": 25.94759587198496,
+            "game_tics_per_second": 323.7294137554105,
+            "sleep_seconds": 0.0,
+            "late_tics": 0,
+            "max_lag_seconds": 0.0,
+            "last_lag_seconds": 0.0
+          },
+          "failure": null,
+          "failure_class": null,
+          "resources": {
+            "controller": {
+              "measured_at": "after_engine_cleanup",
+              "controller_cpu_seconds": 14.293905428,
+              "children_cpu_seconds": 17.793539,
+              "controller_max_rss_bytes": 312172544,
+              "largest_child_max_rss_bytes": 56463360,
+              "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+            },
+            "runtime_elapsed_seconds": 29.806,
+            "docker_limits": {
+              "id": "default-cpu",
+              "version": "1.0.0",
+              "cpus": 1.0,
+              "memory": 268435456,
+              "pids": 32,
+              "wall_seconds": 360.0
+            },
+            "container_usage": null,
+            "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+            "container_exit_states": [
+              {
+                "role": "agent-1",
+                "oom_killed": false,
+                "exit_code": 0,
+                "running": false,
+                "measured_at": "before_container_removal"
+              },
+              {
+                "role": "agent-0",
+                "oom_killed": false,
+                "exit_code": 0,
+                "running": false,
+                "measured_at": "before_container_removal"
+              },
+              {
+                "role": "server",
+                "oom_killed": false,
+                "exit_code": 0,
+                "running": false,
+                "measured_at": "before_container_removal"
+              }
+            ]
+          },
+          "cleanup": {
+            "engine": {
+              "workers_alive": [],
+              "engines_alive": {},
+              "owned_ipc_remaining": [],
+              "removed_owned_ipc": [],
+              "exitcodes": [
+                0,
+                0
+              ]
+            },
+            "runtime": {
+              "containers_remaining": [],
+              "filesystem_remaining": []
+            },
+            "recovery": {
+              "containers_remaining": [],
+              "filesystem_remaining": [],
+              "recording": null
+            },
+            "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+          },
+          "recording": {
+            "format": "issue29-rgb-zlib-jsonl-v1",
+            "bytes": 268412541,
+            "records": 20618,
+            "max_bytes": 268435456,
+            "truncated": true,
+            "error": null,
+            "sha256": "7ddd1389ed71710a2f95deab151d6c7fbe721fc7b3982c128ba9e54cb3831d90",
+            "measured_at": "controller_exit",
+            "partial": false,
+            "path": "/tmp/v29-smoke-visual-s42-r0/jobs/dfd60310a89745069f57c19fa71b9dda/recordings/artifacts/matches/v29-smoke-visual-s42-r0/history.jsonl",
+            "recovered_bytes": 268412541,
+            "recovered_sha256": "7ddd1389ed71710a2f95deab151d6c7fbe721fc7b3982c128ba9e54cb3831d90"
+          },
+          "provenance": {
+            "resolved_images": [
+              "sha256:61c80ab367a4a8ecfcb2d12b321bcd921fad604a4d7693cacc52b10677c47176",
+              "sha256:b562d2249ce16cb6a59498386c955c7d56ac90f5b97692b237c9b50e87daed14",
+              "sha256:b562d2249ce16cb6a59498386c955c7d56ac90f5b97692b237c9b50e87daed14"
+            ],
+            "profile_id": "duel-ai-vs-ai",
+            "profile_version": "1.0.0",
+            "profile_sha256": "d5c64b50c6bea44b467ee5fe63d89eeb65d5a229e94996bd792c50dbfc97b2a9",
+            "config_sha256": "f93b575d6bcbd23298332bb02ad64ae8f142ac342eb35fa408409f369feff25c",
+            "scenario": {
+              "config": "ssl2.cfg",
+              "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+              "wad": "ssl2.wad",
+              "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+              "map": "map01",
+              "engine_version": "1.3.2"
+            }
+          },
+          "reproducibility": {
+            "initial_public_sha256": [
+              "969cdaf31d849def2abdaf5a8e29cc6e716c8a005bdb092c85cf8eb87bda886e",
+              "d1b906712d7e4a7484a57156a9ccc5c84f758d67bb93bce4ea3ef791219346bb"
+            ],
+            "accepted_action_series_sha256": "ba725c8584526c308df19fe0c9b9e198c195c69de66466444ee2ac7f29febf27"
+          }
+        },
+        "environment": {
+          "base_sha": "3b78e4fb1423d51e635396c7b8a68110f60ef37a",
+          "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.43",
+          "python": "3.12.13",
+          "docker": "29.9.2",
+          "profile": {
+            "schema_version": 1,
+            "id": "duel-ai-vs-ai",
+            "version": "1.0.0",
+            "scenario": {
+              "config": "ssl2.cfg",
+              "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+              "wad": "ssl2.wad",
+              "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+              "map": "map01",
+              "engine_version": "1.3.2"
+            },
+            "rules": {
+              "mode": "deathmatch",
+              "ticrate": 35,
+              "episode_timeout": 8400,
+              "frag_limit": 0,
+              "respawn_delay_tics": 70,
+              "force_respawn": true,
+              "spawn_farthest": true,
+              "respawn_protect": true,
+              "autoaim": false,
+              "crouch": false,
+              "jump": false,
+              "freelook": false,
+              "level_exit": false
+            },
+            "pacing": "fast",
+            "decision_interval": 1,
+            "players": [
+              {
+                "slot": 0,
+                "kind": "ai",
+                "rendering": {
+                  "image": {
+                    "width": 160,
+                    "height": 120,
+                    "format": "RGB8_CHW"
+                  },
+                  "hud": true,
+                  "crosshair": true,
+                  "weapon": true,
+                  "decals": false,
+                  "particles": false
+                },
+                "measurements": [
+                  {
+                    "name": "health",
+                    "dtype": "int",
+                    "minimum": -1000000,
+                    "maximum": 200
+                  },
+                  {
+                    "name": "armor",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 200
+                  },
+                  {
+                    "name": "ammo",
+                    "dtype": "int",
+                    "minimum": -1,
+                    "maximum": 10000
+                  },
+                  {
+                    "name": "dead",
+                    "dtype": "bool",
+                    "minimum": null,
+                    "maximum": null
+                  },
+                  {
+                    "name": "selected_weapon",
+                    "dtype": "int",
+                    "minimum": -1,
+                    "maximum": 9
+                  },
+                  {
+                    "name": "user2",
+                    "dtype": "int",
+                    "minimum": -2147483648,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "attack_ready",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "name": "player_count",
+                    "dtype": "int",
+                    "minimum": 1,
+                    "maximum": 16
+                  },
+                  {
+                    "name": "weapon0",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon1",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon2",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon3",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon4",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon5",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon6",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon7",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo0",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo1",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo2",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo3",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo4",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo5",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo6",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo7",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  }
+                ]
+              },
+              {
+                "slot": 1,
+                "kind": "ai",
+                "rendering": {
+                  "image": {
+                    "width": 160,
+                    "height": 120,
+                    "format": "RGB8_CHW"
+                  },
+                  "hud": true,
+                  "crosshair": true,
+                  "weapon": true,
+                  "decals": false,
+                  "particles": false
+                },
+                "measurements": [
+                  {
+                    "name": "health",
+                    "dtype": "int",
+                    "minimum": -1000000,
+                    "maximum": 200
+                  },
+                  {
+                    "name": "armor",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 200
+                  },
+                  {
+                    "name": "ammo",
+                    "dtype": "int",
+                    "minimum": -1,
+                    "maximum": 10000
+                  },
+                  {
+                    "name": "dead",
+                    "dtype": "bool",
+                    "minimum": null,
+                    "maximum": null
+                  },
+                  {
+                    "name": "selected_weapon",
+                    "dtype": "int",
+                    "minimum": -1,
+                    "maximum": 9
+                  },
+                  {
+                    "name": "user2",
+                    "dtype": "int",
+                    "minimum": -2147483648,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "attack_ready",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "name": "player_count",
+                    "dtype": "int",
+                    "minimum": 1,
+                    "maximum": 16
+                  },
+                  {
+                    "name": "weapon0",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon1",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon2",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon3",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon4",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon5",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon6",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon7",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo0",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo1",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo2",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo3",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo4",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo5",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo6",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo7",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  }
+                ]
+              }
+            ],
+            "action": {
+              "buttons": [
+                "move_forward",
+                "move_backward",
+                "move_left",
+                "move_right",
+                "attack",
+                "speed",
+                "use"
+              ],
+              "exclusive_groups": [
+                [
+                  "move_forward",
+                  "move_backward"
+                ],
+                [
+                  "move_left",
+                  "move_right"
+                ]
+              ],
+              "turn_delta": {
+                "minimum": -15.0,
+                "maximum": 15.0
+              },
+              "weapon_min": 0,
+              "weapon_max": 7
+            }
+          },
+          "assets": {
+            "ssl2.cfg": {
+              "bytes": 1578,
+              "sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d"
+            },
+            "ssl2.wad": {
+              "bytes": 330798,
+              "sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601"
+            }
+          },
+          "source": {
+            "src/vizdoom_battle/__init__.py": "a7ffc24140faca8ba965094999755aebffbf08f68192c3eb8af82ecf5a8d2c49",
+            "src/vizdoom_battle/agent_runner.py": "6086e8bcf082d42d4bff9d5cf39b360748c02c5f752f265c825be82ab99f263c",
+            "src/vizdoom_battle/agent_session.py": "732c7266b68f38ed9113e27a64dffd4fac3e78ba50643bc30499292d3981a3de",
+            "src/vizdoom_battle/container_entry.py": "c5bf396ecd76d6eb008ad449f39abbd98e7624d810c706f1045878fa9ee1c4d6",
+            "src/vizdoom_battle/engine_workers.py": "e53623f7358b7d82b25d5433120f426e33afe34489d4247e5fcd119ec7a51d53",
+            "src/vizdoom_battle/evaluation.py": "6c2565694c0a333535adeceec0b4f0b7230ff2111910cc33965e5f3f9a75a67c",
+            "src/vizdoom_battle/game_io.py": "5e69f3acbd43a02ab085076f478a7fd367700880c4450dcd2f573c5f3891fbf2",
+            "src/vizdoom_battle/human_client.py": "a670ff913b90e8acf35be52292d5b88a28d021007cd100ecb8c1fa849cdd52cd",
+            "src/vizdoom_battle/local_match.py": "8c8020a819e02e36ea4dabcd6b793336b8daac4f7c1462e565ea1b087b87b72e",
+            "src/vizdoom_battle/match_config.py": "3237398d69d3c98f1e58748fc1adf986968cf322b91e7e3103dbdd034b489fd8",
+            "src/vizdoom_battle/match_controller.py": "ea30d4063b0cd872b63430326ca7e3c384c9e5737883c9c863621ec2e06da6f6",
+            "src/vizdoom_battle/orchestrator.py": "76fe389193bff2ebe929e389b284a0b6314b98e50b35f6da32c18eb18769b577",
+            "src/vizdoom_battle/ownership.py": "215c97064bb83b1ccd3d4800f604b69e4b23f124015cf199b31c5761617c8593",
+            "src/vizdoom_battle/pacing.py": "dba9a5bd20a86df4b22da482f0248db749a171cd589f554ea89d0115df42fabd",
+            "src/vizdoom_battle/process_utils.py": "af9ea5f543027f8b23bcbc574d329d881d557cb184bfdb74627bf8d0e02ef91e",
+            "src/vizdoom_battle/profiles.py": "79a2b22dfb7320bda8367021417a78783f4a4a394cfd15e58a6019c973d9f561",
+            "src/vizdoom_battle/protocol.py": "3f322a2425e56aee4844d95e1382f71696a926fc87355a949f4d81ac608fdb89",
+            "src/vizdoom_battle/recording.py": "f26ff3ec776f7aeb410423e1ca71d6dbf9bc8da78f1a44396f0e44a867222378",
+            "src/vizdoom_battle/results.py": "71496e04dfb13d8e9289d2ff8b5ac06afe632ef0c162b9a5d12de0cabdd46f8d",
+            "src/vizdoom_battle/sandbox.py": "9767442e5ef0cf8858279942bc36ac3c5454548712d84e8f3058a977f2178c28",
+            "src/vizdoom_battle/sync_poc.py": "8d5a929bda4ee5deaa8a5daa843e12a248e818053b3136a63e6527e72c336e2d",
+            "src/vizdoom_battle/transport.py": "2fb2fd71e62f696740c6ae9048234d84f8baf9ecb08eaced3b39bb0c4a444a69",
+            "src/vizdoom_battle.egg-info/PKG-INFO": "7b9767080853ecedde537bebfc0e1ae094ca8237a076cfd22a9bf609e16b72b4",
+            "src/vizdoom_battle.egg-info/SOURCES.txt": "6e69368eee400579c30bb397c410fcd843e13f2b2e154b88b12339319367dbc2",
+            "src/vizdoom_battle.egg-info/dependency_links.txt": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+            "src/vizdoom_battle.egg-info/requires.txt": "03dc67cc1cea6c7595567da905a3fa928eca7c72db6cf8130e37ff741dce4a66",
+            "src/vizdoom_battle.egg-info/top_level.txt": "d7d07642cb3ce79efb8ca17d8ff0927d93698b6dc32c45e4a1449d22903ec517",
+            "scripts/validation29/Dockerfile": "828ab3663b788c7b079f35ae5afe60a322f0d5b04bcbb66ff8349d73ec9b3d06",
+            "scripts/validation29/agent.py": "ce6a870e2c1ccdec86c1aab9dc72f8cee33d4fe659566d0b901856a9267529a1",
+            "scripts/validation29/run.py": "5d3ffdfb24f4b8a04cefbf0702ebb50ff49b0da8b43a3e33e6ad33f819059797",
+            "scripts/validation29/server.py": "8684d630a35259822bcbdb374b23de8eef8a4638b1082f882519a6175671aad8"
+          },
+          "images": {
+            "vizdoom-evidence:issue29": "sha256:61c80ab367a4a8ecfcb2d12b321bcd921fad604a4d7693cacc52b10677c47176",
+            "vizdoom-visual:issue29": "sha256:b562d2249ce16cb6a59498386c955c7d56ac90f5b97692b237c9b50e87daed14"
+          },
+          "contract": {
+            "cases": [
+              [
+                "visual",
+                42,
+                0
+              ]
+            ],
+            "retries": 0,
+            "standard_tics": 8400,
+            "paid_resources": false,
+            "gates": [
+              "completed",
+              "zero invalid actions",
+              "full RGB/action traces",
+              "cleanup",
+              "formal schema"
+            ],
+            "combat_gate": "positive opposing frag/death transitions, HP/dead/respawn; never attack alone"
+          }
+        },
+        "recording_gate": false
+      }
+    },
+    "errors": [],
+    "elapsed_seconds": 30.073400497436523,
+    "ok": true
+  },
+  "smoke2": {
+    "started_unix": 1794423991.9747043,
+    "smoke": true,
+    "cases": {
+      "visual-s42-r0": {
+        "mode": "visual",
+        "state_dir": "/tmp/v29-smoke-visual-s42-r0",
+        "config": {
+          "schema_version": 1,
+          "match_id": "v29-smoke-visual-s42-r0",
+          "game_profile": {
+            "id": "duel-ai-vs-ai",
+            "version": "1.0.0"
+          },
+          "seed": 42,
+          "participants": [
+            {
+              "slot": 0,
+              "id": "visual-0",
+              "kind": "ai",
+              "image": "vizdoom-visual:issue29"
+            },
+            {
+              "slot": 1,
+              "id": "visual-1",
+              "kind": "ai",
+              "image": "vizdoom-visual:issue29"
+            }
+          ],
+          "recording": {
+            "actions": true,
+            "observations": true,
+            "events": true,
+            "referee": false,
+            "demos": false,
+            "video": false,
+            "max_bytes": 268435456,
+            "directory": "artifacts/matches"
+          },
+          "sandbox_policy": {
+            "id": "default-cpu",
+            "version": "1.0.0"
+          }
+        },
+        "result": {
+          "schema_version": 1,
+          "match_id": "v29-smoke-visual-s42-r0",
+          "game_profile": {
+            "id": "duel-ai-vs-ai",
+            "version": "1.0.0"
+          },
+          "seed": 42,
+          "participants": [
+            {
+              "slot": 0,
+              "id": "visual-0",
+              "kind": "ai",
+              "image": "vizdoom-visual:issue29"
+            },
+            {
+              "slot": 1,
+              "id": "visual-1",
+              "kind": "ai",
+              "image": "vizdoom-visual:issue29"
+            }
+          ],
+          "agent_profiles": [
+            {
+              "slot": 0,
+              "id": "v29-visual",
+              "version": "1.0.0"
+            },
+            {
+              "slot": 1,
+              "id": "v29-visual",
+              "version": "1.0.0"
+            }
+          ],
+          "reason": "time_limit",
+          "completed": true,
+          "outcome": "win",
+          "winner_slot": 1,
+          "stats": [
+            {
+              "slot": 0,
+              "participant_id": "visual-0",
+              "frags": 1,
+              "deaths": 4,
+              "kills": null
+            },
+            {
+              "slot": 1,
+              "participant_id": "visual-1",
+              "frags": 2,
+              "deaths": 3,
+              "kills": null
+            }
+          ],
+          "start_tic": 1,
+          "end_tic": 8401,
+          "stats_tic": 8401,
+          "game_tics": 8400,
+          "decisions": 8400,
+          "invalid_actions": [
+            0,
+            0
+          ],
+          "elapsed_seconds": 39.449,
+          "pacing": {
+            "mode": "fast",
+            "ticrate": 35,
+            "overrun_policy": "catch_up_without_skipping",
+            "game_tics": 8400,
+            "elapsed_seconds": 37.58663131494541,
+            "game_tics_per_second": 223.4837149840546,
+            "sleep_seconds": 0.0,
+            "late_tics": 0,
+            "max_lag_seconds": 0.0,
+            "last_lag_seconds": 0.0
+          },
+          "failure": null,
+          "failure_class": null,
+          "resources": {
+            "controller": {
+              "measured_at": "after_engine_cleanup",
+              "controller_cpu_seconds": 25.108289233,
+              "children_cpu_seconds": 19.021672000000002,
+              "controller_max_rss_bytes": 313241600,
+              "largest_child_max_rss_bytes": 54755328,
+              "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+            },
+            "runtime_elapsed_seconds": 42.302,
+            "docker_limits": {
+              "id": "default-cpu",
+              "version": "1.0.0",
+              "cpus": 1.0,
+              "memory": 268435456,
+              "pids": 32,
+              "wall_seconds": 360.0
+            },
+            "container_usage": null,
+            "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+            "container_exit_states": [
+              {
+                "role": "agent-1",
+                "oom_killed": false,
+                "exit_code": 0,
+                "running": false,
+                "measured_at": "before_container_removal"
+              },
+              {
+                "role": "agent-0",
+                "oom_killed": false,
+                "exit_code": 0,
+                "running": false,
+                "measured_at": "before_container_removal"
+              },
+              {
+                "role": "server",
+                "oom_killed": false,
+                "exit_code": 0,
+                "running": false,
+                "measured_at": "before_container_removal"
+              }
+            ]
+          },
+          "cleanup": {
+            "engine": {
+              "workers_alive": [],
+              "engines_alive": {},
+              "owned_ipc_remaining": [],
+              "removed_owned_ipc": [],
+              "exitcodes": [
+                0,
+                0
+              ]
+            },
+            "runtime": {
+              "containers_remaining": [],
+              "filesystem_remaining": []
+            },
+            "recovery": {
+              "containers_remaining": [],
+              "filesystem_remaining": [],
+              "recording": null
+            },
+            "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+          },
+          "recording": {
+            "format": "issue29-rgb-xor-zlib-jsonl-v1",
+            "bytes": 259580856,
+            "records": 33602,
+            "max_bytes": 268435456,
+            "truncated": false,
+            "error": null,
+            "sha256": "160b46335064c498cc1e4c67a5b98e0ec76332f3c1a0efcc94a2e8f53a08e1ea",
+            "measured_at": "controller_exit",
+            "partial": false,
+            "path": "/tmp/v29-smoke-visual-s42-r0/jobs/5e9355eaccc14110947a95b5e7682b24/recordings/artifacts/matches/v29-smoke-visual-s42-r0/history.jsonl",
+            "recovered_bytes": 259580856,
+            "recovered_sha256": "160b46335064c498cc1e4c67a5b98e0ec76332f3c1a0efcc94a2e8f53a08e1ea"
+          },
+          "provenance": {
+            "resolved_images": [
+              "sha256:41c6aef88f68fa36fab79797834e193da255f866ac24da6953d5c919dae24540",
+              "sha256:b562d2249ce16cb6a59498386c955c7d56ac90f5b97692b237c9b50e87daed14",
+              "sha256:b562d2249ce16cb6a59498386c955c7d56ac90f5b97692b237c9b50e87daed14"
+            ],
+            "profile_id": "duel-ai-vs-ai",
+            "profile_version": "1.0.0",
+            "profile_sha256": "d5c64b50c6bea44b467ee5fe63d89eeb65d5a229e94996bd792c50dbfc97b2a9",
+            "config_sha256": "f93b575d6bcbd23298332bb02ad64ae8f142ac342eb35fa408409f369feff25c",
+            "scenario": {
+              "config": "ssl2.cfg",
+              "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+              "wad": "ssl2.wad",
+              "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+              "map": "map01",
+              "engine_version": "1.3.2"
+            }
+          },
+          "reproducibility": {
+            "initial_public_sha256": [
+              "969cdaf31d849def2abdaf5a8e29cc6e716c8a005bdb092c85cf8eb87bda886e",
+              "d1b906712d7e4a7484a57156a9ccc5c84f758d67bb93bce4ea3ef791219346bb"
+            ],
+            "accepted_action_series_sha256": "3366511f2fb995362239c5abfd932fef7942bceacb848d25de397ebe88653358"
+          }
+        },
+        "environment": {
+          "base_sha": "3b78e4fb1423d51e635396c7b8a68110f60ef37a",
+          "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.43",
+          "python": "3.12.13",
+          "docker": "29.9.2",
+          "profile": {
+            "schema_version": 1,
+            "id": "duel-ai-vs-ai",
+            "version": "1.0.0",
+            "scenario": {
+              "config": "ssl2.cfg",
+              "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+              "wad": "ssl2.wad",
+              "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+              "map": "map01",
+              "engine_version": "1.3.2"
+            },
+            "rules": {
+              "mode": "deathmatch",
+              "ticrate": 35,
+              "episode_timeout": 8400,
+              "frag_limit": 0,
+              "respawn_delay_tics": 70,
+              "force_respawn": true,
+              "spawn_farthest": true,
+              "respawn_protect": true,
+              "autoaim": false,
+              "crouch": false,
+              "jump": false,
+              "freelook": false,
+              "level_exit": false
+            },
+            "pacing": "fast",
+            "decision_interval": 1,
+            "players": [
+              {
+                "slot": 0,
+                "kind": "ai",
+                "rendering": {
+                  "image": {
+                    "width": 160,
+                    "height": 120,
+                    "format": "RGB8_CHW"
+                  },
+                  "hud": true,
+                  "crosshair": true,
+                  "weapon": true,
+                  "decals": false,
+                  "particles": false
+                },
+                "measurements": [
+                  {
+                    "name": "health",
+                    "dtype": "int",
+                    "minimum": -1000000,
+                    "maximum": 200
+                  },
+                  {
+                    "name": "armor",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 200
+                  },
+                  {
+                    "name": "ammo",
+                    "dtype": "int",
+                    "minimum": -1,
+                    "maximum": 10000
+                  },
+                  {
+                    "name": "dead",
+                    "dtype": "bool",
+                    "minimum": null,
+                    "maximum": null
+                  },
+                  {
+                    "name": "selected_weapon",
+                    "dtype": "int",
+                    "minimum": -1,
+                    "maximum": 9
+                  },
+                  {
+                    "name": "user2",
+                    "dtype": "int",
+                    "minimum": -2147483648,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "attack_ready",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "name": "player_count",
+                    "dtype": "int",
+                    "minimum": 1,
+                    "maximum": 16
+                  },
+                  {
+                    "name": "weapon0",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon1",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon2",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon3",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon4",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon5",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon6",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon7",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo0",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo1",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo2",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo3",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo4",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo5",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo6",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo7",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  }
+                ]
+              },
+              {
+                "slot": 1,
+                "kind": "ai",
+                "rendering": {
+                  "image": {
+                    "width": 160,
+                    "height": 120,
+                    "format": "RGB8_CHW"
+                  },
+                  "hud": true,
+                  "crosshair": true,
+                  "weapon": true,
+                  "decals": false,
+                  "particles": false
+                },
+                "measurements": [
+                  {
+                    "name": "health",
+                    "dtype": "int",
+                    "minimum": -1000000,
+                    "maximum": 200
+                  },
+                  {
+                    "name": "armor",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 200
+                  },
+                  {
+                    "name": "ammo",
+                    "dtype": "int",
+                    "minimum": -1,
+                    "maximum": 10000
+                  },
+                  {
+                    "name": "dead",
+                    "dtype": "bool",
+                    "minimum": null,
+                    "maximum": null
+                  },
+                  {
+                    "name": "selected_weapon",
+                    "dtype": "int",
+                    "minimum": -1,
+                    "maximum": 9
+                  },
+                  {
+                    "name": "user2",
+                    "dtype": "int",
+                    "minimum": -2147483648,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "attack_ready",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "name": "player_count",
+                    "dtype": "int",
+                    "minimum": 1,
+                    "maximum": 16
+                  },
+                  {
+                    "name": "weapon0",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon1",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon2",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon3",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon4",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon5",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon6",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon7",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo0",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo1",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo2",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo3",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo4",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo5",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo6",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo7",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  }
+                ]
+              }
+            ],
+            "action": {
+              "buttons": [
+                "move_forward",
+                "move_backward",
+                "move_left",
+                "move_right",
+                "attack",
+                "speed",
+                "use"
+              ],
+              "exclusive_groups": [
+                [
+                  "move_forward",
+                  "move_backward"
+                ],
+                [
+                  "move_left",
+                  "move_right"
+                ]
+              ],
+              "turn_delta": {
+                "minimum": -15.0,
+                "maximum": 15.0
+              },
+              "weapon_min": 0,
+              "weapon_max": 7
+            }
+          },
+          "assets": {
+            "ssl2.cfg": {
+              "bytes": 1578,
+              "sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d"
+            },
+            "ssl2.wad": {
+              "bytes": 330798,
+              "sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601"
+            }
+          },
+          "source": {
+            "src/vizdoom_battle/__init__.py": "a7ffc24140faca8ba965094999755aebffbf08f68192c3eb8af82ecf5a8d2c49",
+            "src/vizdoom_battle/agent_runner.py": "6086e8bcf082d42d4bff9d5cf39b360748c02c5f752f265c825be82ab99f263c",
+            "src/vizdoom_battle/agent_session.py": "732c7266b68f38ed9113e27a64dffd4fac3e78ba50643bc30499292d3981a3de",
+            "src/vizdoom_battle/container_entry.py": "c5bf396ecd76d6eb008ad449f39abbd98e7624d810c706f1045878fa9ee1c4d6",
+            "src/vizdoom_battle/engine_workers.py": "e53623f7358b7d82b25d5433120f426e33afe34489d4247e5fcd119ec7a51d53",
+            "src/vizdoom_battle/evaluation.py": "6c2565694c0a333535adeceec0b4f0b7230ff2111910cc33965e5f3f9a75a67c",
+            "src/vizdoom_battle/game_io.py": "5e69f3acbd43a02ab085076f478a7fd367700880c4450dcd2f573c5f3891fbf2",
+            "src/vizdoom_battle/human_client.py": "a670ff913b90e8acf35be52292d5b88a28d021007cd100ecb8c1fa849cdd52cd",
+            "src/vizdoom_battle/local_match.py": "8c8020a819e02e36ea4dabcd6b793336b8daac4f7c1462e565ea1b087b87b72e",
+            "src/vizdoom_battle/match_config.py": "3237398d69d3c98f1e58748fc1adf986968cf322b91e7e3103dbdd034b489fd8",
+            "src/vizdoom_battle/match_controller.py": "ea30d4063b0cd872b63430326ca7e3c384c9e5737883c9c863621ec2e06da6f6",
+            "src/vizdoom_battle/orchestrator.py": "76fe389193bff2ebe929e389b284a0b6314b98e50b35f6da32c18eb18769b577",
+            "src/vizdoom_battle/ownership.py": "215c97064bb83b1ccd3d4800f604b69e4b23f124015cf199b31c5761617c8593",
+            "src/vizdoom_battle/pacing.py": "dba9a5bd20a86df4b22da482f0248db749a171cd589f554ea89d0115df42fabd",
+            "src/vizdoom_battle/process_utils.py": "af9ea5f543027f8b23bcbc574d329d881d557cb184bfdb74627bf8d0e02ef91e",
+            "src/vizdoom_battle/profiles.py": "79a2b22dfb7320bda8367021417a78783f4a4a394cfd15e58a6019c973d9f561",
+            "src/vizdoom_battle/protocol.py": "3f322a2425e56aee4844d95e1382f71696a926fc87355a949f4d81ac608fdb89",
+            "src/vizdoom_battle/recording.py": "f26ff3ec776f7aeb410423e1ca71d6dbf9bc8da78f1a44396f0e44a867222378",
+            "src/vizdoom_battle/results.py": "71496e04dfb13d8e9289d2ff8b5ac06afe632ef0c162b9a5d12de0cabdd46f8d",
+            "src/vizdoom_battle/sandbox.py": "9767442e5ef0cf8858279942bc36ac3c5454548712d84e8f3058a977f2178c28",
+            "src/vizdoom_battle/sync_poc.py": "8d5a929bda4ee5deaa8a5daa843e12a248e818053b3136a63e6527e72c336e2d",
+            "src/vizdoom_battle/transport.py": "2fb2fd71e62f696740c6ae9048234d84f8baf9ecb08eaced3b39bb0c4a444a69",
+            "src/vizdoom_battle.egg-info/PKG-INFO": "7b9767080853ecedde537bebfc0e1ae094ca8237a076cfd22a9bf609e16b72b4",
+            "src/vizdoom_battle.egg-info/SOURCES.txt": "6e69368eee400579c30bb397c410fcd843e13f2b2e154b88b12339319367dbc2",
+            "src/vizdoom_battle.egg-info/dependency_links.txt": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+            "src/vizdoom_battle.egg-info/requires.txt": "03dc67cc1cea6c7595567da905a3fa928eca7c72db6cf8130e37ff741dce4a66",
+            "src/vizdoom_battle.egg-info/top_level.txt": "d7d07642cb3ce79efb8ca17d8ff0927d93698b6dc32c45e4a1449d22903ec517",
+            "scripts/validation29/Dockerfile": "828ab3663b788c7b079f35ae5afe60a322f0d5b04bcbb66ff8349d73ec9b3d06",
+            "scripts/validation29/agent.py": "ce6a870e2c1ccdec86c1aab9dc72f8cee33d4fe659566d0b901856a9267529a1",
+            "scripts/validation29/analyze.py": "67f6a44ae2c467d70b5c23298ac42f4de74f5df115ace46e2f69011133abb775",
+            "scripts/validation29/run.py": "5d3ffdfb24f4b8a04cefbf0702ebb50ff49b0da8b43a3e33e6ad33f819059797",
+            "scripts/validation29/server.py": "4de3a3875bc346b33e4566630cf9991bd621d4c60f6e95e4dc66a1a6c455be88"
+          },
+          "images": {
+            "vizdoom-evidence:issue29": "sha256:41c6aef88f68fa36fab79797834e193da255f866ac24da6953d5c919dae24540",
+            "vizdoom-visual:issue29": "sha256:b562d2249ce16cb6a59498386c955c7d56ac90f5b97692b237c9b50e87daed14"
+          },
+          "contract": {
+            "cases": [
+              [
+                "visual",
+                42,
+                0
+              ]
+            ],
+            "retries": 0,
+            "standard_tics": 8400,
+            "paid_resources": false,
+            "gates": [
+              "completed",
+              "zero invalid actions",
+              "full RGB/action traces",
+              "cleanup",
+              "formal schema"
+            ],
+            "combat_gate": "positive opposing frag/death transitions, HP/dead/respawn; never attack alone"
+          }
+        },
+        "recording_gate": true
+      }
+    },
+    "errors": [],
+    "elapsed_seconds": 42.62791466712952,
+    "ok": true
+  },
+  "smoke3": {
+    "started_unix": 1794424089.1345723,
+    "smoke": true,
+    "cases": {
+      "visual-s42-r0": {
+        "mode": "visual",
+        "state_dir": "/tmp/v29-smoke-visual-s42-r0",
+        "config": {
+          "schema_version": 1,
+          "match_id": "v29-smoke-visual-s42-r0",
+          "game_profile": {
+            "id": "duel-ai-vs-ai",
+            "version": "1.0.0"
+          },
+          "seed": 42,
+          "participants": [
+            {
+              "slot": 0,
+              "id": "visual-0",
+              "kind": "ai",
+              "image": "vizdoom-visual:issue29"
+            },
+            {
+              "slot": 1,
+              "id": "visual-1",
+              "kind": "ai",
+              "image": "vizdoom-visual:issue29"
+            }
+          ],
+          "recording": {
+            "actions": true,
+            "observations": true,
+            "events": true,
+            "referee": false,
+            "demos": false,
+            "video": false,
+            "max_bytes": 268435456,
+            "directory": "artifacts/matches"
+          },
+          "sandbox_policy": {
+            "id": "default-cpu",
+            "version": "1.0.0"
+          }
+        },
+        "result": {
+          "schema_version": 1,
+          "match_id": "v29-smoke-visual-s42-r0",
+          "game_profile": {
+            "id": "duel-ai-vs-ai",
+            "version": "1.0.0"
+          },
+          "seed": 42,
+          "participants": [
+            {
+              "slot": 0,
+              "id": "visual-0",
+              "kind": "ai",
+              "image": "vizdoom-visual:issue29"
+            },
+            {
+              "slot": 1,
+              "id": "visual-1",
+              "kind": "ai",
+              "image": "vizdoom-visual:issue29"
+            }
+          ],
+          "agent_profiles": [
+            {
+              "slot": 0,
+              "id": "v29-visual",
+              "version": "1.0.0"
+            },
+            {
+              "slot": 1,
+              "id": "v29-visual",
+              "version": "1.0.0"
+            }
+          ],
+          "reason": "time_limit",
+          "completed": true,
+          "outcome": "win",
+          "winner_slot": 0,
+          "stats": [
+            {
+              "slot": 0,
+              "participant_id": "visual-0",
+              "frags": 2,
+              "deaths": 2,
+              "kills": null
+            },
+            {
+              "slot": 1,
+              "participant_id": "visual-1",
+              "frags": -1,
+              "deaths": 5,
+              "kills": null
+            }
+          ],
+          "start_tic": 1,
+          "end_tic": 8401,
+          "stats_tic": 8401,
+          "game_tics": 8400,
+          "decisions": 8400,
+          "invalid_actions": [
+            0,
+            0
+          ],
+          "elapsed_seconds": 55.022,
+          "pacing": {
+            "mode": "fast",
+            "ticrate": 35,
+            "overrun_policy": "catch_up_without_skipping",
+            "game_tics": 8400,
+            "elapsed_seconds": 53.549022371997125,
+            "game_tics_per_second": 156.86560889284672,
+            "sleep_seconds": 0.0,
+            "late_tics": 0,
+            "max_lag_seconds": 0.0,
+            "last_lag_seconds": 0.0
+          },
+          "failure": null,
+          "failure_class": null,
+          "resources": {
+            "controller": {
+              "measured_at": "after_engine_cleanup",
+              "controller_cpu_seconds": 39.404245736,
+              "children_cpu_seconds": 19.706982,
+              "controller_max_rss_bytes": 243523584,
+              "largest_child_max_rss_bytes": 55869440,
+              "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+            },
+            "runtime_elapsed_seconds": 67.231,
+            "docker_limits": {
+              "id": "default-cpu",
+              "version": "1.0.0",
+              "cpus": 1.0,
+              "memory": 268435456,
+              "pids": 32,
+              "wall_seconds": 360.0
+            },
+            "container_usage": null,
+            "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+            "container_exit_states": [
+              {
+                "role": "agent-1",
+                "oom_killed": false,
+                "exit_code": 0,
+                "running": false,
+                "measured_at": "before_container_removal"
+              },
+              {
+                "role": "agent-0",
+                "oom_killed": false,
+                "exit_code": 0,
+                "running": false,
+                "measured_at": "before_container_removal"
+              },
+              {
+                "role": "server",
+                "oom_killed": false,
+                "exit_code": 0,
+                "running": false,
+                "measured_at": "before_container_removal"
+              }
+            ]
+          },
+          "cleanup": {
+            "engine": {
+              "workers_alive": [],
+              "engines_alive": {},
+              "owned_ipc_remaining": [],
+              "removed_owned_ipc": [],
+              "exitcodes": [
+                0,
+                0
+              ]
+            },
+            "runtime": {
+              "containers_remaining": [],
+              "filesystem_remaining": []
+            },
+            "recovery": {
+              "containers_remaining": [],
+              "filesystem_remaining": [],
+              "recording": null
+            },
+            "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+          },
+          "recording": {
+            "format": "issue29-rgb-palette-zlib-jsonl-v1",
+            "bytes": 186268224,
+            "records": 33602,
+            "max_bytes": 268435456,
+            "truncated": false,
+            "error": null,
+            "sha256": "1ff8fcedfe5795a9ec54589d37ef47e7ad2d3a88542658e358985ebaf1bf91f4",
+            "measured_at": "controller_exit",
+            "partial": false,
+            "path": "/tmp/v29-smoke-visual-s42-r0/jobs/962f4642133b4faea396e04006838beb/recordings/artifacts/matches/v29-smoke-visual-s42-r0/history.jsonl",
+            "recovered_bytes": 186268224,
+            "recovered_sha256": "1ff8fcedfe5795a9ec54589d37ef47e7ad2d3a88542658e358985ebaf1bf91f4"
+          },
+          "provenance": {
+            "resolved_images": [
+              "sha256:49742fd19077a213f6e3c28ef4f61c7fbfbcf711e330e240b3dd3878fc1825b1",
+              "sha256:b562d2249ce16cb6a59498386c955c7d56ac90f5b97692b237c9b50e87daed14",
+              "sha256:b562d2249ce16cb6a59498386c955c7d56ac90f5b97692b237c9b50e87daed14"
+            ],
+            "profile_id": "duel-ai-vs-ai",
+            "profile_version": "1.0.0",
+            "profile_sha256": "d5c64b50c6bea44b467ee5fe63d89eeb65d5a229e94996bd792c50dbfc97b2a9",
+            "config_sha256": "f93b575d6bcbd23298332bb02ad64ae8f142ac342eb35fa408409f369feff25c",
+            "scenario": {
+              "config": "ssl2.cfg",
+              "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+              "wad": "ssl2.wad",
+              "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+              "map": "map01",
+              "engine_version": "1.3.2"
+            }
+          },
+          "reproducibility": {
+            "initial_public_sha256": [
+              "969cdaf31d849def2abdaf5a8e29cc6e716c8a005bdb092c85cf8eb87bda886e",
+              "d1b906712d7e4a7484a57156a9ccc5c84f758d67bb93bce4ea3ef791219346bb"
+            ],
+            "accepted_action_series_sha256": "6170f98d24ec34e8fe3bac2c2efc86c6e910cf5cf8ff8257b525060325520f5e"
+          }
+        },
+        "environment": {
+          "base_sha": "3b78e4fb1423d51e635396c7b8a68110f60ef37a",
+          "platform": "Linux-7.0.0-42-generic-x86_64-with-glibc2.43",
+          "python": "3.12.13",
+          "docker": "29.9.2",
+          "profile": {
+            "schema_version": 1,
+            "id": "duel-ai-vs-ai",
+            "version": "1.0.0",
+            "scenario": {
+              "config": "ssl2.cfg",
+              "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+              "wad": "ssl2.wad",
+              "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+              "map": "map01",
+              "engine_version": "1.3.2"
+            },
+            "rules": {
+              "mode": "deathmatch",
+              "ticrate": 35,
+              "episode_timeout": 8400,
+              "frag_limit": 0,
+              "respawn_delay_tics": 70,
+              "force_respawn": true,
+              "spawn_farthest": true,
+              "respawn_protect": true,
+              "autoaim": false,
+              "crouch": false,
+              "jump": false,
+              "freelook": false,
+              "level_exit": false
+            },
+            "pacing": "fast",
+            "decision_interval": 1,
+            "players": [
+              {
+                "slot": 0,
+                "kind": "ai",
+                "rendering": {
+                  "image": {
+                    "width": 160,
+                    "height": 120,
+                    "format": "RGB8_CHW"
+                  },
+                  "hud": true,
+                  "crosshair": true,
+                  "weapon": true,
+                  "decals": false,
+                  "particles": false
+                },
+                "measurements": [
+                  {
+                    "name": "health",
+                    "dtype": "int",
+                    "minimum": -1000000,
+                    "maximum": 200
+                  },
+                  {
+                    "name": "armor",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 200
+                  },
+                  {
+                    "name": "ammo",
+                    "dtype": "int",
+                    "minimum": -1,
+                    "maximum": 10000
+                  },
+                  {
+                    "name": "dead",
+                    "dtype": "bool",
+                    "minimum": null,
+                    "maximum": null
+                  },
+                  {
+                    "name": "selected_weapon",
+                    "dtype": "int",
+                    "minimum": -1,
+                    "maximum": 9
+                  },
+                  {
+                    "name": "user2",
+                    "dtype": "int",
+                    "minimum": -2147483648,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "attack_ready",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "name": "player_count",
+                    "dtype": "int",
+                    "minimum": 1,
+                    "maximum": 16
+                  },
+                  {
+                    "name": "weapon0",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon1",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon2",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon3",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon4",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon5",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon6",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon7",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo0",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo1",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo2",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo3",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo4",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo5",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo6",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo7",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  }
+                ]
+              },
+              {
+                "slot": 1,
+                "kind": "ai",
+                "rendering": {
+                  "image": {
+                    "width": 160,
+                    "height": 120,
+                    "format": "RGB8_CHW"
+                  },
+                  "hud": true,
+                  "crosshair": true,
+                  "weapon": true,
+                  "decals": false,
+                  "particles": false
+                },
+                "measurements": [
+                  {
+                    "name": "health",
+                    "dtype": "int",
+                    "minimum": -1000000,
+                    "maximum": 200
+                  },
+                  {
+                    "name": "armor",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 200
+                  },
+                  {
+                    "name": "ammo",
+                    "dtype": "int",
+                    "minimum": -1,
+                    "maximum": 10000
+                  },
+                  {
+                    "name": "dead",
+                    "dtype": "bool",
+                    "minimum": null,
+                    "maximum": null
+                  },
+                  {
+                    "name": "selected_weapon",
+                    "dtype": "int",
+                    "minimum": -1,
+                    "maximum": 9
+                  },
+                  {
+                    "name": "user2",
+                    "dtype": "int",
+                    "minimum": -2147483648,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "attack_ready",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "name": "player_count",
+                    "dtype": "int",
+                    "minimum": 1,
+                    "maximum": 16
+                  },
+                  {
+                    "name": "weapon0",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon1",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon2",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon3",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon4",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon5",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon6",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "weapon7",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo0",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo1",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo2",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo3",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo4",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo5",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo6",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  },
+                  {
+                    "name": "ammo7",
+                    "dtype": "int",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                  }
+                ]
+              }
+            ],
+            "action": {
+              "buttons": [
+                "move_forward",
+                "move_backward",
+                "move_left",
+                "move_right",
+                "attack",
+                "speed",
+                "use"
+              ],
+              "exclusive_groups": [
+                [
+                  "move_forward",
+                  "move_backward"
+                ],
+                [
+                  "move_left",
+                  "move_right"
+                ]
+              ],
+              "turn_delta": {
+                "minimum": -15.0,
+                "maximum": 15.0
+              },
+              "weapon_min": 0,
+              "weapon_max": 7
+            }
+          },
+          "assets": {
+            "ssl2.cfg": {
+              "bytes": 1578,
+              "sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d"
+            },
+            "ssl2.wad": {
+              "bytes": 330798,
+              "sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601"
+            }
+          },
+          "source": {
+            "src/vizdoom_battle/__init__.py": "a7ffc24140faca8ba965094999755aebffbf08f68192c3eb8af82ecf5a8d2c49",
+            "src/vizdoom_battle/agent_runner.py": "6086e8bcf082d42d4bff9d5cf39b360748c02c5f752f265c825be82ab99f263c",
+            "src/vizdoom_battle/agent_session.py": "732c7266b68f38ed9113e27a64dffd4fac3e78ba50643bc30499292d3981a3de",
+            "src/vizdoom_battle/container_entry.py": "c5bf396ecd76d6eb008ad449f39abbd98e7624d810c706f1045878fa9ee1c4d6",
+            "src/vizdoom_battle/engine_workers.py": "e53623f7358b7d82b25d5433120f426e33afe34489d4247e5fcd119ec7a51d53",
+            "src/vizdoom_battle/evaluation.py": "6c2565694c0a333535adeceec0b4f0b7230ff2111910cc33965e5f3f9a75a67c",
+            "src/vizdoom_battle/game_io.py": "5e69f3acbd43a02ab085076f478a7fd367700880c4450dcd2f573c5f3891fbf2",
+            "src/vizdoom_battle/human_client.py": "a670ff913b90e8acf35be52292d5b88a28d021007cd100ecb8c1fa849cdd52cd",
+            "src/vizdoom_battle/local_match.py": "8c8020a819e02e36ea4dabcd6b793336b8daac4f7c1462e565ea1b087b87b72e",
+            "src/vizdoom_battle/match_config.py": "3237398d69d3c98f1e58748fc1adf986968cf322b91e7e3103dbdd034b489fd8",
+            "src/vizdoom_battle/match_controller.py": "ea30d4063b0cd872b63430326ca7e3c384c9e5737883c9c863621ec2e06da6f6",
+            "src/vizdoom_battle/orchestrator.py": "76fe389193bff2ebe929e389b284a0b6314b98e50b35f6da32c18eb18769b577",
+            "src/vizdoom_battle/ownership.py": "215c97064bb83b1ccd3d4800f604b69e4b23f124015cf199b31c5761617c8593",
+            "src/vizdoom_battle/pacing.py": "dba9a5bd20a86df4b22da482f0248db749a171cd589f554ea89d0115df42fabd",
+            "src/vizdoom_battle/process_utils.py": "af9ea5f543027f8b23bcbc574d329d881d557cb184bfdb74627bf8d0e02ef91e",
+            "src/vizdoom_battle/profiles.py": "79a2b22dfb7320bda8367021417a78783f4a4a394cfd15e58a6019c973d9f561",
+            "src/vizdoom_battle/protocol.py": "3f322a2425e56aee4844d95e1382f71696a926fc87355a949f4d81ac608fdb89",
+            "src/vizdoom_battle/recording.py": "f26ff3ec776f7aeb410423e1ca71d6dbf9bc8da78f1a44396f0e44a867222378",
+            "src/vizdoom_battle/results.py": "71496e04dfb13d8e9289d2ff8b5ac06afe632ef0c162b9a5d12de0cabdd46f8d",
+            "src/vizdoom_battle/sandbox.py": "9767442e5ef0cf8858279942bc36ac3c5454548712d84e8f3058a977f2178c28",
+            "src/vizdoom_battle/sync_poc.py": "8d5a929bda4ee5deaa8a5daa843e12a248e818053b3136a63e6527e72c336e2d",
+            "src/vizdoom_battle/transport.py": "2fb2fd71e62f696740c6ae9048234d84f8baf9ecb08eaced3b39bb0c4a444a69",
+            "src/vizdoom_battle.egg-info/PKG-INFO": "7b9767080853ecedde537bebfc0e1ae094ca8237a076cfd22a9bf609e16b72b4",
+            "src/vizdoom_battle.egg-info/SOURCES.txt": "6e69368eee400579c30bb397c410fcd843e13f2b2e154b88b12339319367dbc2",
+            "src/vizdoom_battle.egg-info/dependency_links.txt": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+            "src/vizdoom_battle.egg-info/requires.txt": "03dc67cc1cea6c7595567da905a3fa928eca7c72db6cf8130e37ff741dce4a66",
+            "src/vizdoom_battle.egg-info/top_level.txt": "d7d07642cb3ce79efb8ca17d8ff0927d93698b6dc32c45e4a1449d22903ec517",
+            "scripts/validation29/Dockerfile": "4a77f603ad124f069a68f50ee614bc7b47c343c4b92a246643b90ab8c11de7b2",
+            "scripts/validation29/agent.py": "ce6a870e2c1ccdec86c1aab9dc72f8cee33d4fe659566d0b901856a9267529a1",
+            "scripts/validation29/analyze.py": "ac41c7940912b8ce2952a44b3e44fe2ef273f7f5909102b62373e4b7750ee9f4",
+            "scripts/validation29/codec.py": "a8cb346a4d42fc4b693bacec8c71b84b9ccd30df4718837077c5b4f8b622b2ef",
+            "scripts/validation29/run.py": "5d3ffdfb24f4b8a04cefbf0702ebb50ff49b0da8b43a3e33e6ad33f819059797",
+            "scripts/validation29/server.py": "f00ac54509170d1fdda27d144bcebab6f7230afb911cb3e1ffd8649b7823b14b"
+          },
+          "images": {
+            "vizdoom-evidence:issue29": "sha256:49742fd19077a213f6e3c28ef4f61c7fbfbcf711e330e240b3dd3878fc1825b1",
+            "vizdoom-visual:issue29": "sha256:b562d2249ce16cb6a59498386c955c7d56ac90f5b97692b237c9b50e87daed14"
+          },
+          "contract": {
+            "cases": [
+              [
+                "visual",
+                42,
+                0
+              ]
+            ],
+            "retries": 0,
+            "standard_tics": 8400,
+            "paid_resources": false,
+            "gates": [
+              "completed",
+              "zero invalid actions",
+              "full RGB/action traces",
+              "cleanup",
+              "formal schema"
+            ],
+            "combat_gate": "positive opposing frag/death transitions, HP/dead/respawn; never attack alone"
+          }
+        },
+        "recording_gate": true
+      }
+    },
+    "errors": [],
+    "elapsed_seconds": 67.66624283790588,
+    "ok": true
+  }
+}

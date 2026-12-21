@@ -1,0 +1,189 @@
+{
+  "agent_profile_id": "sf-doom-duel",
+  "agent_profile_version": "1.0.0",
+  "required_io": {
+    "version": "1.0.0",
+    "ticrate": 35,
+    "decision_interval": 1,
+    "observation": {
+      "image": {
+        "width": 160,
+        "height": 120,
+        "format": "RGB8_CHW"
+      },
+      "measurements": [
+        {
+          "name": "health",
+          "dtype": "int",
+          "minimum": -1000000,
+          "maximum": 200
+        },
+        {
+          "name": "armor",
+          "dtype": "int",
+          "minimum": 0,
+          "maximum": 200
+        },
+        {
+          "name": "ammo",
+          "dtype": "int",
+          "minimum": -1,
+          "maximum": 10000
+        },
+        {
+          "name": "dead",
+          "dtype": "bool",
+          "minimum": null,
+          "maximum": null
+        },
+        {
+          "name": "selected_weapon",
+          "dtype": "int",
+          "minimum": -1,
+          "maximum": 9
+        },
+        {
+          "name": "user2",
+          "dtype": "int",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        {
+          "name": "attack_ready",
+          "dtype": "int",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "name": "player_count",
+          "dtype": "int",
+          "minimum": 1,
+          "maximum": 16
+        },
+        {
+          "name": "weapon0",
+          "dtype": "int",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "name": "weapon1",
+          "dtype": "int",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "name": "weapon2",
+          "dtype": "int",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "name": "weapon3",
+          "dtype": "int",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "name": "weapon4",
+          "dtype": "int",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "name": "weapon5",
+          "dtype": "int",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "name": "weapon6",
+          "dtype": "int",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "name": "weapon7",
+          "dtype": "int",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "name": "ammo0",
+          "dtype": "int",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "name": "ammo1",
+          "dtype": "int",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "name": "ammo2",
+          "dtype": "int",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "name": "ammo3",
+          "dtype": "int",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "name": "ammo4",
+          "dtype": "int",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "name": "ammo5",
+          "dtype": "int",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "name": "ammo6",
+          "dtype": "int",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        {
+          "name": "ammo7",
+          "dtype": "int",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      ]
+    },
+    "action": {
+      "buttons": [
+        "move_forward",
+        "move_backward",
+        "move_left",
+        "move_right",
+        "attack",
+        "speed",
+        "use"
+      ],
+      "exclusive_groups": [
+        [
+          "move_forward",
+          "move_backward"
+        ],
+        [
+          "move_left",
+          "move_right"
+        ]
+      ],
+      "turn_delta": {
+        "minimum": -15.0,
+        "maximum": 15.0
+      },
+      "weapon_min": 0,
+      "weapon_max": 7
+    }
+  }
+}

@@ -1,0 +1,322 @@
+{
+  "$defs": {
+    "Participant": {
+      "additionalProperties": false,
+      "properties": {
+        "slot": {
+          "enum": [
+            0,
+            1
+          ],
+          "title": "Slot",
+          "type": "integer"
+        },
+        "id": {
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "ai",
+            "human"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "image": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._/:@-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image"
+        }
+      },
+      "required": [
+        "slot",
+        "id",
+        "kind"
+      ],
+      "title": "Participant",
+      "type": "object"
+    },
+    "Score": {
+      "additionalProperties": false,
+      "properties": {
+        "slot": {
+          "enum": [
+            0,
+            1
+          ],
+          "title": "Slot",
+          "type": "integer"
+        },
+        "participant_id": {
+          "title": "Participant Id",
+          "type": "string"
+        },
+        "frags": {
+          "title": "Frags",
+          "type": "integer"
+        },
+        "deaths": {
+          "minimum": 0,
+          "title": "Deaths",
+          "type": "integer"
+        },
+        "kills": {
+          "default": null,
+          "title": "Kills",
+          "type": "null"
+        }
+      },
+      "required": [
+        "slot",
+        "participant_id",
+        "frags",
+        "deaths"
+      ],
+      "title": "Score",
+      "type": "object"
+    },
+    "VersionedRef": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "version": {
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "title": "VersionedRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "match_id": {
+      "title": "Match Id",
+      "type": "string"
+    },
+    "game_profile": {
+      "$ref": "#/$defs/VersionedRef"
+    },
+    "seed": {
+      "title": "Seed",
+      "type": "integer"
+    },
+    "participants": {
+      "items": {
+        "$ref": "#/$defs/Participant"
+      },
+      "title": "Participants",
+      "type": "array"
+    },
+    "agent_profiles": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Agent Profiles",
+      "type": "array"
+    },
+    "reason": {
+      "title": "Reason",
+      "type": "string"
+    },
+    "completed": {
+      "title": "Completed",
+      "type": "boolean"
+    },
+    "outcome": {
+      "enum": [
+        "win",
+        "draw",
+        "aborted"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "winner_slot": {
+      "anyOf": [
+        {
+          "enum": [
+            0,
+            1
+          ],
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Winner Slot"
+    },
+    "stats": {
+      "items": {
+        "$ref": "#/$defs/Score"
+      },
+      "title": "Stats",
+      "type": "array"
+    },
+    "start_tic": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Start Tic"
+    },
+    "end_tic": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "End Tic"
+    },
+    "stats_tic": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Stats Tic"
+    },
+    "game_tics": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Game Tics",
+      "type": "integer"
+    },
+    "decisions": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Decisions",
+      "type": "integer"
+    },
+    "invalid_actions": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Invalid Actions",
+      "type": "array"
+    },
+    "elapsed_seconds": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Elapsed Seconds"
+    },
+    "pacing": {
+      "additionalProperties": true,
+      "title": "Pacing",
+      "type": "object"
+    },
+    "failure": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Failure"
+    },
+    "failure_class": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Failure Class"
+    },
+    "resources": {
+      "additionalProperties": true,
+      "title": "Resources",
+      "type": "object"
+    },
+    "cleanup": {
+      "additionalProperties": true,
+      "title": "Cleanup",
+      "type": "object"
+    },
+    "recording": {
+      "additionalProperties": true,
+      "title": "Recording",
+      "type": "object"
+    },
+    "provenance": {
+      "additionalProperties": true,
+      "title": "Provenance",
+      "type": "object"
+    },
+    "reproducibility": {
+      "additionalProperties": true,
+      "title": "Reproducibility",
+      "type": "object"
+    }
+  },
+  "required": [
+    "match_id",
+    "game_profile",
+    "seed",
+    "participants",
+    "reason",
+    "completed",
+    "outcome"
+  ],
+  "title": "MatchResult",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

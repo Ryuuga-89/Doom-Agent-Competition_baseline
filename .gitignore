@@ -1,0 +1,53 @@
+# Python environments, caches, and build outputs
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.uv-cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+*.egg-info/
+.ipynb_checkpoints/
+
+# Local credentials and machine-specific agent settings
+.env
+.env.*
+!.env.example
+/.aws/
+/.codex/
+/.agents/
+.netrc
+.wandb/
+
+# Training, experiment tracking, and generated artifacts
+train_dir/
+wandb/
+data/
+datasets/
+checkpoints/
+artifacts/
+videos/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.log
+events.out.tfevents.*
+
+# Editor and operating-system files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Operator-prepared Agent image inputs
+/training/model/

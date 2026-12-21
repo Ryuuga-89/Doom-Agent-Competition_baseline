@@ -1,0 +1,5 @@
+{
+  "max_concurrent": 2,
+  "cpus": 8,
+  "memory": 4294967296
+}

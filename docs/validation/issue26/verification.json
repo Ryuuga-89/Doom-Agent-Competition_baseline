@@ -1,0 +1,38 @@
+{
+  "formal_results_verified": 22,
+  "recordings_verified": 20,
+  "phases": {
+    "baseline": {
+      "ok": true,
+      "errors": [],
+      "elapsed_seconds": 106.69535064697266
+    },
+    "trace": {
+      "ok": true,
+      "errors": [],
+      "elapsed_seconds": 98.17173838615417
+    },
+    "derived": {
+      "ok": true,
+      "errors": [],
+      "elapsed_seconds": 66.65131783485413
+    }
+  },
+  "regressions": {
+    "orchestrator": {
+      "source": "artifacts/issue26/orchestrator/results.json",
+      "sha256": "62f5d2fd756f08e6c82fff2c6645f567d50594dd4e65557900c6ce3a6ac09343",
+      "ok": true
+    },
+    "sandbox": {
+      "source": "artifacts/issue26/sandbox.json",
+      "sha256": "bcbb82a146299a59168f34751d4f1d0a7e4dfe116c1689ad26b10098548aa28f",
+      "ok": true
+    }
+  },
+  "outcomes": {
+    "draw": 19,
+    "win": 2,
+    "aborted": 1
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "match_id": "example-duel-human-vs-human",
+  "game_profile": {
+    "id": "duel-human-vs-human",
+    "version": "1.0.0"
+  },
+  "seed": 42,
+  "participants": [
+    {
+      "slot": 0,
+      "id": "participant-0",
+      "kind": "human",
+      "image": null
+    },
+    {
+      "slot": 1,
+      "id": "participant-1",
+      "kind": "human",
+      "image": null
+    }
+  ],
+  "recording": {
+    "actions": false,
+    "observations": false,
+    "events": false,
+    "referee": false,
+    "demos": false,
+    "video": false,
+    "max_bytes": 16777216,
+    "directory": "artifacts/matches"
+  },
+  "sandbox_policy": {
+    "id": "example-cpu-policy",
+    "version": "1.0.0"
+  }
+}

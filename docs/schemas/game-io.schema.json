@@ -1,0 +1,247 @@
+{
+  "$defs": {
+    "ActionSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "buttons": {
+          "items": {
+            "enum": [
+              "move_forward",
+              "move_backward",
+              "move_left",
+              "move_right",
+              "attack",
+              "speed",
+              "use"
+            ],
+            "type": "string"
+          },
+          "title": "Buttons",
+          "type": "array"
+        },
+        "exclusive_groups": {
+          "items": {
+            "items": {
+              "enum": [
+                "move_forward",
+                "move_backward",
+                "move_left",
+                "move_right",
+                "attack",
+                "speed",
+                "use"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Exclusive Groups",
+          "type": "array"
+        },
+        "turn_delta": {
+          "$ref": "#/$defs/NumericRange"
+        },
+        "weapon_min": {
+          "const": 0,
+          "default": 0,
+          "title": "Weapon Min",
+          "type": "integer"
+        },
+        "weapon_max": {
+          "default": 7,
+          "maximum": 7,
+          "minimum": 0,
+          "title": "Weapon Max",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "buttons",
+        "exclusive_groups",
+        "turn_delta"
+      ],
+      "title": "ActionSpec",
+      "type": "object"
+    },
+    "ImageSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "enum": [
+            160,
+            640
+          ],
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "enum": [
+            120,
+            480
+          ],
+          "title": "Height",
+          "type": "integer"
+        },
+        "format": {
+          "const": "RGB8_CHW",
+          "default": "RGB8_CHW",
+          "title": "Format",
+          "type": "string"
+        }
+      },
+      "required": [
+        "width",
+        "height"
+      ],
+      "title": "ImageSpec",
+      "type": "object"
+    },
+    "NumericRange": {
+      "additionalProperties": false,
+      "properties": {
+        "minimum": {
+          "title": "Minimum",
+          "type": "number"
+        },
+        "maximum": {
+          "title": "Maximum",
+          "type": "number"
+        }
+      },
+      "required": [
+        "minimum",
+        "maximum"
+      ],
+      "title": "NumericRange",
+      "type": "object"
+    },
+    "ObservationSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "image": {
+          "$ref": "#/$defs/ImageSpec"
+        },
+        "measurements": {
+          "items": {
+            "$ref": "#/$defs/ScalarSpec"
+          },
+          "title": "Measurements",
+          "type": "array"
+        }
+      },
+      "required": [
+        "image",
+        "measurements"
+      ],
+      "title": "ObservationSpec",
+      "type": "object"
+    },
+    "ScalarSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "enum": [
+            "health",
+            "armor",
+            "ammo",
+            "dead",
+            "selected_weapon",
+            "user2",
+            "attack_ready",
+            "player_count",
+            "weapon0",
+            "weapon1",
+            "weapon2",
+            "weapon3",
+            "weapon4",
+            "weapon5",
+            "weapon6",
+            "weapon7",
+            "ammo0",
+            "ammo1",
+            "ammo2",
+            "ammo3",
+            "ammo4",
+            "ammo5",
+            "ammo6",
+            "ammo7"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "dtype": {
+          "enum": [
+            "int",
+            "bool"
+          ],
+          "title": "Dtype",
+          "type": "string"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimum"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maximum"
+        }
+      },
+      "required": [
+        "name",
+        "dtype"
+      ],
+      "title": "ScalarSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Version",
+      "type": "string"
+    },
+    "ticrate": {
+      "const": 35,
+      "default": 35,
+      "title": "Ticrate",
+      "type": "integer"
+    },
+    "decision_interval": {
+      "exclusiveMinimum": 0,
+      "title": "Decision Interval",
+      "type": "integer"
+    },
+    "observation": {
+      "$ref": "#/$defs/ObservationSpec"
+    },
+    "action": {
+      "$ref": "#/$defs/ActionSpec"
+    }
+  },
+  "required": [
+    "decision_interval",
+    "observation",
+    "action"
+  ],
+  "title": "GameIO",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

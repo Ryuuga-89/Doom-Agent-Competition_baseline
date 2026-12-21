@@ -1,0 +1,10 @@
+{
+  "match_id": "docker-random",
+  "game_profile": {"id": "duel-ai-vs-ai", "version": "1.0.0"},
+  "seed": 42,
+  "participants": [
+    {"slot": 0, "id": "random-0", "kind": "ai", "image": "vizdoom-random-agent:issue7"},
+    {"slot": 1, "id": "random-1", "kind": "ai", "image": "vizdoom-random-agent:issue7"}
+  ],
+  "sandbox_policy": {"id": "default-cpu", "version": "1.0.0"}
+}

@@ -1,0 +1,9 @@
+{
+  "docker_battle_containers_remaining": [],
+  "uds_remaining": [],
+  "resource_directories_remaining": [],
+  "host_vizdoom_ipc_remaining": [],
+  "sysvipc_shm": "       key      shmid perms                  size  cpid  lpid nattch   uid   gid  cuid  cgid      atime      dtime      ctime                   rss                  swap\n",
+  "all_result_cleanup_empty": true,
+  "paid_resources_created": false
+}

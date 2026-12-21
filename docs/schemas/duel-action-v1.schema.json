@@ -1,0 +1,72 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "buttons": {
+      "items": {
+        "maximum": 1,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "title": "Buttons",
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7
+    },
+    "turn_delta": {
+      "title": "Turn Delta",
+      "type": "number",
+      "minimum": -15.0,
+      "maximum": 15.0
+    },
+    "weapon": {
+      "title": "Weapon",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 7
+    }
+  },
+  "required": [
+    "buttons",
+    "turn_delta",
+    "weapon"
+  ],
+  "title": "ActionMessage",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "not": {
+        "properties": {
+          "buttons": {
+            "prefixItems": [
+              {
+                "const": 1
+              },
+              {
+                "const": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "not": {
+        "properties": {
+          "buttons": {
+            "prefixItems": [
+              {},
+              {},
+              {
+                "const": 1
+              },
+              {
+                "const": 1
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

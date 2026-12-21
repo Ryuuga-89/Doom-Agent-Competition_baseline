@@ -1,0 +1,30 @@
+# Keep the validation reports, reproduction scripts, and data used by the
+# test suite in source archives. Other recorded outputs stay in the repository.
+docs/validation/**/*.* export-ignore
+docs/validation/**/*.md -export-ignore
+docs/validation/**/*.py -export-ignore
+docs/validation/**/*.sh -export-ignore
+
+docs/validation/issue26/baseline.json -export-ignore
+docs/validation/issue26/derived.json -export-ignore
+docs/validation/issue26/matrix.json -export-ignore
+docs/validation/issue26/performance.csv -export-ignore
+docs/validation/issue26/trace.json -export-ignore
+docs/validation/issue26/verification.json -export-ignore
+
+docs/validation/issue29/all-matches.csv -export-ignore
+docs/validation/issue29/analysis.json -export-ignore
+docs/validation/issue29/attempts.json -export-ignore
+docs/validation/issue29/final-cleanup.json -export-ignore
+docs/validation/issue29/recording-manifest.json -export-ignore
+docs/validation/issue29/results.json -export-ignore
+docs/validation/issue29/verification.json -export-ignore
+
+docs/validation/issue32/capture-scope.txt -export-ignore export-subst
+docs/validation/issue32/convergence.svg -export-ignore
+docs/validation/issue32/matches.csv -export-ignore
+docs/validation/issue32/public-manifest.json -export-ignore
+docs/validation/issue32/resources.svg -export-ignore
+docs/validation/issue32/results.json -export-ignore
+docs/validation/issue32/statistics.json -export-ignore
+docs/validation/issue32/verification.json -export-ignore

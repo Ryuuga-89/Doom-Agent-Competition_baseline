@@ -1,0 +1,1777 @@
+{
+  "phase": "derived",
+  "started_unix": 1794417414.4036,
+  "cases": {
+    "combat": {
+      "result": {
+        "schema_version": 1,
+        "match_id": "v26-derived-combat",
+        "game_profile": {
+          "id": "v26-combat",
+          "version": "1.0.0"
+        },
+        "seed": 42,
+        "participants": [
+          {
+            "slot": 0,
+            "id": "agent-0",
+            "kind": "ai",
+            "image": "vizdoom-custom-agent:issue26"
+          },
+          {
+            "slot": 1,
+            "id": "agent-1",
+            "kind": "ai",
+            "image": "vizdoom-custom-agent:issue26"
+          }
+        ],
+        "agent_profiles": [
+          {
+            "slot": 0,
+            "id": "v26-fire",
+            "version": "1.0.0"
+          },
+          {
+            "slot": 1,
+            "id": "v26-fire",
+            "version": "1.0.0"
+          }
+        ],
+        "reason": "time_limit",
+        "completed": true,
+        "outcome": "win",
+        "winner_slot": 1,
+        "stats": [
+          {
+            "slot": 0,
+            "participant_id": "agent-0",
+            "frags": 1,
+            "deaths": 8,
+            "kills": null
+          },
+          {
+            "slot": 1,
+            "participant_id": "agent-1",
+            "frags": 8,
+            "deaths": 1,
+            "kills": null
+          }
+        ],
+        "start_tic": 1,
+        "end_tic": 1051,
+        "stats_tic": 1051,
+        "game_tics": 1050,
+        "decisions": 1050,
+        "invalid_actions": [
+          0,
+          0
+        ],
+        "elapsed_seconds": 3.228,
+        "pacing": {
+          "mode": "fast",
+          "ticrate": 35,
+          "overrun_policy": "catch_up_without_skipping",
+          "game_tics": 1050,
+          "elapsed_seconds": 1.7985595890786499,
+          "game_tics_per_second": 583.800507014552,
+          "sleep_seconds": 0.0,
+          "late_tics": 0,
+          "max_lag_seconds": 0.0,
+          "last_lag_seconds": 0.0
+        },
+        "failure": null,
+        "failure_class": null,
+        "resources": {
+          "controller": {
+            "measured_at": "after_engine_cleanup",
+            "controller_cpu_seconds": 0.806514454,
+            "children_cpu_seconds": 3.326967,
+            "controller_max_rss_bytes": 46592000,
+            "largest_child_max_rss_bytes": 58408960,
+            "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+          },
+          "runtime_elapsed_seconds": 4.915,
+          "docker_limits": {
+            "id": "default-cpu",
+            "version": "1.0.0",
+            "cpus": 1.0,
+            "memory": 268435456,
+            "pids": 32,
+            "wall_seconds": 360.0
+          },
+          "container_usage": null,
+          "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+          "container_exit_states": [
+            {
+              "role": "agent-1",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "agent-0",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "server",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            }
+          ]
+        },
+        "cleanup": {
+          "engine": {
+            "workers_alive": [],
+            "engines_alive": {},
+            "owned_ipc_remaining": [],
+            "removed_owned_ipc": [],
+            "exitcodes": [
+              0,
+              0
+            ]
+          },
+          "runtime": {
+            "containers_remaining": [],
+            "filesystem_remaining": []
+          },
+          "recovery": null,
+          "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+        },
+        "recording": {
+          "format": "issue26-hash-jsonl-v1",
+          "bytes": 1264065,
+          "records": 4202,
+          "max_bytes": 16777216,
+          "truncated": false,
+          "error": null,
+          "sha256": "e6af5897ed3ec79c0039a9aa0a79ccbd711ca43bed74f6da339b9e50e3faabea",
+          "measured_at": "controller_exit",
+          "partial": false,
+          "wire": {
+            "sent_bytes": 121445424,
+            "received_bytes": 195300,
+            "sent_messages": 2106,
+            "received_messages": 2104
+          },
+          "path": "/checkout/battle/artifacts/matches/v26-derived-combat/history.jsonl",
+          "recovered_bytes": 1264065,
+          "recovered_sha256": "e6af5897ed3ec79c0039a9aa0a79ccbd711ca43bed74f6da339b9e50e3faabea"
+        },
+        "provenance": {
+          "resolved_images": [
+            "sha256:20423690a9dd7c601e1c4daef80efe669736bfad5b84b304da0cab92538bd64a",
+            "sha256:a3b8dae65252979d99706ecd932aebcc08740fb04e49a2949011c33b961eaa5a",
+            "sha256:a3b8dae65252979d99706ecd932aebcc08740fb04e49a2949011c33b961eaa5a"
+          ],
+          "profile_id": "v26-combat",
+          "profile_version": "1.0.0",
+          "profile_sha256": "76721770c9475d1da6c565e235c7924d32cf29c5a25f2ccaff29a930abe3d4df",
+          "config_sha256": "d4943383f2cf67af3054b775cab61babebf59a595680e65ea568e458abfd417a",
+          "scenario": {
+            "config": "ssl2.cfg",
+            "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+            "wad": "ssl2.wad",
+            "wad_sha256": "c5492477eb8d287ea72c334d1e82572e16901a78fd0af6effc02122f83157685",
+            "map": "map01",
+            "engine_version": "1.3.2"
+          }
+        },
+        "reproducibility": {
+          "initial_public_sha256": [
+            "8994761fae0f111a8abc70fb1fc4ecaca21f44ade1be4c1d17dc7ef7826a6d57",
+            "0f2af9280a501535ec46435e3c1e3c4913c6f9a28c842ae111b55863be19a6a0"
+          ],
+          "accepted_action_series_sha256": "63560bee708000607b01c77481757eef0667a2edf75bec3f331fefd34f318dde"
+        }
+      },
+      "trace": {
+        "aligned": true,
+        "action_counts": [
+          1050,
+          1050
+        ],
+        "observation_counts": [
+          1050,
+          1050
+        ],
+        "public_combat": [
+          {
+            "observations": 1050,
+            "dead_samples": 610,
+            "respawns": 8,
+            "damaged_live_samples": 416,
+            "min_ammo": 41,
+            "attack_actions": 1050
+          },
+          {
+            "observations": 1050,
+            "dead_samples": 71,
+            "respawns": 1,
+            "damaged_live_samples": 877,
+            "min_ammo": 8,
+            "attack_actions": 1050
+          }
+        ],
+        "trace_sha256": "e6af5897ed3ec79c0039a9aa0a79ccbd711ca43bed74f6da339b9e50e3faabea"
+      },
+      "gate": true
+    },
+    "frag": {
+      "result": {
+        "schema_version": 1,
+        "match_id": "v26-derived-frag",
+        "game_profile": {
+          "id": "v26-frag",
+          "version": "1.0.0"
+        },
+        "seed": 42,
+        "participants": [
+          {
+            "slot": 0,
+            "id": "agent-0",
+            "kind": "ai",
+            "image": "vizdoom-custom-agent:issue26"
+          },
+          {
+            "slot": 1,
+            "id": "agent-1",
+            "kind": "ai",
+            "image": "vizdoom-custom-agent:issue26"
+          }
+        ],
+        "agent_profiles": [
+          {
+            "slot": 0,
+            "id": "v26-fire",
+            "version": "1.0.0"
+          },
+          {
+            "slot": 1,
+            "id": "v26-fire",
+            "version": "1.0.0"
+          }
+        ],
+        "reason": "frag_limit",
+        "completed": true,
+        "outcome": "win",
+        "winner_slot": 1,
+        "stats": [
+          {
+            "slot": 0,
+            "participant_id": "agent-0",
+            "frags": 0,
+            "deaths": 2,
+            "kills": null
+          },
+          {
+            "slot": 1,
+            "participant_id": "agent-1",
+            "frags": 2,
+            "deaths": 0,
+            "kills": null
+          }
+        ],
+        "start_tic": 1,
+        "end_tic": 248,
+        "stats_tic": 248,
+        "game_tics": 247,
+        "decisions": 247,
+        "invalid_actions": [
+          0,
+          0
+        ],
+        "elapsed_seconds": 1.728,
+        "pacing": {
+          "mode": "fast",
+          "ticrate": 35,
+          "overrun_policy": "catch_up_without_skipping",
+          "game_tics": 247,
+          "elapsed_seconds": 0.37630152597557753,
+          "game_tics_per_second": 656.3885154588255,
+          "sleep_seconds": 0.0,
+          "late_tics": 0,
+          "max_lag_seconds": 0.0,
+          "last_lag_seconds": 0.0
+        },
+        "failure": null,
+        "failure_class": null,
+        "resources": {
+          "controller": {
+            "measured_at": "after_engine_cleanup",
+            "controller_cpu_seconds": 0.187929648,
+            "children_cpu_seconds": 1.593178,
+            "controller_max_rss_bytes": 46243840,
+            "largest_child_max_rss_bytes": 58150912,
+            "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+          },
+          "runtime_elapsed_seconds": 3.234,
+          "docker_limits": {
+            "id": "default-cpu",
+            "version": "1.0.0",
+            "cpus": 1.0,
+            "memory": 268435456,
+            "pids": 32,
+            "wall_seconds": 360.0
+          },
+          "container_usage": null,
+          "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+          "container_exit_states": [
+            {
+              "role": "agent-1",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "agent-0",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "server",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            }
+          ]
+        },
+        "cleanup": {
+          "engine": {
+            "workers_alive": [],
+            "engines_alive": {},
+            "owned_ipc_remaining": [],
+            "removed_owned_ipc": [],
+            "exitcodes": [
+              0,
+              0
+            ]
+          },
+          "runtime": {
+            "containers_remaining": [],
+            "filesystem_remaining": []
+          },
+          "recovery": null,
+          "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+        },
+        "recording": {
+          "format": "issue26-hash-jsonl-v1",
+          "bytes": 298424,
+          "records": 992,
+          "max_bytes": 16777216,
+          "truncated": false,
+          "error": null,
+          "sha256": "232158ec56cc3a14d082fbd822394c3c4265070934c91261421288290510ece2",
+          "measured_at": "controller_exit",
+          "partial": false,
+          "wire": {
+            "sent_bytes": 28572042,
+            "received_bytes": 49154,
+            "sent_messages": 500,
+            "received_messages": 498
+          },
+          "path": "/checkout/battle/artifacts/matches/v26-derived-frag/history.jsonl",
+          "recovered_bytes": 298424,
+          "recovered_sha256": "232158ec56cc3a14d082fbd822394c3c4265070934c91261421288290510ece2"
+        },
+        "provenance": {
+          "resolved_images": [
+            "sha256:20423690a9dd7c601e1c4daef80efe669736bfad5b84b304da0cab92538bd64a",
+            "sha256:a3b8dae65252979d99706ecd932aebcc08740fb04e49a2949011c33b961eaa5a",
+            "sha256:a3b8dae65252979d99706ecd932aebcc08740fb04e49a2949011c33b961eaa5a"
+          ],
+          "profile_id": "v26-frag",
+          "profile_version": "1.0.0",
+          "profile_sha256": "734e07fbe9f0084ce248446c32af2f19d40d02d89f8e60448d7b073cff2ca309",
+          "config_sha256": "27f1be93cb879014c87e259341b0c83856a512be2af7a9acf3f55939753317e4",
+          "scenario": {
+            "config": "ssl2.cfg",
+            "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+            "wad": "ssl2.wad",
+            "wad_sha256": "c5492477eb8d287ea72c334d1e82572e16901a78fd0af6effc02122f83157685",
+            "map": "map01",
+            "engine_version": "1.3.2"
+          }
+        },
+        "reproducibility": {
+          "initial_public_sha256": [
+            "8994761fae0f111a8abc70fb1fc4ecaca21f44ade1be4c1d17dc7ef7826a6d57",
+            "0f2af9280a501535ec46435e3c1e3c4913c6f9a28c842ae111b55863be19a6a0"
+          ],
+          "accepted_action_series_sha256": "3e32e45d08daed3ca83a2fb80b39ce99be262c4d5ce4eb9e35ba8d97b3bd91a1"
+        }
+      },
+      "trace": {
+        "aligned": true,
+        "action_counts": [
+          247,
+          247
+        ],
+        "observation_counts": [
+          248,
+          248
+        ],
+        "public_combat": [
+          {
+            "observations": 248,
+            "dead_samples": 143,
+            "respawns": 2,
+            "damaged_live_samples": 99,
+            "min_ammo": 46,
+            "attack_actions": 247
+          },
+          {
+            "observations": 248,
+            "dead_samples": 0,
+            "respawns": 0,
+            "damaged_live_samples": 159,
+            "min_ammo": 16,
+            "attack_actions": 247
+          }
+        ],
+        "trace_sha256": "232158ec56cc3a14d082fbd822394c3c4265070934c91261421288290510ece2"
+      },
+      "gate": true
+    },
+    "suicide": {
+      "result": {
+        "schema_version": 1,
+        "match_id": "v26-derived-suicide",
+        "game_profile": {
+          "id": "v26-suicide",
+          "version": "1.0.0"
+        },
+        "seed": 42,
+        "participants": [
+          {
+            "slot": 0,
+            "id": "agent-0",
+            "kind": "ai",
+            "image": "vizdoom-custom-agent:issue26"
+          },
+          {
+            "slot": 1,
+            "id": "agent-1",
+            "kind": "ai",
+            "image": "vizdoom-custom-agent:issue26"
+          }
+        ],
+        "agent_profiles": [
+          {
+            "slot": 0,
+            "id": "v26-suicide",
+            "version": "1.0.0"
+          },
+          {
+            "slot": 1,
+            "id": "v26-suicide",
+            "version": "1.0.0"
+          }
+        ],
+        "reason": "time_limit",
+        "completed": true,
+        "outcome": "draw",
+        "winner_slot": null,
+        "stats": [
+          {
+            "slot": 0,
+            "participant_id": "agent-0",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          },
+          {
+            "slot": 1,
+            "participant_id": "agent-1",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          }
+        ],
+        "start_tic": 1,
+        "end_tic": 1051,
+        "stats_tic": 1051,
+        "game_tics": 1050,
+        "decisions": 1050,
+        "invalid_actions": [
+          0,
+          0
+        ],
+        "elapsed_seconds": 2.924,
+        "pacing": {
+          "mode": "fast",
+          "ticrate": 35,
+          "overrun_policy": "catch_up_without_skipping",
+          "game_tics": 1050,
+          "elapsed_seconds": 1.587812482030131,
+          "game_tics_per_second": 661.287155683208,
+          "sleep_seconds": 0.0,
+          "late_tics": 0,
+          "max_lag_seconds": 0.0,
+          "last_lag_seconds": 0.0
+        },
+        "failure": null,
+        "failure_class": null,
+        "resources": {
+          "controller": {
+            "measured_at": "after_engine_cleanup",
+            "controller_cpu_seconds": 0.738419626,
+            "children_cpu_seconds": 3.011394,
+            "controller_max_rss_bytes": 47022080,
+            "largest_child_max_rss_bytes": 58249216,
+            "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+          },
+          "runtime_elapsed_seconds": 4.605,
+          "docker_limits": {
+            "id": "default-cpu",
+            "version": "1.0.0",
+            "cpus": 1.0,
+            "memory": 268435456,
+            "pids": 32,
+            "wall_seconds": 360.0
+          },
+          "container_usage": null,
+          "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+          "container_exit_states": [
+            {
+              "role": "agent-1",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "agent-0",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "server",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            }
+          ]
+        },
+        "cleanup": {
+          "engine": {
+            "workers_alive": [],
+            "engines_alive": {},
+            "owned_ipc_remaining": [],
+            "removed_owned_ipc": [],
+            "exitcodes": [
+              0,
+              0
+            ]
+          },
+          "runtime": {
+            "containers_remaining": [],
+            "filesystem_remaining": []
+          },
+          "recovery": null,
+          "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+        },
+        "recording": {
+          "format": "issue26-hash-jsonl-v1",
+          "bytes": 1263385,
+          "records": 4202,
+          "max_bytes": 16777216,
+          "truncated": false,
+          "error": null,
+          "sha256": "bfb8d6bc22d07d74c10282a177e8a481e7d79c9018c311d5ac4a7c9467e227c2",
+          "measured_at": "controller_exit",
+          "partial": false,
+          "wire": {
+            "sent_bytes": 121445428,
+            "received_bytes": 195306,
+            "sent_messages": 2106,
+            "received_messages": 2104
+          },
+          "path": "/checkout/battle/artifacts/matches/v26-derived-suicide/history.jsonl",
+          "recovered_bytes": 1263385,
+          "recovered_sha256": "bfb8d6bc22d07d74c10282a177e8a481e7d79c9018c311d5ac4a7c9467e227c2"
+        },
+        "provenance": {
+          "resolved_images": [
+            "sha256:20423690a9dd7c601e1c4daef80efe669736bfad5b84b304da0cab92538bd64a",
+            "sha256:a3b8dae65252979d99706ecd932aebcc08740fb04e49a2949011c33b961eaa5a",
+            "sha256:a3b8dae65252979d99706ecd932aebcc08740fb04e49a2949011c33b961eaa5a"
+          ],
+          "profile_id": "v26-suicide",
+          "profile_version": "1.0.0",
+          "profile_sha256": "41cbe1620bdf69249ace080e0b958054711326b329537da8e40ce6e93f882359",
+          "config_sha256": "749c0adab433eda506460b3809b3dc175a385480fe492ced8db3657dc274095b",
+          "scenario": {
+            "config": "ssl2.cfg",
+            "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+            "wad": "ssl2.wad",
+            "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+            "map": "map01",
+            "engine_version": "1.3.2"
+          }
+        },
+        "reproducibility": {
+          "initial_public_sha256": [
+            "969cdaf31d849def2abdaf5a8e29cc6e716c8a005bdb092c85cf8eb87bda886e",
+            "d1b906712d7e4a7484a57156a9ccc5c84f758d67bb93bce4ea3ef791219346bb"
+          ],
+          "accepted_action_series_sha256": "bb41cf797b0ede62c8f030e00a852b0bbfb792c3d06ccedbd596c3f918b494d4"
+        }
+      },
+      "trace": {
+        "aligned": true,
+        "action_counts": [
+          1050,
+          1050
+        ],
+        "observation_counts": [
+          1050,
+          1050
+        ],
+        "public_combat": [
+          {
+            "observations": 1050,
+            "dead_samples": 0,
+            "respawns": 0,
+            "damaged_live_samples": 0,
+            "min_ammo": 0,
+            "attack_actions": 1050
+          },
+          {
+            "observations": 1050,
+            "dead_samples": 0,
+            "respawns": 0,
+            "damaged_live_samples": 0,
+            "min_ammo": 0,
+            "attack_actions": 1050
+          }
+        ],
+        "trace_sha256": "bfb8d6bc22d07d74c10282a177e8a481e7d79c9018c311d5ac4a7c9467e227c2"
+      },
+      "gate": true
+    },
+    "k2": {
+      "result": {
+        "schema_version": 1,
+        "match_id": "v26-derived-k2",
+        "game_profile": {
+          "id": "v26-k2",
+          "version": "1.0.0"
+        },
+        "seed": 42,
+        "participants": [
+          {
+            "slot": 0,
+            "id": "agent-0",
+            "kind": "ai",
+            "image": "vizdoom-custom-agent:issue26"
+          },
+          {
+            "slot": 1,
+            "id": "agent-1",
+            "kind": "ai",
+            "image": "vizdoom-custom-agent:issue26"
+          }
+        ],
+        "agent_profiles": [
+          {
+            "slot": 0,
+            "id": "v26-fire",
+            "version": "1.0.0"
+          },
+          {
+            "slot": 1,
+            "id": "v26-fire",
+            "version": "1.0.0"
+          }
+        ],
+        "reason": "time_limit",
+        "completed": true,
+        "outcome": "draw",
+        "winner_slot": null,
+        "stats": [
+          {
+            "slot": 0,
+            "participant_id": "agent-0",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          },
+          {
+            "slot": 1,
+            "participant_id": "agent-1",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          }
+        ],
+        "start_tic": 1,
+        "end_tic": 351,
+        "stats_tic": 351,
+        "game_tics": 350,
+        "decisions": 175,
+        "invalid_actions": [
+          0,
+          0
+        ],
+        "elapsed_seconds": 1.656,
+        "pacing": {
+          "mode": "fast",
+          "ticrate": 35,
+          "overrun_policy": "catch_up_without_skipping",
+          "game_tics": 350,
+          "elapsed_seconds": 0.3000527839176357,
+          "game_tics_per_second": 1166.4614319861628,
+          "sleep_seconds": 0.0,
+          "late_tics": 0,
+          "max_lag_seconds": 0.0,
+          "last_lag_seconds": 0.0
+        },
+        "failure": null,
+        "failure_class": null,
+        "resources": {
+          "controller": {
+            "measured_at": "after_engine_cleanup",
+            "controller_cpu_seconds": 0.16247375600000002,
+            "children_cpu_seconds": 1.504297,
+            "controller_max_rss_bytes": 45490176,
+            "largest_child_max_rss_bytes": 58474496,
+            "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+          },
+          "runtime_elapsed_seconds": 3.072,
+          "docker_limits": {
+            "id": "default-cpu",
+            "version": "1.0.0",
+            "cpus": 1.0,
+            "memory": 268435456,
+            "pids": 32,
+            "wall_seconds": 360.0
+          },
+          "container_usage": null,
+          "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+          "container_exit_states": [
+            {
+              "role": "agent-1",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "agent-0",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "server",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            }
+          ]
+        },
+        "cleanup": {
+          "engine": {
+            "workers_alive": [],
+            "engines_alive": {},
+            "owned_ipc_remaining": [],
+            "removed_owned_ipc": [],
+            "exitcodes": [
+              0,
+              0
+            ]
+          },
+          "runtime": {
+            "containers_remaining": [],
+            "filesystem_remaining": []
+          },
+          "recovery": null,
+          "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+        },
+        "recording": {
+          "format": "issue26-hash-jsonl-v1",
+          "bytes": 210974,
+          "records": 702,
+          "max_bytes": 16777216,
+          "truncated": false,
+          "error": null,
+          "sha256": "d72be75f46f45aec5ac367d90f15eee6416174f0ccddf61bdc8bb36a06bb7079",
+          "measured_at": "controller_exit",
+          "partial": false,
+          "wire": {
+            "sent_bytes": 20244658,
+            "received_bytes": 36050,
+            "sent_messages": 356,
+            "received_messages": 354
+          },
+          "path": "/checkout/battle/artifacts/matches/v26-derived-k2/history.jsonl",
+          "recovered_bytes": 210974,
+          "recovered_sha256": "d72be75f46f45aec5ac367d90f15eee6416174f0ccddf61bdc8bb36a06bb7079"
+        },
+        "provenance": {
+          "resolved_images": [
+            "sha256:20423690a9dd7c601e1c4daef80efe669736bfad5b84b304da0cab92538bd64a",
+            "sha256:a3b8dae65252979d99706ecd932aebcc08740fb04e49a2949011c33b961eaa5a",
+            "sha256:a3b8dae65252979d99706ecd932aebcc08740fb04e49a2949011c33b961eaa5a"
+          ],
+          "profile_id": "v26-k2",
+          "profile_version": "1.0.0",
+          "profile_sha256": "56fa0559adb5270a594bdcf98f33088957735e50ea36f5080eeb22c9dd7fd9ed",
+          "config_sha256": "d846181502993220257eb22d5f75232eb920089678d96fab9fa00341ca87d54c",
+          "scenario": {
+            "config": "ssl2.cfg",
+            "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+            "wad": "ssl2.wad",
+            "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+            "map": "map01",
+            "engine_version": "1.3.2"
+          }
+        },
+        "reproducibility": {
+          "initial_public_sha256": [
+            "969cdaf31d849def2abdaf5a8e29cc6e716c8a005bdb092c85cf8eb87bda886e",
+            "d1b906712d7e4a7484a57156a9ccc5c84f758d67bb93bce4ea3ef791219346bb"
+          ],
+          "accepted_action_series_sha256": "fdaefbc0c6099a1c870be5e5637aa307bb5f20d180bfdc75e1f7cf390c1cb253"
+        }
+      },
+      "trace": {
+        "aligned": true,
+        "action_counts": [
+          175,
+          175
+        ],
+        "observation_counts": [
+          175,
+          175
+        ],
+        "public_combat": [
+          {
+            "observations": 175,
+            "dead_samples": 0,
+            "respawns": 0,
+            "damaged_live_samples": 0,
+            "min_ammo": 26,
+            "attack_actions": 175
+          },
+          {
+            "observations": 175,
+            "dead_samples": 0,
+            "respawns": 0,
+            "damaged_live_samples": 0,
+            "min_ammo": 26,
+            "attack_actions": 175
+          }
+        ],
+        "trace_sha256": "d72be75f46f45aec5ac367d90f15eee6416174f0ccddf61bdc8bb36a06bb7079"
+      },
+      "gate": true
+    },
+    "k4": {
+      "result": {
+        "schema_version": 1,
+        "match_id": "v26-derived-k4",
+        "game_profile": {
+          "id": "v26-k4",
+          "version": "1.0.0"
+        },
+        "seed": 42,
+        "participants": [
+          {
+            "slot": 0,
+            "id": "agent-0",
+            "kind": "ai",
+            "image": "vizdoom-custom-agent:issue26"
+          },
+          {
+            "slot": 1,
+            "id": "agent-1",
+            "kind": "ai",
+            "image": "vizdoom-custom-agent:issue26"
+          }
+        ],
+        "agent_profiles": [
+          {
+            "slot": 0,
+            "id": "v26-fire",
+            "version": "1.0.0"
+          },
+          {
+            "slot": 1,
+            "id": "v26-fire",
+            "version": "1.0.0"
+          }
+        ],
+        "reason": "time_limit",
+        "completed": true,
+        "outcome": "draw",
+        "winner_slot": null,
+        "stats": [
+          {
+            "slot": 0,
+            "participant_id": "agent-0",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          },
+          {
+            "slot": 1,
+            "participant_id": "agent-1",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          }
+        ],
+        "start_tic": 1,
+        "end_tic": 351,
+        "stats_tic": 351,
+        "game_tics": 350,
+        "decisions": 88,
+        "invalid_actions": [
+          0,
+          0
+        ],
+        "elapsed_seconds": 1.507,
+        "pacing": {
+          "mode": "fast",
+          "ticrate": 35,
+          "overrun_policy": "catch_up_without_skipping",
+          "game_tics": 350,
+          "elapsed_seconds": 0.17408287106081843,
+          "game_tics_per_second": 2010.536693628647,
+          "sleep_seconds": 0.0,
+          "late_tics": 0,
+          "max_lag_seconds": 0.0,
+          "last_lag_seconds": 0.0
+        },
+        "failure": null,
+        "failure_class": null,
+        "resources": {
+          "controller": {
+            "measured_at": "after_engine_cleanup",
+            "controller_cpu_seconds": 0.11294182300000005,
+            "children_cpu_seconds": 1.416051,
+            "controller_max_rss_bytes": 45854720,
+            "largest_child_max_rss_bytes": 58343424,
+            "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+          },
+          "runtime_elapsed_seconds": 2.96,
+          "docker_limits": {
+            "id": "default-cpu",
+            "version": "1.0.0",
+            "cpus": 1.0,
+            "memory": 268435456,
+            "pids": 32,
+            "wall_seconds": 360.0
+          },
+          "container_usage": null,
+          "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+          "container_exit_states": [
+            {
+              "role": "agent-1",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "agent-0",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "server",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            }
+          ]
+        },
+        "cleanup": {
+          "engine": {
+            "workers_alive": [],
+            "engines_alive": {},
+            "owned_ipc_remaining": [],
+            "removed_owned_ipc": [],
+            "exitcodes": [
+              0,
+              0
+            ]
+          },
+          "runtime": {
+            "containers_remaining": [],
+            "filesystem_remaining": []
+          },
+          "recovery": null,
+          "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+        },
+        "recording": {
+          "format": "issue26-hash-jsonl-v1",
+          "bytes": 106160,
+          "records": 354,
+          "max_bytes": 16777216,
+          "truncated": false,
+          "error": null,
+          "sha256": "e1142ad141edcb503df6bb1dd09d91e4eb5b2bc13158ad86cf38d3a206cc7358",
+          "measured_at": "controller_exit",
+          "partial": false,
+          "wire": {
+            "sent_bytes": 10182412,
+            "received_bytes": 20216,
+            "sent_messages": 182,
+            "received_messages": 180
+          },
+          "path": "/checkout/battle/artifacts/matches/v26-derived-k4/history.jsonl",
+          "recovered_bytes": 106160,
+          "recovered_sha256": "e1142ad141edcb503df6bb1dd09d91e4eb5b2bc13158ad86cf38d3a206cc7358"
+        },
+        "provenance": {
+          "resolved_images": [
+            "sha256:20423690a9dd7c601e1c4daef80efe669736bfad5b84b304da0cab92538bd64a",
+            "sha256:a3b8dae65252979d99706ecd932aebcc08740fb04e49a2949011c33b961eaa5a",
+            "sha256:a3b8dae65252979d99706ecd932aebcc08740fb04e49a2949011c33b961eaa5a"
+          ],
+          "profile_id": "v26-k4",
+          "profile_version": "1.0.0",
+          "profile_sha256": "7ba8905ba2cd4e34786d595b17521a2e0226e8682c1807e4282c62a640b7f482",
+          "config_sha256": "9ffe6510225bf7b1f9075946a1456338c470e9ec4ab8e5127bf3d76eed10c66c",
+          "scenario": {
+            "config": "ssl2.cfg",
+            "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+            "wad": "ssl2.wad",
+            "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+            "map": "map01",
+            "engine_version": "1.3.2"
+          }
+        },
+        "reproducibility": {
+          "initial_public_sha256": [
+            "969cdaf31d849def2abdaf5a8e29cc6e716c8a005bdb092c85cf8eb87bda886e",
+            "d1b906712d7e4a7484a57156a9ccc5c84f758d67bb93bce4ea3ef791219346bb"
+          ],
+          "accepted_action_series_sha256": "e384df2cc958bb6a0328d82648b6d2e392ab05787dc4293895894665322ff921"
+        }
+      },
+      "trace": {
+        "aligned": true,
+        "action_counts": [
+          88,
+          88
+        ],
+        "observation_counts": [
+          88,
+          88
+        ],
+        "public_combat": [
+          {
+            "observations": 88,
+            "dead_samples": 0,
+            "respawns": 0,
+            "damaged_live_samples": 0,
+            "min_ammo": 26,
+            "attack_actions": 88
+          },
+          {
+            "observations": 88,
+            "dead_samples": 0,
+            "respawns": 0,
+            "damaged_live_samples": 0,
+            "min_ammo": 26,
+            "attack_actions": 88
+          }
+        ],
+        "trace_sha256": "e1142ad141edcb503df6bb1dd09d91e4eb5b2bc13158ad86cf38d3a206cc7358"
+      },
+      "gate": true
+    },
+    "high": {
+      "result": {
+        "schema_version": 1,
+        "match_id": "v26-derived-high",
+        "game_profile": {
+          "id": "v26-high",
+          "version": "1.0.0"
+        },
+        "seed": 42,
+        "participants": [
+          {
+            "slot": 0,
+            "id": "agent-0",
+            "kind": "ai",
+            "image": "vizdoom-custom-agent:issue26"
+          },
+          {
+            "slot": 1,
+            "id": "agent-1",
+            "kind": "ai",
+            "image": "vizdoom-custom-agent:issue26"
+          }
+        ],
+        "agent_profiles": [
+          {
+            "slot": 0,
+            "id": "v26-fire",
+            "version": "1.0.0"
+          },
+          {
+            "slot": 1,
+            "id": "v26-fire",
+            "version": "1.0.0"
+          }
+        ],
+        "reason": "time_limit",
+        "completed": true,
+        "outcome": "draw",
+        "winner_slot": null,
+        "stats": [
+          {
+            "slot": 0,
+            "participant_id": "agent-0",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          },
+          {
+            "slot": 1,
+            "participant_id": "agent-1",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          }
+        ],
+        "start_tic": 1,
+        "end_tic": 351,
+        "stats_tic": 351,
+        "game_tics": 350,
+        "decisions": 350,
+        "invalid_actions": [
+          0,
+          0
+        ],
+        "elapsed_seconds": 3.894,
+        "pacing": {
+          "mode": "fast",
+          "ticrate": 35,
+          "overrun_policy": "catch_up_without_skipping",
+          "game_tics": 350,
+          "elapsed_seconds": 2.4803180099697784,
+          "game_tics_per_second": 141.11093762701202,
+          "sleep_seconds": 0.0,
+          "late_tics": 0,
+          "max_lag_seconds": 0.0,
+          "last_lag_seconds": 0.0
+        },
+        "failure": null,
+        "failure_class": null,
+        "resources": {
+          "controller": {
+            "measured_at": "after_engine_cleanup",
+            "controller_cpu_seconds": 1.255905563,
+            "children_cpu_seconds": 3.94312,
+            "controller_max_rss_bytes": 57077760,
+            "largest_child_max_rss_bytes": 62312448,
+            "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+          },
+          "runtime_elapsed_seconds": 5.419,
+          "docker_limits": {
+            "id": "default-cpu",
+            "version": "1.0.0",
+            "cpus": 1.0,
+            "memory": 268435456,
+            "pids": 32,
+            "wall_seconds": 360.0
+          },
+          "container_usage": null,
+          "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+          "container_exit_states": [
+            {
+              "role": "agent-1",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "agent-0",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "server",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            }
+          ]
+        },
+        "cleanup": {
+          "engine": {
+            "workers_alive": [],
+            "engines_alive": {},
+            "owned_ipc_remaining": [],
+            "removed_owned_ipc": [],
+            "exitcodes": [
+              0,
+              0
+            ]
+          },
+          "runtime": {
+            "containers_remaining": [],
+            "filesystem_remaining": []
+          },
+          "recovery": null,
+          "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+        },
+        "recording": {
+          "format": "issue26-hash-jsonl-v1",
+          "bytes": 421812,
+          "records": 1402,
+          "max_bytes": 16777216,
+          "truncated": false,
+          "error": null,
+          "sha256": "36a7db82c16a8342cb2ef434941ff7c1677092e4dc3863b8b822410f79553457",
+          "measured_at": "controller_exit",
+          "partial": false,
+          "wire": {
+            "sent_bytes": 645284816,
+            "received_bytes": 67900,
+            "sent_messages": 706,
+            "received_messages": 704
+          },
+          "path": "/checkout/battle/artifacts/matches/v26-derived-high/history.jsonl",
+          "recovered_bytes": 421812,
+          "recovered_sha256": "36a7db82c16a8342cb2ef434941ff7c1677092e4dc3863b8b822410f79553457"
+        },
+        "provenance": {
+          "resolved_images": [
+            "sha256:20423690a9dd7c601e1c4daef80efe669736bfad5b84b304da0cab92538bd64a",
+            "sha256:a3b8dae65252979d99706ecd932aebcc08740fb04e49a2949011c33b961eaa5a",
+            "sha256:a3b8dae65252979d99706ecd932aebcc08740fb04e49a2949011c33b961eaa5a"
+          ],
+          "profile_id": "v26-high",
+          "profile_version": "1.0.0",
+          "profile_sha256": "0369a37c135b5ebb8253701e0c64a9b510ca434380bb75c61026965a141771fd",
+          "config_sha256": "0c9d56b092754d47317c1ceee63886f7db13a757e9652147e53c518aa532925f",
+          "scenario": {
+            "config": "ssl2.cfg",
+            "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+            "wad": "ssl2.wad",
+            "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+            "map": "map01",
+            "engine_version": "1.3.2"
+          }
+        },
+        "reproducibility": {
+          "initial_public_sha256": [
+            "15e468a5fcf10cca5cf2d3af8e59983ef4eddbc113e0df1c642a656e939b1747",
+            "e92def7d08befc2cffcb4f14993a0e0eb1dbcdc1afe2bae87414112d8a6533f8"
+          ],
+          "accepted_action_series_sha256": "f838bf291e7f2b9b0a5a0155eb0f41f26942b11a0167cc157c7f51aa528b0d8c"
+        }
+      },
+      "trace": {
+        "aligned": true,
+        "action_counts": [
+          350,
+          350
+        ],
+        "observation_counts": [
+          350,
+          350
+        ],
+        "public_combat": [
+          {
+            "observations": 350,
+            "dead_samples": 0,
+            "respawns": 0,
+            "damaged_live_samples": 0,
+            "min_ammo": 26,
+            "attack_actions": 350
+          },
+          {
+            "observations": 350,
+            "dead_samples": 0,
+            "respawns": 0,
+            "damaged_live_samples": 0,
+            "min_ammo": 26,
+            "attack_actions": 350
+          }
+        ],
+        "trace_sha256": "36a7db82c16a8342cb2ef434941ff7c1677092e4dc3863b8b822410f79553457"
+      },
+      "gate": true
+    },
+    "sweep": {
+      "result": {
+        "schema_version": 1,
+        "match_id": "v26-derived-sweep",
+        "game_profile": {
+          "id": "duel-ai-vs-ai",
+          "version": "1.0.0"
+        },
+        "seed": 42,
+        "participants": [
+          {
+            "slot": 0,
+            "id": "agent-0",
+            "kind": "ai",
+            "image": "vizdoom-custom-agent:issue26"
+          },
+          {
+            "slot": 1,
+            "id": "agent-1",
+            "kind": "ai",
+            "image": "vizdoom-custom-agent:issue26"
+          }
+        ],
+        "agent_profiles": [
+          {
+            "slot": 0,
+            "id": "v26-sweep",
+            "version": "1.0.0"
+          },
+          {
+            "slot": 1,
+            "id": "v26-sweep",
+            "version": "1.0.0"
+          }
+        ],
+        "reason": "time_limit",
+        "completed": true,
+        "outcome": "draw",
+        "winner_slot": null,
+        "stats": [
+          {
+            "slot": 0,
+            "participant_id": "agent-0",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          },
+          {
+            "slot": 1,
+            "participant_id": "agent-1",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          }
+        ],
+        "start_tic": 1,
+        "end_tic": 8401,
+        "stats_tic": 8401,
+        "game_tics": 8400,
+        "decisions": 8400,
+        "invalid_actions": [
+          0,
+          0
+        ],
+        "elapsed_seconds": 15.743,
+        "pacing": {
+          "mode": "fast",
+          "ticrate": 35,
+          "overrun_policy": "catch_up_without_skipping",
+          "game_tics": 8400,
+          "elapsed_seconds": 14.313766651088372,
+          "game_tics_per_second": 586.8476275153816,
+          "sleep_seconds": 0.0,
+          "late_tics": 0,
+          "max_lag_seconds": 0.0,
+          "last_lag_seconds": 0.0
+        },
+        "failure": null,
+        "failure_class": null,
+        "resources": {
+          "controller": {
+            "measured_at": "after_engine_cleanup",
+            "controller_cpu_seconds": 6.446594641000001,
+            "children_cpu_seconds": 17.004855,
+            "controller_max_rss_bytes": 55554048,
+            "largest_child_max_rss_bytes": 58105856,
+            "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+          },
+          "runtime_elapsed_seconds": 17.283,
+          "docker_limits": {
+            "id": "default-cpu",
+            "version": "1.0.0",
+            "cpus": 1.0,
+            "memory": 268435456,
+            "pids": 32,
+            "wall_seconds": 360.0
+          },
+          "container_usage": null,
+          "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+          "container_exit_states": [
+            {
+              "role": "agent-1",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "agent-0",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "server",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            }
+          ]
+        },
+        "cleanup": {
+          "engine": {
+            "workers_alive": [],
+            "engines_alive": {},
+            "owned_ipc_remaining": [],
+            "removed_owned_ipc": [],
+            "exitcodes": [
+              0,
+              0
+            ]
+          },
+          "runtime": {
+            "containers_remaining": [],
+            "filesystem_remaining": []
+          },
+          "recovery": null,
+          "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+        },
+        "recording": {
+          "format": "issue26-hash-jsonl-v1",
+          "bytes": 10121696,
+          "records": 33602,
+          "max_bytes": 16777216,
+          "truncated": false,
+          "error": null,
+          "sha256": "ec940ae3c0f037cec3ffdc6b7e01775b6516084d2aa0200b95333a0895497f99",
+          "measured_at": "controller_exit",
+          "partial": false,
+          "wire": {
+            "sent_bytes": 971531728,
+            "received_bytes": 1533002,
+            "sent_messages": 16806,
+            "received_messages": 16804
+          },
+          "path": "/checkout/battle/artifacts/matches/v26-derived-sweep/history.jsonl",
+          "recovered_bytes": 10121696,
+          "recovered_sha256": "ec940ae3c0f037cec3ffdc6b7e01775b6516084d2aa0200b95333a0895497f99"
+        },
+        "provenance": {
+          "resolved_images": [
+            "sha256:20423690a9dd7c601e1c4daef80efe669736bfad5b84b304da0cab92538bd64a",
+            "sha256:a3b8dae65252979d99706ecd932aebcc08740fb04e49a2949011c33b961eaa5a",
+            "sha256:a3b8dae65252979d99706ecd932aebcc08740fb04e49a2949011c33b961eaa5a"
+          ],
+          "profile_id": "duel-ai-vs-ai",
+          "profile_version": "1.0.0",
+          "profile_sha256": "d5c64b50c6bea44b467ee5fe63d89eeb65d5a229e94996bd792c50dbfc97b2a9",
+          "config_sha256": "b60efc3bfee4beda9550517f0d9ffd2f658204c38cf3320c018779e94f3c2b56",
+          "scenario": {
+            "config": "ssl2.cfg",
+            "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+            "wad": "ssl2.wad",
+            "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+            "map": "map01",
+            "engine_version": "1.3.2"
+          }
+        },
+        "reproducibility": {
+          "initial_public_sha256": [
+            "969cdaf31d849def2abdaf5a8e29cc6e716c8a005bdb092c85cf8eb87bda886e",
+            "d1b906712d7e4a7484a57156a9ccc5c84f758d67bb93bce4ea3ef791219346bb"
+          ],
+          "accepted_action_series_sha256": "41938d33a1ab3736030e5e787cf82f5a64e3c24ab700730da98bb331c3ff830c"
+        }
+      },
+      "trace": {
+        "aligned": true,
+        "action_counts": [
+          8400,
+          8400
+        ],
+        "observation_counts": [
+          8400,
+          8400
+        ],
+        "public_combat": [
+          {
+            "observations": 8400,
+            "dead_samples": 0,
+            "respawns": 0,
+            "damaged_live_samples": 0,
+            "min_ammo": 0,
+            "attack_actions": 8400
+          },
+          {
+            "observations": 8400,
+            "dead_samples": 0,
+            "respawns": 0,
+            "damaged_live_samples": 0,
+            "min_ammo": 0,
+            "attack_actions": 8400
+          }
+        ],
+        "trace_sha256": "ec940ae3c0f037cec3ffdc6b7e01775b6516084d2aa0200b95333a0895497f99"
+      },
+      "gate": true
+    },
+    "worker-kill": {
+      "result": {
+        "schema_version": 1,
+        "match_id": "v26-worker-kill",
+        "game_profile": {
+          "id": "duel-ai-vs-ai",
+          "version": "1.0.0"
+        },
+        "seed": 42,
+        "participants": [
+          {
+            "slot": 0,
+            "id": "agent-0",
+            "kind": "ai",
+            "image": "vizdoom-custom-agent:issue26"
+          },
+          {
+            "slot": 1,
+            "id": "agent-1",
+            "kind": "ai",
+            "image": "vizdoom-custom-agent:issue26"
+          }
+        ],
+        "agent_profiles": [
+          {
+            "slot": 0,
+            "id": "v26-fire",
+            "version": "1.0.0"
+          },
+          {
+            "slot": 1,
+            "id": "v26-fire",
+            "version": "1.0.0"
+          }
+        ],
+        "reason": "worker_timeout",
+        "completed": false,
+        "outcome": "aborted",
+        "winner_slot": null,
+        "stats": [
+          {
+            "slot": 0,
+            "participant_id": "agent-0",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          },
+          {
+            "slot": 1,
+            "participant_id": "agent-1",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          }
+        ],
+        "start_tic": 1,
+        "end_tic": 1,
+        "stats_tic": 1,
+        "game_tics": 0,
+        "decisions": 1,
+        "invalid_actions": [
+          0,
+          0
+        ],
+        "elapsed_seconds": 22.295,
+        "pacing": {
+          "mode": "fast",
+          "ticrate": 35,
+          "overrun_policy": "catch_up_without_skipping",
+          "game_tics": 0,
+          "elapsed_seconds": 20.000871849013492,
+          "game_tics_per_second": 0.0,
+          "sleep_seconds": 0.0,
+          "late_tics": 0,
+          "max_lag_seconds": 0.0,
+          "last_lag_seconds": 0.0
+        },
+        "failure": {
+          "phase": "workers",
+          "type": "TimeoutError"
+        },
+        "failure_class": "agent_crash",
+        "resources": {
+          "controller": {
+            "measured_at": "after_engine_cleanup",
+            "controller_cpu_seconds": 0.01997126399999999,
+            "children_cpu_seconds": 1.0505849999999999,
+            "controller_max_rss_bytes": 45334528,
+            "largest_child_max_rss_bytes": 58220544,
+            "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+          },
+          "runtime_elapsed_seconds": 23.788,
+          "docker_limits": {
+            "id": "default-cpu",
+            "version": "1.0.0",
+            "cpus": 1.0,
+            "memory": 268435456,
+            "pids": 32,
+            "wall_seconds": 360.0
+          },
+          "container_usage": null,
+          "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+          "container_exit_states": [
+            {
+              "role": "agent-1",
+              "oom_killed": false,
+              "exit_code": 1,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "agent-0",
+              "oom_killed": false,
+              "exit_code": 1,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "server",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            }
+          ]
+        },
+        "cleanup": {
+          "engine": {
+            "workers_alive": [],
+            "engines_alive": {},
+            "owned_ipc_remaining": [],
+            "removed_owned_ipc": [
+              "ViZDoomMQCtr4OEBoY2LYH",
+              "ViZDoomMQDoom4OEBoY2LYH",
+              "ViZDoomSM4OEBoY2LYH"
+            ],
+            "exitcodes": [
+              0,
+              -9
+            ]
+          },
+          "runtime": {
+            "containers_remaining": [],
+            "filesystem_remaining": []
+          },
+          "recovery": null,
+          "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+        },
+        "recording": {
+          "format": "issue26-hash-jsonl-v1",
+          "bytes": 1344,
+          "records": 6,
+          "max_bytes": 16777216,
+          "truncated": false,
+          "error": null,
+          "sha256": "04486dc6f5978e45d12617c50f378d3fa2d0ba349ae67f11bdb8c2d46d15d9e7",
+          "measured_at": "controller_exit",
+          "partial": true,
+          "wire": {
+            "sent_bytes": 120064,
+            "received_bytes": 4382,
+            "sent_messages": 6,
+            "received_messages": 6
+          },
+          "path": "/checkout/battle/artifacts/matches/v26-worker-kill/history.jsonl",
+          "recovered_bytes": 1344,
+          "recovered_sha256": "04486dc6f5978e45d12617c50f378d3fa2d0ba349ae67f11bdb8c2d46d15d9e7"
+        },
+        "provenance": {
+          "resolved_images": [
+            "sha256:20423690a9dd7c601e1c4daef80efe669736bfad5b84b304da0cab92538bd64a",
+            "sha256:a3b8dae65252979d99706ecd932aebcc08740fb04e49a2949011c33b961eaa5a",
+            "sha256:a3b8dae65252979d99706ecd932aebcc08740fb04e49a2949011c33b961eaa5a"
+          ],
+          "profile_id": "duel-ai-vs-ai",
+          "profile_version": "1.0.0",
+          "profile_sha256": "d5c64b50c6bea44b467ee5fe63d89eeb65d5a229e94996bd792c50dbfc97b2a9",
+          "config_sha256": "9634588561d70c24cfb3c9cdf0d4163f09517632f6b433208321e55713d363a4",
+          "scenario": {
+            "config": "ssl2.cfg",
+            "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+            "wad": "ssl2.wad",
+            "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+            "map": "map01",
+            "engine_version": "1.3.2"
+          }
+        },
+        "reproducibility": {
+          "initial_public_sha256": [
+            "969cdaf31d849def2abdaf5a8e29cc6e716c8a005bdb092c85cf8eb87bda886e",
+            "d1b906712d7e4a7484a57156a9ccc5c84f758d67bb93bce4ea3ef791219346bb"
+          ],
+          "accepted_action_series_sha256": "dd6da4293c35b9e649b2c32f05a4efc8898140322f08e89c48d1669fd6901bd9"
+        }
+      },
+      "trace": {
+        "aligned": false,
+        "action_counts": [
+          1,
+          1
+        ],
+        "observation_counts": [
+          1,
+          1
+        ],
+        "public_combat": [
+          {
+            "observations": 1,
+            "dead_samples": 0,
+            "respawns": 0,
+            "damaged_live_samples": 0,
+            "min_ammo": 50,
+            "attack_actions": 1
+          },
+          {
+            "observations": 1,
+            "dead_samples": 0,
+            "respawns": 0,
+            "damaged_live_samples": 0,
+            "min_ammo": 50,
+            "attack_actions": 1
+          }
+        ],
+        "trace_sha256": "04486dc6f5978e45d12617c50f378d3fa2d0ba349ae67f11bdb8c2d46d15d9e7"
+      },
+      "gate": true
+    }
+  },
+  "errors": [],
+  "combat_wad_sha256": "c5492477eb8d287ea72c334d1e82572e16901a78fd0af6effc02122f83157685",
+  "elapsed_seconds": 66.65131783485413,
+  "ok": true
+}

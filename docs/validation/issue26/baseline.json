@@ -1,0 +1,1507 @@
+{
+  "phase": "baseline",
+  "started_unix": 1794417562.7426708,
+  "cases": {
+    "s42-r0": {
+      "result": {
+        "schema_version": 1,
+        "match_id": "v26-baseline-s42-r0",
+        "game_profile": {
+          "id": "duel-ai-vs-ai",
+          "version": "1.0.0"
+        },
+        "seed": 42,
+        "participants": [
+          {
+            "slot": 0,
+            "id": "agent-0",
+            "kind": "ai",
+            "image": "vizdoom-random-agent:issue26"
+          },
+          {
+            "slot": 1,
+            "id": "agent-1",
+            "kind": "ai",
+            "image": "vizdoom-random-agent:issue26"
+          }
+        ],
+        "agent_profiles": [
+          {
+            "slot": 0,
+            "id": "random",
+            "version": "1.0.0"
+          },
+          {
+            "slot": 1,
+            "id": "random",
+            "version": "1.0.0"
+          }
+        ],
+        "reason": "time_limit",
+        "completed": true,
+        "outcome": "draw",
+        "winner_slot": null,
+        "stats": [
+          {
+            "slot": 0,
+            "participant_id": "agent-0",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          },
+          {
+            "slot": 1,
+            "participant_id": "agent-1",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          }
+        ],
+        "start_tic": 1,
+        "end_tic": 8401,
+        "stats_tic": 8401,
+        "game_tics": 8400,
+        "decisions": 8400,
+        "invalid_actions": [
+          0,
+          0
+        ],
+        "elapsed_seconds": 11.209,
+        "pacing": {
+          "mode": "fast",
+          "ticrate": 35,
+          "overrun_policy": "catch_up_without_skipping",
+          "game_tics": 8400,
+          "elapsed_seconds": 9.897302696947008,
+          "game_tics_per_second": 848.7160853018189,
+          "sleep_seconds": 0.0,
+          "late_tics": 0,
+          "max_lag_seconds": 0.0,
+          "last_lag_seconds": 0.0
+        },
+        "failure": null,
+        "failure_class": null,
+        "resources": {
+          "controller": {
+            "measured_at": "after_engine_cleanup",
+            "controller_cpu_seconds": 4.515428678,
+            "children_cpu_seconds": 12.528349,
+            "controller_max_rss_bytes": 47362048,
+            "largest_child_max_rss_bytes": 58712064,
+            "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+          },
+          "runtime_elapsed_seconds": 12.651,
+          "docker_limits": {
+            "id": "default-cpu",
+            "version": "1.0.0",
+            "cpus": 1.0,
+            "memory": 268435456,
+            "pids": 32,
+            "wall_seconds": 360.0
+          },
+          "container_usage": null,
+          "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+          "container_exit_states": [
+            {
+              "role": "agent-1",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "agent-0",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "server",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            }
+          ]
+        },
+        "cleanup": {
+          "engine": {
+            "workers_alive": [],
+            "engines_alive": {},
+            "owned_ipc_remaining": [],
+            "removed_owned_ipc": [],
+            "exitcodes": [
+              0,
+              0
+            ]
+          },
+          "runtime": {
+            "containers_remaining": [],
+            "filesystem_remaining": []
+          },
+          "recovery": {
+            "containers_remaining": [],
+            "filesystem_remaining": [],
+            "recording": null
+          },
+          "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+        },
+        "recording": {
+          "format": "jsonl-v1",
+          "bytes": 2584310,
+          "records": 16802,
+          "max_bytes": 16777216,
+          "truncated": false,
+          "error": null,
+          "sha256": "d0469aff96259fa3a682496c5d46cbe7a8b98f3fc507e9da50481a2432fd9703",
+          "measured_at": "controller_exit",
+          "partial": false,
+          "path": "/tmp/v26-baseline-s42-r0/jobs/bf99260ea7364fca9f89e8351ce80c07/recordings/artifacts/matches/v26-baseline-s42-r0/history.jsonl",
+          "recovered_bytes": 2584310,
+          "recovered_sha256": "d0469aff96259fa3a682496c5d46cbe7a8b98f3fc507e9da50481a2432fd9703"
+        },
+        "provenance": {
+          "resolved_images": [
+            "sha256:44017d2c06417c9d5c18279b8aeaa86436877581e7c337f8858b4dbe5a11f31d",
+            "sha256:373a8d77e2489b5494bb90e14c748f09973e22116ca7efc63f50aa6b0f7f7f97",
+            "sha256:373a8d77e2489b5494bb90e14c748f09973e22116ca7efc63f50aa6b0f7f7f97"
+          ],
+          "profile_id": "duel-ai-vs-ai",
+          "profile_version": "1.0.0",
+          "profile_sha256": "d5c64b50c6bea44b467ee5fe63d89eeb65d5a229e94996bd792c50dbfc97b2a9",
+          "config_sha256": "271157aaae33341b69148c9bc4b6b4961feef1be0df63ebda630d47d1398becd",
+          "scenario": {
+            "config": "ssl2.cfg",
+            "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+            "wad": "ssl2.wad",
+            "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+            "map": "map01",
+            "engine_version": "1.3.2"
+          }
+        },
+        "reproducibility": {
+          "initial_public_sha256": [
+            "969cdaf31d849def2abdaf5a8e29cc6e716c8a005bdb092c85cf8eb87bda886e",
+            "d1b906712d7e4a7484a57156a9ccc5c84f758d67bb93bce4ea3ef791219346bb"
+          ],
+          "accepted_action_series_sha256": "88545ce937ffd5e128cd54d7cd07432054c6a9474320da5b98e12d3df1192b60"
+        }
+      },
+      "gate": true
+    },
+    "s123-r0": {
+      "result": {
+        "schema_version": 1,
+        "match_id": "v26-baseline-s123-r0",
+        "game_profile": {
+          "id": "duel-ai-vs-ai",
+          "version": "1.0.0"
+        },
+        "seed": 123,
+        "participants": [
+          {
+            "slot": 0,
+            "id": "agent-0",
+            "kind": "ai",
+            "image": "vizdoom-random-agent:issue26"
+          },
+          {
+            "slot": 1,
+            "id": "agent-1",
+            "kind": "ai",
+            "image": "vizdoom-random-agent:issue26"
+          }
+        ],
+        "agent_profiles": [
+          {
+            "slot": 0,
+            "id": "random",
+            "version": "1.0.0"
+          },
+          {
+            "slot": 1,
+            "id": "random",
+            "version": "1.0.0"
+          }
+        ],
+        "reason": "time_limit",
+        "completed": true,
+        "outcome": "draw",
+        "winner_slot": null,
+        "stats": [
+          {
+            "slot": 0,
+            "participant_id": "agent-0",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          },
+          {
+            "slot": 1,
+            "participant_id": "agent-1",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          }
+        ],
+        "start_tic": 1,
+        "end_tic": 8401,
+        "stats_tic": 8401,
+        "game_tics": 8400,
+        "decisions": 8400,
+        "invalid_actions": [
+          0,
+          0
+        ],
+        "elapsed_seconds": 11.456,
+        "pacing": {
+          "mode": "fast",
+          "ticrate": 35,
+          "overrun_policy": "catch_up_without_skipping",
+          "game_tics": 8400,
+          "elapsed_seconds": 10.160715561010875,
+          "game_tics_per_second": 826.7134287503169,
+          "sleep_seconds": 0.0,
+          "late_tics": 0,
+          "max_lag_seconds": 0.0,
+          "last_lag_seconds": 0.0
+        },
+        "failure": null,
+        "failure_class": null,
+        "resources": {
+          "controller": {
+            "measured_at": "after_engine_cleanup",
+            "controller_cpu_seconds": 4.588791808000001,
+            "children_cpu_seconds": 12.852018000000001,
+            "controller_max_rss_bytes": 47697920,
+            "largest_child_max_rss_bytes": 58929152,
+            "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+          },
+          "runtime_elapsed_seconds": 13.085,
+          "docker_limits": {
+            "id": "default-cpu",
+            "version": "1.0.0",
+            "cpus": 1.0,
+            "memory": 268435456,
+            "pids": 32,
+            "wall_seconds": 360.0
+          },
+          "container_usage": null,
+          "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+          "container_exit_states": [
+            {
+              "role": "agent-1",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "agent-0",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "server",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            }
+          ]
+        },
+        "cleanup": {
+          "engine": {
+            "workers_alive": [],
+            "engines_alive": {},
+            "owned_ipc_remaining": [],
+            "removed_owned_ipc": [],
+            "exitcodes": [
+              0,
+              0
+            ]
+          },
+          "runtime": {
+            "containers_remaining": [],
+            "filesystem_remaining": []
+          },
+          "recovery": {
+            "containers_remaining": [],
+            "filesystem_remaining": [],
+            "recording": null
+          },
+          "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+        },
+        "recording": {
+          "format": "jsonl-v1",
+          "bytes": 2584294,
+          "records": 16802,
+          "max_bytes": 16777216,
+          "truncated": false,
+          "error": null,
+          "sha256": "32ee22b079baf6500840f43453d5fc4908e2bab9a7f2c52b5853eb8fdeb0d61a",
+          "measured_at": "controller_exit",
+          "partial": false,
+          "path": "/tmp/v26-baseline-s123-r0/jobs/98be721ec86d44179dbbb50d6cf7b980/recordings/artifacts/matches/v26-baseline-s123-r0/history.jsonl",
+          "recovered_bytes": 2584294,
+          "recovered_sha256": "32ee22b079baf6500840f43453d5fc4908e2bab9a7f2c52b5853eb8fdeb0d61a"
+        },
+        "provenance": {
+          "resolved_images": [
+            "sha256:44017d2c06417c9d5c18279b8aeaa86436877581e7c337f8858b4dbe5a11f31d",
+            "sha256:373a8d77e2489b5494bb90e14c748f09973e22116ca7efc63f50aa6b0f7f7f97",
+            "sha256:373a8d77e2489b5494bb90e14c748f09973e22116ca7efc63f50aa6b0f7f7f97"
+          ],
+          "profile_id": "duel-ai-vs-ai",
+          "profile_version": "1.0.0",
+          "profile_sha256": "d5c64b50c6bea44b467ee5fe63d89eeb65d5a229e94996bd792c50dbfc97b2a9",
+          "config_sha256": "ea72e3c140d075cc5c98a98d050fb2870994710c32c9c697b20fccad7a1dc716",
+          "scenario": {
+            "config": "ssl2.cfg",
+            "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+            "wad": "ssl2.wad",
+            "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+            "map": "map01",
+            "engine_version": "1.3.2"
+          }
+        },
+        "reproducibility": {
+          "initial_public_sha256": [
+            "f63dfda9deb046e02aa98104eb2a198ec46209d6a2ee01d0c9d79991745a8233",
+            "1fc72725a5c87cd11f088f092357d1422e33c122d50b24a75f2da000b6dd7349"
+          ],
+          "accepted_action_series_sha256": "faaef8b6315ca07e0a002b60880f0314ef99c53fd62f9ef98e67bc14e36dec3b"
+        }
+      },
+      "gate": true
+    },
+    "s2026-r0": {
+      "result": {
+        "schema_version": 1,
+        "match_id": "v26-baseline-s2026-r0",
+        "game_profile": {
+          "id": "duel-ai-vs-ai",
+          "version": "1.0.0"
+        },
+        "seed": 2026,
+        "participants": [
+          {
+            "slot": 0,
+            "id": "agent-0",
+            "kind": "ai",
+            "image": "vizdoom-random-agent:issue26"
+          },
+          {
+            "slot": 1,
+            "id": "agent-1",
+            "kind": "ai",
+            "image": "vizdoom-random-agent:issue26"
+          }
+        ],
+        "agent_profiles": [
+          {
+            "slot": 0,
+            "id": "random",
+            "version": "1.0.0"
+          },
+          {
+            "slot": 1,
+            "id": "random",
+            "version": "1.0.0"
+          }
+        ],
+        "reason": "time_limit",
+        "completed": true,
+        "outcome": "draw",
+        "winner_slot": null,
+        "stats": [
+          {
+            "slot": 0,
+            "participant_id": "agent-0",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          },
+          {
+            "slot": 1,
+            "participant_id": "agent-1",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          }
+        ],
+        "start_tic": 1,
+        "end_tic": 8401,
+        "stats_tic": 8401,
+        "game_tics": 8400,
+        "decisions": 8400,
+        "invalid_actions": [
+          0,
+          0
+        ],
+        "elapsed_seconds": 11.653,
+        "pacing": {
+          "mode": "fast",
+          "ticrate": 35,
+          "overrun_policy": "catch_up_without_skipping",
+          "game_tics": 8400,
+          "elapsed_seconds": 10.148731210967526,
+          "game_tics_per_second": 827.6896712883963,
+          "sleep_seconds": 0.0,
+          "late_tics": 0,
+          "max_lag_seconds": 0.0,
+          "last_lag_seconds": 0.0
+        },
+        "failure": null,
+        "failure_class": null,
+        "resources": {
+          "controller": {
+            "measured_at": "after_engine_cleanup",
+            "controller_cpu_seconds": 4.621413659,
+            "children_cpu_seconds": 12.827488,
+            "controller_max_rss_bytes": 47013888,
+            "largest_child_max_rss_bytes": 58331136,
+            "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+          },
+          "runtime_elapsed_seconds": 13.045,
+          "docker_limits": {
+            "id": "default-cpu",
+            "version": "1.0.0",
+            "cpus": 1.0,
+            "memory": 268435456,
+            "pids": 32,
+            "wall_seconds": 360.0
+          },
+          "container_usage": null,
+          "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+          "container_exit_states": [
+            {
+              "role": "agent-1",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "agent-0",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "server",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            }
+          ]
+        },
+        "cleanup": {
+          "engine": {
+            "workers_alive": [],
+            "engines_alive": {},
+            "owned_ipc_remaining": [],
+            "removed_owned_ipc": [],
+            "exitcodes": [
+              0,
+              0
+            ]
+          },
+          "runtime": {
+            "containers_remaining": [],
+            "filesystem_remaining": []
+          },
+          "recovery": {
+            "containers_remaining": [],
+            "filesystem_remaining": [],
+            "recording": null
+          },
+          "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+        },
+        "recording": {
+          "format": "jsonl-v1",
+          "bytes": 2584324,
+          "records": 16802,
+          "max_bytes": 16777216,
+          "truncated": false,
+          "error": null,
+          "sha256": "fb4a67d5ec77d5f01cd1a95eca815d56a1149ea4095eea717a635cffe0d54a5d",
+          "measured_at": "controller_exit",
+          "partial": false,
+          "path": "/tmp/v26-baseline-s2026-r0/jobs/149e54d35f3a47198e7adc7093be741c/recordings/artifacts/matches/v26-baseline-s2026-r0/history.jsonl",
+          "recovered_bytes": 2584324,
+          "recovered_sha256": "fb4a67d5ec77d5f01cd1a95eca815d56a1149ea4095eea717a635cffe0d54a5d"
+        },
+        "provenance": {
+          "resolved_images": [
+            "sha256:44017d2c06417c9d5c18279b8aeaa86436877581e7c337f8858b4dbe5a11f31d",
+            "sha256:373a8d77e2489b5494bb90e14c748f09973e22116ca7efc63f50aa6b0f7f7f97",
+            "sha256:373a8d77e2489b5494bb90e14c748f09973e22116ca7efc63f50aa6b0f7f7f97"
+          ],
+          "profile_id": "duel-ai-vs-ai",
+          "profile_version": "1.0.0",
+          "profile_sha256": "d5c64b50c6bea44b467ee5fe63d89eeb65d5a229e94996bd792c50dbfc97b2a9",
+          "config_sha256": "cb246ccad955564965d82d2eca5366c44a4321110829dd36488112a2c39c580d",
+          "scenario": {
+            "config": "ssl2.cfg",
+            "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+            "wad": "ssl2.wad",
+            "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+            "map": "map01",
+            "engine_version": "1.3.2"
+          }
+        },
+        "reproducibility": {
+          "initial_public_sha256": [
+            "f63dfda9deb046e02aa98104eb2a198ec46209d6a2ee01d0c9d79991745a8233",
+            "f4d904f1cdc936a49edbcb02f9248456ff54b3ae95c70b47825d59fa16ed2c4d"
+          ],
+          "accepted_action_series_sha256": "000df831a674f5ab1154bebcdda7233e31d971c5a3e36a3c01e0bebc3855e313"
+        }
+      },
+      "gate": true
+    },
+    "s42-r1": {
+      "result": {
+        "schema_version": 1,
+        "match_id": "v26-baseline-s42-r1",
+        "game_profile": {
+          "id": "duel-ai-vs-ai",
+          "version": "1.0.0"
+        },
+        "seed": 42,
+        "participants": [
+          {
+            "slot": 0,
+            "id": "agent-0",
+            "kind": "ai",
+            "image": "vizdoom-random-agent:issue26"
+          },
+          {
+            "slot": 1,
+            "id": "agent-1",
+            "kind": "ai",
+            "image": "vizdoom-random-agent:issue26"
+          }
+        ],
+        "agent_profiles": [
+          {
+            "slot": 0,
+            "id": "random",
+            "version": "1.0.0"
+          },
+          {
+            "slot": 1,
+            "id": "random",
+            "version": "1.0.0"
+          }
+        ],
+        "reason": "time_limit",
+        "completed": true,
+        "outcome": "draw",
+        "winner_slot": null,
+        "stats": [
+          {
+            "slot": 0,
+            "participant_id": "agent-0",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          },
+          {
+            "slot": 1,
+            "participant_id": "agent-1",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          }
+        ],
+        "start_tic": 1,
+        "end_tic": 8401,
+        "stats_tic": 8401,
+        "game_tics": 8400,
+        "decisions": 8400,
+        "invalid_actions": [
+          0,
+          0
+        ],
+        "elapsed_seconds": 11.427,
+        "pacing": {
+          "mode": "fast",
+          "ticrate": 35,
+          "overrun_policy": "catch_up_without_skipping",
+          "game_tics": 8400,
+          "elapsed_seconds": 10.023067291011102,
+          "game_tics_per_second": 838.0668069078312,
+          "sleep_seconds": 0.0,
+          "late_tics": 0,
+          "max_lag_seconds": 0.0,
+          "last_lag_seconds": 0.0
+        },
+        "failure": null,
+        "failure_class": null,
+        "resources": {
+          "controller": {
+            "measured_at": "after_engine_cleanup",
+            "controller_cpu_seconds": 4.550846858,
+            "children_cpu_seconds": 12.676663999999999,
+            "controller_max_rss_bytes": 47689728,
+            "largest_child_max_rss_bytes": 58580992,
+            "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+          },
+          "runtime_elapsed_seconds": 13.056,
+          "docker_limits": {
+            "id": "default-cpu",
+            "version": "1.0.0",
+            "cpus": 1.0,
+            "memory": 268435456,
+            "pids": 32,
+            "wall_seconds": 360.0
+          },
+          "container_usage": null,
+          "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+          "container_exit_states": [
+            {
+              "role": "agent-1",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "agent-0",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "server",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            }
+          ]
+        },
+        "cleanup": {
+          "engine": {
+            "workers_alive": [],
+            "engines_alive": {},
+            "owned_ipc_remaining": [],
+            "removed_owned_ipc": [],
+            "exitcodes": [
+              0,
+              0
+            ]
+          },
+          "runtime": {
+            "containers_remaining": [],
+            "filesystem_remaining": []
+          },
+          "recovery": {
+            "containers_remaining": [],
+            "filesystem_remaining": [],
+            "recording": null
+          },
+          "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+        },
+        "recording": {
+          "format": "jsonl-v1",
+          "bytes": 2584310,
+          "records": 16802,
+          "max_bytes": 16777216,
+          "truncated": false,
+          "error": null,
+          "sha256": "d0469aff96259fa3a682496c5d46cbe7a8b98f3fc507e9da50481a2432fd9703",
+          "measured_at": "controller_exit",
+          "partial": false,
+          "path": "/tmp/v26-baseline-s42-r1/jobs/7ec3db218150499ebe33af3b569ac647/recordings/artifacts/matches/v26-baseline-s42-r1/history.jsonl",
+          "recovered_bytes": 2584310,
+          "recovered_sha256": "d0469aff96259fa3a682496c5d46cbe7a8b98f3fc507e9da50481a2432fd9703"
+        },
+        "provenance": {
+          "resolved_images": [
+            "sha256:44017d2c06417c9d5c18279b8aeaa86436877581e7c337f8858b4dbe5a11f31d",
+            "sha256:373a8d77e2489b5494bb90e14c748f09973e22116ca7efc63f50aa6b0f7f7f97",
+            "sha256:373a8d77e2489b5494bb90e14c748f09973e22116ca7efc63f50aa6b0f7f7f97"
+          ],
+          "profile_id": "duel-ai-vs-ai",
+          "profile_version": "1.0.0",
+          "profile_sha256": "d5c64b50c6bea44b467ee5fe63d89eeb65d5a229e94996bd792c50dbfc97b2a9",
+          "config_sha256": "9e200a7ea78e9a9775634719c1286b30142dfe979610ef87240bd5efa77b8cf4",
+          "scenario": {
+            "config": "ssl2.cfg",
+            "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+            "wad": "ssl2.wad",
+            "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+            "map": "map01",
+            "engine_version": "1.3.2"
+          }
+        },
+        "reproducibility": {
+          "initial_public_sha256": [
+            "969cdaf31d849def2abdaf5a8e29cc6e716c8a005bdb092c85cf8eb87bda886e",
+            "d1b906712d7e4a7484a57156a9ccc5c84f758d67bb93bce4ea3ef791219346bb"
+          ],
+          "accepted_action_series_sha256": "88545ce937ffd5e128cd54d7cd07432054c6a9474320da5b98e12d3df1192b60"
+        }
+      },
+      "gate": true
+    },
+    "s123-r1": {
+      "result": {
+        "schema_version": 1,
+        "match_id": "v26-baseline-s123-r1",
+        "game_profile": {
+          "id": "duel-ai-vs-ai",
+          "version": "1.0.0"
+        },
+        "seed": 123,
+        "participants": [
+          {
+            "slot": 0,
+            "id": "agent-0",
+            "kind": "ai",
+            "image": "vizdoom-random-agent:issue26"
+          },
+          {
+            "slot": 1,
+            "id": "agent-1",
+            "kind": "ai",
+            "image": "vizdoom-random-agent:issue26"
+          }
+        ],
+        "agent_profiles": [
+          {
+            "slot": 0,
+            "id": "random",
+            "version": "1.0.0"
+          },
+          {
+            "slot": 1,
+            "id": "random",
+            "version": "1.0.0"
+          }
+        ],
+        "reason": "time_limit",
+        "completed": true,
+        "outcome": "draw",
+        "winner_slot": null,
+        "stats": [
+          {
+            "slot": 0,
+            "participant_id": "agent-0",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          },
+          {
+            "slot": 1,
+            "participant_id": "agent-1",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          }
+        ],
+        "start_tic": 1,
+        "end_tic": 8401,
+        "stats_tic": 8401,
+        "game_tics": 8400,
+        "decisions": 8400,
+        "invalid_actions": [
+          0,
+          0
+        ],
+        "elapsed_seconds": 11.405,
+        "pacing": {
+          "mode": "fast",
+          "ticrate": 35,
+          "overrun_policy": "catch_up_without_skipping",
+          "game_tics": 8400,
+          "elapsed_seconds": 10.107946500997059,
+          "game_tics_per_second": 831.029329169027,
+          "sleep_seconds": 0.0,
+          "late_tics": 0,
+          "max_lag_seconds": 0.0,
+          "last_lag_seconds": 0.0
+        },
+        "failure": null,
+        "failure_class": null,
+        "resources": {
+          "controller": {
+            "measured_at": "after_engine_cleanup",
+            "controller_cpu_seconds": 4.513656755,
+            "children_cpu_seconds": 12.788802,
+            "controller_max_rss_bytes": 47185920,
+            "largest_child_max_rss_bytes": 58187776,
+            "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+          },
+          "runtime_elapsed_seconds": 12.836,
+          "docker_limits": {
+            "id": "default-cpu",
+            "version": "1.0.0",
+            "cpus": 1.0,
+            "memory": 268435456,
+            "pids": 32,
+            "wall_seconds": 360.0
+          },
+          "container_usage": null,
+          "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+          "container_exit_states": [
+            {
+              "role": "agent-1",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "agent-0",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "server",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            }
+          ]
+        },
+        "cleanup": {
+          "engine": {
+            "workers_alive": [],
+            "engines_alive": {},
+            "owned_ipc_remaining": [],
+            "removed_owned_ipc": [],
+            "exitcodes": [
+              0,
+              0
+            ]
+          },
+          "runtime": {
+            "containers_remaining": [],
+            "filesystem_remaining": []
+          },
+          "recovery": {
+            "containers_remaining": [],
+            "filesystem_remaining": [],
+            "recording": null
+          },
+          "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+        },
+        "recording": {
+          "format": "jsonl-v1",
+          "bytes": 2584294,
+          "records": 16802,
+          "max_bytes": 16777216,
+          "truncated": false,
+          "error": null,
+          "sha256": "32ee22b079baf6500840f43453d5fc4908e2bab9a7f2c52b5853eb8fdeb0d61a",
+          "measured_at": "controller_exit",
+          "partial": false,
+          "path": "/tmp/v26-baseline-s123-r1/jobs/ea64c370876b4925bb2e4627dc5cd6ac/recordings/artifacts/matches/v26-baseline-s123-r1/history.jsonl",
+          "recovered_bytes": 2584294,
+          "recovered_sha256": "32ee22b079baf6500840f43453d5fc4908e2bab9a7f2c52b5853eb8fdeb0d61a"
+        },
+        "provenance": {
+          "resolved_images": [
+            "sha256:44017d2c06417c9d5c18279b8aeaa86436877581e7c337f8858b4dbe5a11f31d",
+            "sha256:373a8d77e2489b5494bb90e14c748f09973e22116ca7efc63f50aa6b0f7f7f97",
+            "sha256:373a8d77e2489b5494bb90e14c748f09973e22116ca7efc63f50aa6b0f7f7f97"
+          ],
+          "profile_id": "duel-ai-vs-ai",
+          "profile_version": "1.0.0",
+          "profile_sha256": "d5c64b50c6bea44b467ee5fe63d89eeb65d5a229e94996bd792c50dbfc97b2a9",
+          "config_sha256": "1139bc8d1a1ba190924ba9b4e6a1aaa733a15b0795ae7e49539c812abe40aa64",
+          "scenario": {
+            "config": "ssl2.cfg",
+            "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+            "wad": "ssl2.wad",
+            "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+            "map": "map01",
+            "engine_version": "1.3.2"
+          }
+        },
+        "reproducibility": {
+          "initial_public_sha256": [
+            "f63dfda9deb046e02aa98104eb2a198ec46209d6a2ee01d0c9d79991745a8233",
+            "1fc72725a5c87cd11f088f092357d1422e33c122d50b24a75f2da000b6dd7349"
+          ],
+          "accepted_action_series_sha256": "faaef8b6315ca07e0a002b60880f0314ef99c53fd62f9ef98e67bc14e36dec3b"
+        }
+      },
+      "gate": true
+    },
+    "s2026-r1": {
+      "result": {
+        "schema_version": 1,
+        "match_id": "v26-baseline-s2026-r1",
+        "game_profile": {
+          "id": "duel-ai-vs-ai",
+          "version": "1.0.0"
+        },
+        "seed": 2026,
+        "participants": [
+          {
+            "slot": 0,
+            "id": "agent-0",
+            "kind": "ai",
+            "image": "vizdoom-random-agent:issue26"
+          },
+          {
+            "slot": 1,
+            "id": "agent-1",
+            "kind": "ai",
+            "image": "vizdoom-random-agent:issue26"
+          }
+        ],
+        "agent_profiles": [
+          {
+            "slot": 0,
+            "id": "random",
+            "version": "1.0.0"
+          },
+          {
+            "slot": 1,
+            "id": "random",
+            "version": "1.0.0"
+          }
+        ],
+        "reason": "time_limit",
+        "completed": true,
+        "outcome": "draw",
+        "winner_slot": null,
+        "stats": [
+          {
+            "slot": 0,
+            "participant_id": "agent-0",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          },
+          {
+            "slot": 1,
+            "participant_id": "agent-1",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          }
+        ],
+        "start_tic": 1,
+        "end_tic": 8401,
+        "stats_tic": 8401,
+        "game_tics": 8400,
+        "decisions": 8400,
+        "invalid_actions": [
+          0,
+          0
+        ],
+        "elapsed_seconds": 11.712,
+        "pacing": {
+          "mode": "fast",
+          "ticrate": 35,
+          "overrun_policy": "catch_up_without_skipping",
+          "game_tics": 8400,
+          "elapsed_seconds": 10.207672338932753,
+          "game_tics_per_second": 822.9104266955976,
+          "sleep_seconds": 0.0,
+          "late_tics": 0,
+          "max_lag_seconds": 0.0,
+          "last_lag_seconds": 0.0
+        },
+        "failure": null,
+        "failure_class": null,
+        "resources": {
+          "controller": {
+            "measured_at": "after_engine_cleanup",
+            "controller_cpu_seconds": 4.629292605,
+            "children_cpu_seconds": 13.027816,
+            "controller_max_rss_bytes": 47091712,
+            "largest_child_max_rss_bytes": 58085376,
+            "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+          },
+          "runtime_elapsed_seconds": 13.185,
+          "docker_limits": {
+            "id": "default-cpu",
+            "version": "1.0.0",
+            "cpus": 1.0,
+            "memory": 268435456,
+            "pids": 32,
+            "wall_seconds": 360.0
+          },
+          "container_usage": null,
+          "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+          "container_exit_states": [
+            {
+              "role": "agent-1",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "agent-0",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "server",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            }
+          ]
+        },
+        "cleanup": {
+          "engine": {
+            "workers_alive": [],
+            "engines_alive": {},
+            "owned_ipc_remaining": [],
+            "removed_owned_ipc": [],
+            "exitcodes": [
+              0,
+              0
+            ]
+          },
+          "runtime": {
+            "containers_remaining": [],
+            "filesystem_remaining": []
+          },
+          "recovery": {
+            "containers_remaining": [],
+            "filesystem_remaining": [],
+            "recording": null
+          },
+          "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+        },
+        "recording": {
+          "format": "jsonl-v1",
+          "bytes": 2584324,
+          "records": 16802,
+          "max_bytes": 16777216,
+          "truncated": false,
+          "error": null,
+          "sha256": "fb4a67d5ec77d5f01cd1a95eca815d56a1149ea4095eea717a635cffe0d54a5d",
+          "measured_at": "controller_exit",
+          "partial": false,
+          "path": "/tmp/v26-baseline-s2026-r1/jobs/bbc63075052e49388a3e3f6b950b9a66/recordings/artifacts/matches/v26-baseline-s2026-r1/history.jsonl",
+          "recovered_bytes": 2584324,
+          "recovered_sha256": "fb4a67d5ec77d5f01cd1a95eca815d56a1149ea4095eea717a635cffe0d54a5d"
+        },
+        "provenance": {
+          "resolved_images": [
+            "sha256:44017d2c06417c9d5c18279b8aeaa86436877581e7c337f8858b4dbe5a11f31d",
+            "sha256:373a8d77e2489b5494bb90e14c748f09973e22116ca7efc63f50aa6b0f7f7f97",
+            "sha256:373a8d77e2489b5494bb90e14c748f09973e22116ca7efc63f50aa6b0f7f7f97"
+          ],
+          "profile_id": "duel-ai-vs-ai",
+          "profile_version": "1.0.0",
+          "profile_sha256": "d5c64b50c6bea44b467ee5fe63d89eeb65d5a229e94996bd792c50dbfc97b2a9",
+          "config_sha256": "2e6c5a1dfdfaa3de7a0ac4cfe3e1d26c273cac83e4009488620245549be6cba5",
+          "scenario": {
+            "config": "ssl2.cfg",
+            "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+            "wad": "ssl2.wad",
+            "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+            "map": "map01",
+            "engine_version": "1.3.2"
+          }
+        },
+        "reproducibility": {
+          "initial_public_sha256": [
+            "f63dfda9deb046e02aa98104eb2a198ec46209d6a2ee01d0c9d79991745a8233",
+            "f4d904f1cdc936a49edbcb02f9248456ff54b3ae95c70b47825d59fa16ed2c4d"
+          ],
+          "accepted_action_series_sha256": "000df831a674f5ab1154bebcdda7233e31d971c5a3e36a3c01e0bebc3855e313"
+        }
+      },
+      "gate": true
+    },
+    "s42-off0": {
+      "result": {
+        "schema_version": 1,
+        "match_id": "v26-baseline-s42-off0",
+        "game_profile": {
+          "id": "duel-ai-vs-ai",
+          "version": "1.0.0"
+        },
+        "seed": 42,
+        "participants": [
+          {
+            "slot": 0,
+            "id": "agent-0",
+            "kind": "ai",
+            "image": "vizdoom-random-agent:issue26"
+          },
+          {
+            "slot": 1,
+            "id": "agent-1",
+            "kind": "ai",
+            "image": "vizdoom-random-agent:issue26"
+          }
+        ],
+        "agent_profiles": [
+          {
+            "slot": 0,
+            "id": "random",
+            "version": "1.0.0"
+          },
+          {
+            "slot": 1,
+            "id": "random",
+            "version": "1.0.0"
+          }
+        ],
+        "reason": "time_limit",
+        "completed": true,
+        "outcome": "draw",
+        "winner_slot": null,
+        "stats": [
+          {
+            "slot": 0,
+            "participant_id": "agent-0",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          },
+          {
+            "slot": 1,
+            "participant_id": "agent-1",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          }
+        ],
+        "start_tic": 1,
+        "end_tic": 8401,
+        "stats_tic": 8401,
+        "game_tics": 8400,
+        "decisions": 8400,
+        "invalid_actions": [
+          0,
+          0
+        ],
+        "elapsed_seconds": 12.344,
+        "pacing": {
+          "mode": "fast",
+          "ticrate": 35,
+          "overrun_policy": "catch_up_without_skipping",
+          "game_tics": 8400,
+          "elapsed_seconds": 9.948629738995805,
+          "game_tics_per_second": 844.3373831749295,
+          "sleep_seconds": 0.0,
+          "late_tics": 0,
+          "max_lag_seconds": 0.0,
+          "last_lag_seconds": 0.0
+        },
+        "failure": null,
+        "failure_class": null,
+        "resources": {
+          "controller": {
+            "measured_at": "after_engine_cleanup",
+            "controller_cpu_seconds": 4.426131704,
+            "children_cpu_seconds": 13.736357,
+            "controller_max_rss_bytes": 44335104,
+            "largest_child_max_rss_bytes": 58470400,
+            "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+          },
+          "runtime_elapsed_seconds": 13.826,
+          "docker_limits": {
+            "id": "default-cpu",
+            "version": "1.0.0",
+            "cpus": 1.0,
+            "memory": 268435456,
+            "pids": 32,
+            "wall_seconds": 360.0
+          },
+          "container_usage": null,
+          "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+          "container_exit_states": [
+            {
+              "role": "agent-1",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "agent-0",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "server",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            }
+          ]
+        },
+        "cleanup": {
+          "engine": {
+            "workers_alive": [],
+            "engines_alive": {},
+            "owned_ipc_remaining": [],
+            "removed_owned_ipc": [],
+            "exitcodes": [
+              0,
+              0
+            ]
+          },
+          "runtime": {
+            "containers_remaining": [],
+            "filesystem_remaining": []
+          },
+          "recovery": {
+            "containers_remaining": [],
+            "filesystem_remaining": [],
+            "recording": null
+          },
+          "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+        },
+        "recording": {
+          "format": "jsonl-v1",
+          "bytes": 0,
+          "records": 0,
+          "max_bytes": 16777216,
+          "truncated": false,
+          "error": null,
+          "sha256": null,
+          "measured_at": "controller_exit",
+          "partial": false
+        },
+        "provenance": {
+          "resolved_images": [
+            "sha256:44017d2c06417c9d5c18279b8aeaa86436877581e7c337f8858b4dbe5a11f31d",
+            "sha256:373a8d77e2489b5494bb90e14c748f09973e22116ca7efc63f50aa6b0f7f7f97",
+            "sha256:373a8d77e2489b5494bb90e14c748f09973e22116ca7efc63f50aa6b0f7f7f97"
+          ],
+          "profile_id": "duel-ai-vs-ai",
+          "profile_version": "1.0.0",
+          "profile_sha256": "d5c64b50c6bea44b467ee5fe63d89eeb65d5a229e94996bd792c50dbfc97b2a9",
+          "config_sha256": "060c7f6add492c17665d15b4ab120113bd8c8ca81668d3a6f04afe492b8b131a",
+          "scenario": {
+            "config": "ssl2.cfg",
+            "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+            "wad": "ssl2.wad",
+            "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+            "map": "map01",
+            "engine_version": "1.3.2"
+          }
+        },
+        "reproducibility": {
+          "initial_public_sha256": [
+            "969cdaf31d849def2abdaf5a8e29cc6e716c8a005bdb092c85cf8eb87bda886e",
+            "d1b906712d7e4a7484a57156a9ccc5c84f758d67bb93bce4ea3ef791219346bb"
+          ],
+          "accepted_action_series_sha256": "88545ce937ffd5e128cd54d7cd07432054c6a9474320da5b98e12d3df1192b60"
+        }
+      },
+      "gate": true
+    },
+    "s42-off1": {
+      "result": {
+        "schema_version": 1,
+        "match_id": "v26-baseline-s42-off1",
+        "game_profile": {
+          "id": "duel-ai-vs-ai",
+          "version": "1.0.0"
+        },
+        "seed": 42,
+        "participants": [
+          {
+            "slot": 0,
+            "id": "agent-0",
+            "kind": "ai",
+            "image": "vizdoom-random-agent:issue26"
+          },
+          {
+            "slot": 1,
+            "id": "agent-1",
+            "kind": "ai",
+            "image": "vizdoom-random-agent:issue26"
+          }
+        ],
+        "agent_profiles": [
+          {
+            "slot": 0,
+            "id": "random",
+            "version": "1.0.0"
+          },
+          {
+            "slot": 1,
+            "id": "random",
+            "version": "1.0.0"
+          }
+        ],
+        "reason": "time_limit",
+        "completed": true,
+        "outcome": "draw",
+        "winner_slot": null,
+        "stats": [
+          {
+            "slot": 0,
+            "participant_id": "agent-0",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          },
+          {
+            "slot": 1,
+            "participant_id": "agent-1",
+            "frags": 0,
+            "deaths": 0,
+            "kills": null
+          }
+        ],
+        "start_tic": 1,
+        "end_tic": 8401,
+        "stats_tic": 8401,
+        "game_tics": 8400,
+        "decisions": 8400,
+        "invalid_actions": [
+          0,
+          0
+        ],
+        "elapsed_seconds": 11.241,
+        "pacing": {
+          "mode": "fast",
+          "ticrate": 35,
+          "overrun_policy": "catch_up_without_skipping",
+          "game_tics": 8400,
+          "elapsed_seconds": 9.942569887964055,
+          "game_tics_per_second": 844.8519944696181,
+          "sleep_seconds": 0.0,
+          "late_tics": 0,
+          "max_lag_seconds": 0.0,
+          "last_lag_seconds": 0.0
+        },
+        "failure": null,
+        "failure_class": null,
+        "resources": {
+          "controller": {
+            "measured_at": "after_engine_cleanup",
+            "controller_cpu_seconds": 4.526306669,
+            "children_cpu_seconds": 12.767628,
+            "controller_max_rss_bytes": 45187072,
+            "largest_child_max_rss_bytes": 58126336,
+            "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"
+          },
+          "runtime_elapsed_seconds": 12.679,
+          "docker_limits": {
+            "id": "default-cpu",
+            "version": "1.0.0",
+            "cpus": 1.0,
+            "memory": 268435456,
+            "pids": 32,
+            "wall_seconds": 360.0
+          },
+          "container_usage": null,
+          "container_usage_note": "No live cgroup usage sampling; limits are not measurements.",
+          "container_exit_states": [
+            {
+              "role": "agent-1",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "agent-0",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            },
+            {
+              "role": "server",
+              "oom_killed": false,
+              "exit_code": 0,
+              "running": false,
+              "measured_at": "before_container_removal"
+            }
+          ]
+        },
+        "cleanup": {
+          "engine": {
+            "workers_alive": [],
+            "engines_alive": {},
+            "owned_ipc_remaining": [],
+            "removed_owned_ipc": [],
+            "exitcodes": [
+              0,
+              0
+            ]
+          },
+          "runtime": {
+            "containers_remaining": [],
+            "filesystem_remaining": []
+          },
+          "recovery": {
+            "containers_remaining": [],
+            "filesystem_remaining": [],
+            "recording": null
+          },
+          "measured_at": "after_runtime_cleanup_and_orchestrator_recovery"
+        },
+        "recording": {
+          "format": "jsonl-v1",
+          "bytes": 0,
+          "records": 0,
+          "max_bytes": 16777216,
+          "truncated": false,
+          "error": null,
+          "sha256": null,
+          "measured_at": "controller_exit",
+          "partial": false
+        },
+        "provenance": {
+          "resolved_images": [
+            "sha256:44017d2c06417c9d5c18279b8aeaa86436877581e7c337f8858b4dbe5a11f31d",
+            "sha256:373a8d77e2489b5494bb90e14c748f09973e22116ca7efc63f50aa6b0f7f7f97",
+            "sha256:373a8d77e2489b5494bb90e14c748f09973e22116ca7efc63f50aa6b0f7f7f97"
+          ],
+          "profile_id": "duel-ai-vs-ai",
+          "profile_version": "1.0.0",
+          "profile_sha256": "d5c64b50c6bea44b467ee5fe63d89eeb65d5a229e94996bd792c50dbfc97b2a9",
+          "config_sha256": "49359482a010df3c54302f1f93e115d193f0e7d492c74c1608a87b59ddea5a47",
+          "scenario": {
+            "config": "ssl2.cfg",
+            "config_sha256": "f2ad91c6265dcdd3ca16670d895d314b464db429a59a6dd75a3aa08734a7828d",
+            "wad": "ssl2.wad",
+            "wad_sha256": "3a3165f3cc3e34ede782e2cb2e986802dba641a19ccf2bb8b65f60065f86a601",
+            "map": "map01",
+            "engine_version": "1.3.2"
+          }
+        },
+        "reproducibility": {
+          "initial_public_sha256": [
+            "969cdaf31d849def2abdaf5a8e29cc6e716c8a005bdb092c85cf8eb87bda886e",
+            "d1b906712d7e4a7484a57156a9ccc5c84f758d67bb93bce4ea3ef791219346bb"
+          ],
+          "accepted_action_series_sha256": "88545ce937ffd5e128cd54d7cd07432054c6a9474320da5b98e12d3df1192b60"
+        }
+      },
+      "gate": true
+    }
+  },
+  "errors": [],
+  "elapsed_seconds": 106.69535064697266,
+  "ok": true
+}

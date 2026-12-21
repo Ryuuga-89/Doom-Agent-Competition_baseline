@@ -1,0 +1,190 @@
+{
+  "$defs": {
+    "Participant": {
+      "additionalProperties": false,
+      "properties": {
+        "slot": {
+          "enum": [
+            0,
+            1
+          ],
+          "title": "Slot",
+          "type": "integer"
+        },
+        "id": {
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "ai",
+            "human"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "image": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._/:@-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image"
+        }
+      },
+      "required": [
+        "slot",
+        "id",
+        "kind"
+      ],
+      "title": "Participant",
+      "type": "object"
+    },
+    "Recording": {
+      "additionalProperties": false,
+      "properties": {
+        "actions": {
+          "default": false,
+          "title": "Actions",
+          "type": "boolean"
+        },
+        "observations": {
+          "default": false,
+          "title": "Observations",
+          "type": "boolean"
+        },
+        "events": {
+          "default": false,
+          "title": "Events",
+          "type": "boolean"
+        },
+        "referee": {
+          "const": false,
+          "default": false,
+          "title": "Referee",
+          "type": "boolean"
+        },
+        "demos": {
+          "const": false,
+          "default": false,
+          "title": "Demos",
+          "type": "boolean"
+        },
+        "video": {
+          "const": false,
+          "default": false,
+          "title": "Video",
+          "type": "boolean"
+        },
+        "max_bytes": {
+          "default": 16777216,
+          "maximum": 268435456,
+          "minimum": 1024,
+          "title": "Max Bytes",
+          "type": "integer"
+        },
+        "directory": {
+          "default": "artifacts/matches",
+          "title": "Directory",
+          "type": "string"
+        }
+      },
+      "title": "Recording",
+      "type": "object"
+    },
+    "VersionedRef": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "version": {
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "title": "VersionedRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "match_id": {
+      "minLength": 1,
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$",
+      "title": "Match Id",
+      "type": "string"
+    },
+    "game_profile": {
+      "$ref": "#/$defs/VersionedRef"
+    },
+    "seed": {
+      "maximum": 4294967295,
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "participants": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/Participant"
+        },
+        {
+          "$ref": "#/$defs/Participant"
+        }
+      ],
+      "title": "Participants",
+      "type": "array"
+    },
+    "recording": {
+      "$ref": "#/$defs/Recording",
+      "default": {
+        "actions": false,
+        "observations": false,
+        "events": false,
+        "referee": false,
+        "demos": false,
+        "video": false,
+        "max_bytes": 16777216,
+        "directory": "artifacts/matches"
+      }
+    },
+    "sandbox_policy": {
+      "$ref": "#/$defs/VersionedRef"
+    }
+  },
+  "required": [
+    "match_id",
+    "game_profile",
+    "seed",
+    "participants",
+    "sandbox_policy"
+  ],
+  "title": "MatchConfig",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

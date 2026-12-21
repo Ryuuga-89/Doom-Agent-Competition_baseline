@@ -1,0 +1,666 @@
+{
+  "requirements": [
+    {
+      "id": "ARCH-01",
+      "requirement": "学習方式に依存しないCPU 1対1評価基盤",
+      "implementation": "evaluation.py, match_controller.py",
+      "evidence": "baseline.json",
+      "verdict": "PASS",
+      "reason": "標準MAP01を完走し結果取得"
+    },
+    {
+      "id": "ARCH-02",
+      "requirement": "学習と独立したuvプロジェクト・Battleへの学習依存禁止",
+      "implementation": "battle/pyproject.toml, training/pyproject.toml",
+      "evidence": "unit, environment.json",
+      "verdict": "PASS",
+      "reason": "workspaceなし、禁止import/依存検査"
+    },
+    {
+      "id": "ARCH-03",
+      "requirement": "Host OrchestratorがDocker Engine APIを操作",
+      "implementation": "orchestrator.py, sandbox.py:docker",
+      "evidence": "orchestrator.json",
+      "verdict": "PASS",
+      "reason": "実装はDocker CLI経由。直接SDK呼出ではない"
+    },
+    {
+      "id": "ARCH-04",
+      "requirement": "DinD禁止、Server 1＋Agent 2の兄弟コンテナ",
+      "implementation": "sandbox.py:run_match",
+      "evidence": "sandbox.json, baseline-usage.json",
+      "verdict": "PASS",
+      "reason": "独立namespace、同一Host daemon"
+    },
+    {
+      "id": "ARCH-05",
+      "requirement": "Human参加時は片側をHost Human Clientへ置換",
+      "implementation": "sandbox.py, human_client.py",
+      "evidence": "human.json",
+      "verdict": "PASS",
+      "reason": "Server＋AIの2コンテナ、Host GUI"
+    },
+    {
+      "id": "ARCH-06",
+      "requirement": "2 DoomGame/workerのadvanceを並行実行",
+      "implementation": "engine_workers.py, match_controller.py",
+      "evidence": "controller, trace.json",
+      "verdict": "PASS",
+      "reason": "両要求後に回収、全tic一致"
+    },
+    {
+      "id": "ARCH-07",
+      "requirement": "Serverを信頼、Agentを未信頼領域として分離",
+      "implementation": "sandbox.py:verify",
+      "evidence": "sandbox.json",
+      "verdict": "PASS",
+      "reason": "隔離probeとmount/権限照合"
+    },
+    {
+      "id": "ARCH-08",
+      "requirement": "match/role/ownership labelsによる所有管理",
+      "implementation": "ownership.py, sandbox.py",
+      "evidence": "orchestrator.json",
+      "verdict": "PASS",
+      "reason": "無関係ラベルの自作sentinelを保護"
+    },
+    {
+      "id": "CFG-01",
+      "requirement": "バージョン付きGame Profileでルール・生成・I/Oを確定",
+      "implementation": "profiles.py",
+      "evidence": "unit, environment.json",
+      "verdict": "PASS",
+      "reason": "version未指定の暗黙解決なし"
+    },
+    {
+      "id": "CFG-02",
+      "requirement": "scenario/WAD、制限時間、spawn/respawnを束ねる",
+      "implementation": "profiles.py, engine_workers.py",
+      "evidence": "derived.json, controller",
+      "verdict": "PASS",
+      "reason": "元素材hash照合、時間/frag上限と復活を実測"
+    },
+    {
+      "id": "CFG-03",
+      "requirement": "Fast/RealtimeとK、35ticゲーム時間を分離",
+      "implementation": "pacing.py, profiles.py",
+      "evidence": "pacing.json, derived.json",
+      "verdict": "PASS",
+      "reason": "K1/2/4、過負荷とtimeoutを検査"
+    },
+    {
+      "id": "CFG-04",
+      "requirement": "プレイヤー別160×120/640×480描画",
+      "implementation": "profiles.py, engine_workers.py",
+      "evidence": "human.json, derived.json",
+      "verdict": "PASS",
+      "reason": "混在8400tic、高解像度両側350tic"
+    },
+    {
+      "id": "CFG-05",
+      "requirement": "AIの公開I/OとAgent Profileは相手種別に依存しない",
+      "implementation": "profiles.py, human_client.py",
+      "evidence": "human.json, unit",
+      "verdict": "PASS",
+      "reason": "AI側fingerprint一致、同じSF image"
+    },
+    {
+      "id": "CFG-06",
+      "requirement": "Agent側で任意Policy入出力を変換、Serverは非依存",
+      "implementation": "agent_runner.py, training/src/vizdoom_training/sf_agent.py",
+      "evidence": "derived.json, human.json",
+      "verdict": "PASS",
+      "reason": "Custom/SFの準備済みイメージのみ指定"
+    },
+    {
+      "id": "CFG-07",
+      "requirement": "128×72画像・23測定・7成分SF Adapter",
+      "implementation": "training/src/vizdoom_training/sf_adapter.py",
+      "evidence": "human.json, 既存 ../issue-8-results.json",
+      "verdict": "PASS",
+      "reason": "今回はcheckpoint推論E2E、変換差分は既存証拠"
+    },
+    {
+      "id": "CFG-08",
+      "requirement": "接続前に要求I/O/version/fieldを検証",
+      "implementation": "agent_session.py, profiles.py",
+      "evidence": "unit, human.json",
+      "verdict": "PASS",
+      "reason": "完全一致要求、SF K=1"
+    },
+    {
+      "id": "CFG-09",
+      "requirement": "特権情報を公開Observationへ漏らさない",
+      "implementation": "game_io.py, engine_workers.py",
+      "evidence": "unit, trace.json",
+      "verdict": "PASS",
+      "reason": "allowlist投影、位置/depth/labelsなし"
+    },
+    {
+      "id": "CFG-10",
+      "requirement": "MatchConfigにseed・参加者・prepared image・記録・policy参照",
+      "implementation": "match_config.py",
+      "evidence": "baseline.json, unit",
+      "verdict": "PASS",
+      "reason": "Profileとは別の設定hashを保持"
+    },
+    {
+      "id": "IO-01",
+      "requirement": "各Agent専用UDSと専用bind mount",
+      "implementation": "transport.py, sandbox.py",
+      "evidence": "sandbox.json",
+      "verdict": "PASS",
+      "reason": "他Agent/親領域をmountしない"
+    },
+    {
+      "id": "IO-02",
+      "requirement": "network none、Docker socket/内部UDP/相手UDS非公開",
+      "implementation": "sandbox.py",
+      "evidence": "sandbox.json",
+      "verdict": "PASS",
+      "reason": "実Host/peer listenerへの接続拒否"
+    },
+    {
+      "id": "IO-03",
+      "requirement": "バージョン付き長さ境界付きバイナリ、画像は非JSON",
+      "implementation": "protocol.py, transport.py",
+      "evidence": "unit, trace.json",
+      "verdict": "PASS",
+      "reason": "固定36byteヘッダ、画像はwire上binary"
+    },
+    {
+      "id": "IO-04",
+      "requirement": "INIT/RESET/OBSERVATION/ACTION/MATCH_END/ERROR",
+      "implementation": "agent_session.py, agent_runner.py",
+      "evidence": "unit, baseline.json",
+      "verdict": "PASS",
+      "reason": "状態遷移・正常終了・切断"
+    },
+    {
+      "id": "IO-05",
+      "requirement": "step/sequence/長さ/絶対timeoutを検査",
+      "implementation": "transport.py, agent_session.py",
+      "evidence": "unit, sandbox.json",
+      "verdict": "PASS",
+      "reason": "不正/部分受信等も既存テスト再実行"
+    },
+    {
+      "id": "IO-06",
+      "requirement": "同tic観測、両Actionを揃えて進行",
+      "implementation": "match_controller.py",
+      "evidence": "trace.json, reproducibility.json",
+      "verdict": "PASS",
+      "reason": "全16800観測/試合と16800Actionを照合"
+    },
+    {
+      "id": "IO-07",
+      "requirement": "更新は1tic、中間ticはAction保持",
+      "implementation": "engine_workers.py, match_controller.py",
+      "evidence": "derived.json, pacing.json",
+      "verdict": "PASS",
+      "reason": "K2=175、K4=88 decisions/350tic"
+    },
+    {
+      "id": "IO-08",
+      "requirement": "不正ActionをNo-op、異常時の失格/停止規則",
+      "implementation": "game_io.py, results.py",
+      "evidence": "sandbox.json, orchestrator.json, unit",
+      "verdict": "PASS",
+      "reason": "不正8400回No-op、異常はabortedで相手自動勝利なし"
+    },
+    {
+      "id": "IO-09",
+      "requirement": "Human画面・キーボード/マウスを共通Actionへ変換",
+      "implementation": "human_client.py",
+      "evidence": "human.json",
+      "verdict": "PASS",
+      "reason": "Xvfb/XTest自動入力。物理入力ではない"
+    },
+    {
+      "id": "SEC-01",
+      "requirement": "CPU quota/RAM/PIDs/壁時計上限、GPU非公開",
+      "implementation": "sandbox.py:SandboxPolicy",
+      "evidence": "sandbox.json, baseline-usage.json",
+      "verdict": "PASS",
+      "reason": "設定照合、PID枯渇、OOM、壁時計期限"
+    },
+    {
+      "id": "SEC-02",
+      "requirement": "nonroot/readonly/tmpfs/cap-drop/NNP/seccomp",
+      "implementation": "sandbox.py",
+      "evidence": "sandbox.json",
+      "verdict": "PASS",
+      "reason": "実Agentの/proc・mount・書込拒否"
+    },
+    {
+      "id": "SEC-03",
+      "requirement": "Host秘密・Docker管理socket・他試合領域非公開",
+      "implementation": "sandbox.py",
+      "evidence": "sandbox.json",
+      "verdict": "PASS",
+      "reason": "パス不可視と専用mount"
+    },
+    {
+      "id": "SEC-04",
+      "requirement": "制限適用失敗時は起動拒否",
+      "implementation": "sandbox.py:verify",
+      "evidence": "sandbox.json",
+      "verdict": "PASS",
+      "reason": "PID制限欠落をcreated段階で拒否"
+    },
+    {
+      "id": "SEC-05",
+      "requirement": "Server内localhost接続・private shm容量",
+      "implementation": "engine_workers.py, sandbox.py",
+      "evidence": "human.json, 既存 ../issue-3-results.json",
+      "verdict": "PASS",
+      "reason": "今回64MiBで混在完走。1/16MiB境界は既存証拠"
+    },
+    {
+      "id": "SEC-06",
+      "requirement": "ready/起動順/終了/異常停止後の回収",
+      "implementation": "sandbox.py, ownership.py",
+      "evidence": "sandbox.json, orchestrator.json",
+      "verdict": "PASS",
+      "reason": "コンテナ・UDS・所有IPC残存0"
+    },
+    {
+      "id": "SEC-07",
+      "requirement": "Docker標準隔離を越える脱出耐性",
+      "implementation": "Docker境界",
+      "evidence": "README.md",
+      "verdict": "OUT_OF_SCOPE",
+      "reason": "原文にも完全防御保証なし"
+    },
+    {
+      "id": "RES-01",
+      "requirement": "Profile/seed/参加者/終了理由/勝敗/戦績/異常をJSON化",
+      "implementation": "results.py, evaluation.py",
+      "evidence": "verification.json, baseline.json, derived.json",
+      "verdict": "PASS",
+      "reason": "実測JSONを正式Schemaで全件検証"
+    },
+    {
+      "id": "RES-02",
+      "requirement": "kill/death等の取得可否と勝敗規則を明示",
+      "implementation": "results.py, match_controller.py",
+      "evidence": "derived.json, unit",
+      "verdict": "PASS",
+      "reason": "frag/death実測、対人killsはnull"
+    },
+    {
+      "id": "RES-03",
+      "requirement": "Fastは結果中心、任意イベント/Action/観測履歴",
+      "implementation": "recording.py",
+      "evidence": "baseline.json, unit",
+      "verdict": "PASS",
+      "reason": "OFF/ON、上限・部分記録・回収hash"
+    },
+    {
+      "id": "RES-04",
+      "requirement": "任意動画/Doom demoの保存",
+      "implementation": "match_config.py:Recording",
+      "evidence": "unit, ../evaluation.md",
+      "verdict": "PARTIAL",
+      "reason": "JSONL履歴あり、video/demos=trueは未実装として拒否"
+    },
+    {
+      "id": "RES-05",
+      "requirement": "同設定・seedによる初期公開状態の再現",
+      "implementation": "match_controller.py",
+      "evidence": "reproducibility.json",
+      "verdict": "PASS",
+      "reason": "3seed×2回、画像＋全測定値hash一致"
+    },
+    {
+      "id": "RES-06",
+      "requirement": "試合全体のAction/観測/戦績の完全決定性",
+      "implementation": "match_controller.py, Engine",
+      "evidence": "reproducibility.json",
+      "verdict": "PARTIAL",
+      "reason": "Action一致、観測系列は発散。原因未特定、原計画の必須条件ではない"
+    },
+    {
+      "id": "RES-07",
+      "requirement": "一括評価CLI/Python APIと機械可読結果",
+      "implementation": "evaluation.py",
+      "evidence": "baseline.json, orchestrator.json",
+      "verdict": "PASS",
+      "reason": "APIは新規試験、CLI経路はunit/既存#12に加えOrchestrator subprocess"
+    },
+    {
+      "id": "P0-01",
+      "requirement": "SF2.1.1/ViZDoom1.3.2、doom_duel素材・起動規則",
+      "implementation": "uv.lock, engine_workers.py",
+      "evidence": "environment.json, 既存 ../issue-8-results.json",
+      "verdict": "PASS",
+      "reason": "元SF素材hashと固定版を維持"
+    },
+    {
+      "id": "P0-02",
+      "requirement": "Host/Join並行1tic・1container localhost/shm",
+      "implementation": "engine_workers.py",
+      "evidence": "controller, sandbox.json",
+      "verdict": "PASS",
+      "reason": "本番Server内2Engine"
+    },
+    {
+      "id": "P0-03",
+      "requirement": "同seedと異解像度の初期状態・同期",
+      "implementation": "engine_workers.py, profiles.py",
+      "evidence": "reproducibility.json, human.json",
+      "verdict": "PASS",
+      "reason": "低解像度seed反復、同seedの混在でAI側初期hash比較"
+    },
+    {
+      "id": "P0-04",
+      "requirement": "両RandomAgentの有限試合・基本スコア",
+      "implementation": "sandbox.py, evaluation.py",
+      "evidence": "baseline.json",
+      "verdict": "PASS",
+      "reason": "3seed全8400tic、戦績0もそのまま保存"
+    },
+    {
+      "id": "P1-01",
+      "requirement": "2独立RandomプロセスがUDS経由で完走",
+      "implementation": "agent_runner.py, transport.py",
+      "evidence": "baseline.json",
+      "verdict": "PASS",
+      "reason": "実際は独立コンテナとして実施"
+    },
+    {
+      "id": "P2-01",
+      "requirement": "単一試合兄弟構成の正常・異常と後処理",
+      "implementation": "sandbox.py",
+      "evidence": "sandbox.json",
+      "verdict": "PASS",
+      "reason": "全11条件を今回再実行"
+    },
+    {
+      "id": "P3-01",
+      "requirement": "doom_duel Game ProfileとAdapter差分",
+      "implementation": "profiles.py, training/src/vizdoom_training/sf_adapter.py",
+      "evidence": "既存 ../issue-8-results.json, human.json",
+      "verdict": "PASS",
+      "reason": "差分12096Action・130観測は過去証拠、今回SF E2E"
+    },
+    {
+      "id": "P3-02",
+      "requirement": "利用可能な学習済みSF Policyの推論",
+      "implementation": "準備済みAgent image境界",
+      "evidence": "human.json",
+      "verdict": "PARTIAL",
+      "reason": "未学習checkpoint fixtureで推論。学習済み重み未提供"
+    },
+    {
+      "id": "P3-03",
+      "requirement": "互換範囲の明記・相手種別非依存",
+      "implementation": "../sf-agent-profile.md, profiles.py",
+      "evidence": "human.json, README.md",
+      "verdict": "PASS",
+      "reason": "AI/自動Human双方に同じcheckpoint"
+    },
+    {
+      "id": "P4-01",
+      "requirement": "Fast/RealtimeとK/ticrate独立",
+      "implementation": "pacing.py",
+      "evidence": "pacing.json, human.json, derived.json",
+      "verdict": "PASS",
+      "reason": "Fast sleep=0、Realtime約35tic/s"
+    },
+    {
+      "id": "P4-02",
+      "requirement": "Human GUI・高解像度・共通I/O",
+      "implementation": "human_client.py",
+      "evidence": "human.json",
+      "verdict": "PASS",
+      "reason": "混在8400tic、自動入力と中断4条件"
+    },
+    {
+      "id": "P4-03",
+      "requirement": "35tic/s・入力→表示・CPU/RAM計測",
+      "implementation": "human_client.py, pacing.py",
+      "evidence": "human.json, human-usage.json",
+      "verdict": "PARTIAL",
+      "reason": "仮想表示遅延と各container実測。Host GUIのCPU/RAMは未計測"
+    },
+    {
+      "id": "P5-01",
+      "requirement": "Host起動/監視/停止/回収",
+      "implementation": "orchestrator.py, ownership.py",
+      "evidence": "orchestrator.json",
+      "verdict": "PASS",
+      "reason": "CLIを介してDocker Engine API利用"
+    },
+    {
+      "id": "P5-02",
+      "requirement": "同時実行/FIFO/CPU/RAM入場制御",
+      "implementation": "orchestrator.py",
+      "evidence": "orchestrator.json, parallel-measured.json",
+      "verdict": "PASS",
+      "reason": "同時2、予算別に直列化"
+    },
+    {
+      "id": "P5-03",
+      "requirement": "リソース使用量を機械可読出力",
+      "implementation": "results.py, validation26/sample.py",
+      "evidence": "baseline-usage.json, human-usage.json, parallel-usage.json",
+      "verdict": "PARTIAL",
+      "reason": "製品resultはcontainer_usage=null、今回外部samplerで実測補完"
+    },
+    {
+      "id": "P5-04",
+      "requirement": "一括CLI/API、1試合障害の分離",
+      "implementation": "evaluation.py, orchestrator.py",
+      "evidence": "orchestrator.json, baseline.json",
+      "verdict": "PASS",
+      "reason": "障害試合aborted、並走試合完走"
+    },
+    {
+      "id": "P5-05",
+      "requirement": "低/混在/高解像度、K1/4速度比較",
+      "implementation": "engine_workers.py, pacing.py",
+      "evidence": "pacing.json, performance.csv",
+      "verdict": "PASS",
+      "reason": "今回も12条件＋障害2条件、単一検証container値と本番値を区別"
+    },
+    {
+      "id": "NFR-01",
+      "requirement": "既存Python/uv依存維持、大規模更新なし",
+      "implementation": "battle/uv.lock, training/uv.lock",
+      "evidence": "unit, environment.json",
+      "verdict": "PASS",
+      "reason": "lock/依存変更なし"
+    },
+    {
+      "id": "NFR-02",
+      "requirement": "成立性→統合→異常→性能、未測定を断定しない",
+      "implementation": "検証手順",
+      "evidence": "README.md, commands.sh",
+      "verdict": "PASS",
+      "reason": "証拠範囲と過去/今回を明記"
+    },
+    {
+      "id": "NFR-03",
+      "requirement": "画像転送/進行/通信を計測、不要な保存を抑制",
+      "implementation": "recording.py, validation26/fixture.py",
+      "evidence": "performance.json, trace.json",
+      "verdict": "PASS",
+      "reason": "本番OFF/ONと計測fixtureを別測定"
+    },
+    {
+      "id": "NFR-04",
+      "requirement": "プロトコルとtransportの分離",
+      "implementation": "protocol.py, transport.py",
+      "evidence": "unit",
+      "verdict": "PASS",
+      "reason": "codecとAF_UNIX処理が独立"
+    },
+    {
+      "id": "NFR-05",
+      "requirement": "コマンド・条件・実測値・既知制約を保存",
+      "implementation": "docs/validation/issue26",
+      "evidence": "README.md, environment.json, commands.sh",
+      "verdict": "PASS",
+      "reason": "JSON/CSV/再実行手順と外部大容量保存先"
+    },
+    {
+      "id": "MVP-01",
+      "requirement": "隔離CPU Random×2/UDS/doom_duel相当/完走/JSON",
+      "implementation": "evaluation.py, sandbox.py",
+      "evidence": "baseline.json",
+      "verdict": "PASS",
+      "reason": "3seed×2回、全8400tic、cleanup0"
+    },
+    {
+      "id": "B-01",
+      "requirement": "標準MAP01の実試合・Action→Engine→観測",
+      "implementation": "本番全経路",
+      "evidence": "baseline.json, trace.json",
+      "verdict": "PASS",
+      "reason": "標準MAP01と専用WADを分離"
+    },
+    {
+      "id": "B-02",
+      "requirement": "攻撃・命中・死亡・respawn・非ゼロ戦績・勝敗",
+      "implementation": "検証専用対面spawn WAD＋固定射撃",
+      "evidence": "derived.json",
+      "verdict": "PASS",
+      "reason": "専用mapの1対8/8対1、復活8/1。標準mapの証明ではない"
+    },
+    {
+      "id": "B-03",
+      "requirement": "標準MAP01上の有意な交戦成立",
+      "implementation": "Random/固定射撃/移動射撃",
+      "evidence": "baseline.json, trace.json, derived.json",
+      "verdict": "PARTIAL",
+      "reason": "正常0fragをバグとしない。探索/照準能力不足等は仮説"
+    },
+    {
+      "id": "B-04",
+      "requirement": "引分け/異常/負fragの結果規則",
+      "implementation": "results.py, match_controller.py",
+      "evidence": "unit, human.json, derived.json",
+      "verdict": "PARTIAL",
+      "reason": "引分け・異常・勝利は実測。負fragはunitと既存#10実測、今回再現せず"
+    },
+    {
+      "id": "C-01",
+      "requirement": "全意思決定ticの対応・欠落・slot取り違え",
+      "implementation": "validation26/run.py, collect.py",
+      "evidence": "trace.json, reproducibility.json",
+      "verdict": "PASS",
+      "reason": "6試合計100800観測と同数Action、全tic対応"
+    },
+    {
+      "id": "D-01",
+      "requirement": "SF fixture/Custom/Human・共通I/O",
+      "implementation": "準備済みAgent、Human Client",
+      "evidence": "derived.json, human.json, parallel-measured.json",
+      "verdict": "PASS",
+      "reason": "学習能力の検証ではない"
+    },
+    {
+      "id": "D-02",
+      "requirement": "Agent timeout/crash/OOM、Server kill、Host TERM/KILL",
+      "implementation": "sandbox.py, orchestrator.py",
+      "evidence": "sandbox.json, orchestrator.json",
+      "verdict": "PASS",
+      "reason": "OOMKilled=true、異常結果と他試合独立"
+    },
+    {
+      "id": "D-03",
+      "requirement": "Engine worker kill、Host worker kill、再起動回収",
+      "implementation": "engine_workers.py, ownership.py",
+      "evidence": "derived.json, orchestrator.json",
+      "verdict": "PASS",
+      "reason": "専用fault imageと別プロセスrecover、2回回収で冪等性"
+    },
+    {
+      "id": "E-01",
+      "requirement": "実兄弟container Fast/自動Human 8400tic性能",
+      "implementation": "本番runtime、外部cgroup sampler",
+      "evidence": "performance.csv, human.json, *-usage.json",
+      "verdict": "PASS",
+      "reason": "設定上限と実使用量を区別"
+    },
+    {
+      "id": "E-02",
+      "requirement": "SF/並列の代表性能ケース",
+      "implementation": "本番runtime、外部cgroup sampler",
+      "evidence": "parallel-measured.json, parallel-usage.json",
+      "verdict": "PASS",
+      "reason": "同時2試合にSFを含む"
+    },
+    {
+      "id": "E-03",
+      "requirement": "全container最終CPUと厳密な全期間peak",
+      "implementation": "validation26/sample.py",
+      "evidence": "*-usage.json",
+      "verdict": "PARTIAL",
+      "reason": "最終生存sampleのCPUは下限、memory.peakも終了直前は未取得"
+    },
+    {
+      "id": "E-04",
+      "requirement": "#9/#12比較・回数/時間/ディスク量",
+      "implementation": "validation26/collect.py",
+      "evidence": "performance.json, README.md",
+      "verdict": "PASS",
+      "reason": "対象と標本数を区別、普遍的閾値を設定しない"
+    },
+    {
+      "id": "E-05",
+      "requirement": "長時間連続運用・daemon/OS再起動・ディスク障害",
+      "implementation": "運用境界",
+      "evidence": "README.md",
+      "verdict": "NOT_TESTED",
+      "reason": "最長240秒ゲーム時間。数時間soakやホスト再起動なし"
+    },
+    {
+      "id": "EXTRA-01",
+      "requirement": "実モニター/物理キーボードでの手動Human",
+      "implementation": "Human Client",
+      "evidence": "README.md",
+      "verdict": "OUT_OF_SCOPE",
+      "reason": "今回明示的対象外"
+    },
+    {
+      "id": "EXTRA-02",
+      "requirement": "TrainingのPPO/APPO/BC/Expert開発・学習",
+      "implementation": "training/",
+      "evidence": "README.md",
+      "verdict": "OUT_OF_SCOPE",
+      "reason": "#13着手禁止、変更なし"
+    },
+    {
+      "id": "EXTRA-03",
+      "requirement": "提出物受付/ビルド/ランキング/参加者管理",
+      "implementation": "外部運用",
+      "evidence": "README.md",
+      "verdict": "OUT_OF_SCOPE",
+      "reason": "親Issueの非対象"
+    },
+    {
+      "id": "EXTRA-04",
+      "requirement": "遠隔Human Gateway、Human vs Human拡張",
+      "implementation": "将来機能",
+      "evidence": "README.md",
+      "verdict": "OUT_OF_SCOPE",
+      "reason": "現時点の必須実装ではない"
+    },
+    {
+      "id": "EXTRA-05",
+      "requirement": "ランダムマップ自動生成",
+      "implementation": "将来機能",
+      "evidence": "README.md",
+      "verdict": "OUT_OF_SCOPE",
+      "reason": "親計画MVP外"
+    }
+  ],
+  "counts": {
+    "PASS": 67,
+    "OUT_OF_SCOPE": 6,
+    "PARTIAL": 8,
+    "NOT_TESTED": 1
+  }
+}

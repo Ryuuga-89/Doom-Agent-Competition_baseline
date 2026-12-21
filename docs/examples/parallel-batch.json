@@ -1,0 +1,107 @@
+[
+  {
+    "match": {
+      "schema_version": 1,
+      "match_id": "parallel-0",
+      "game_profile": {
+        "id": "duel-ai-vs-ai",
+        "version": "1.0.0"
+      },
+      "seed": 101,
+      "participants": [
+        {
+          "slot": 0,
+          "id": "random-0-0",
+          "kind": "ai",
+          "image": "vizdoom-random-agent:issue11"
+        },
+        {
+          "slot": 1,
+          "id": "random-0-1",
+          "kind": "ai",
+          "image": "vizdoom-random-agent:issue11"
+        }
+      ],
+      "recording": {
+        "actions": true,
+        "observations": false,
+        "referee": false,
+        "directory": "artifacts/matches"
+      },
+      "sandbox_policy": {
+        "id": "default-cpu",
+        "version": "1.0.0"
+      }
+    }
+  },
+  {
+    "match": {
+      "schema_version": 1,
+      "match_id": "parallel-1",
+      "game_profile": {
+        "id": "duel-ai-vs-ai",
+        "version": "1.0.0"
+      },
+      "seed": 202,
+      "participants": [
+        {
+          "slot": 0,
+          "id": "random-1-0",
+          "kind": "ai",
+          "image": "vizdoom-random-agent:issue11"
+        },
+        {
+          "slot": 1,
+          "id": "random-1-1",
+          "kind": "ai",
+          "image": "vizdoom-random-agent:issue11"
+        }
+      ],
+      "recording": {
+        "actions": true,
+        "observations": false,
+        "referee": false,
+        "directory": "artifacts/matches"
+      },
+      "sandbox_policy": {
+        "id": "default-cpu",
+        "version": "1.0.0"
+      }
+    }
+  },
+  {
+    "match": {
+      "schema_version": 1,
+      "match_id": "parallel-2",
+      "game_profile": {
+        "id": "duel-ai-vs-ai",
+        "version": "1.0.0"
+      },
+      "seed": 303,
+      "participants": [
+        {
+          "slot": 0,
+          "id": "random-2-0",
+          "kind": "ai",
+          "image": "vizdoom-random-agent:issue11"
+        },
+        {
+          "slot": 1,
+          "id": "random-2-1",
+          "kind": "ai",
+          "image": "vizdoom-random-agent:issue11"
+        }
+      ],
+      "recording": {
+        "actions": true,
+        "observations": false,
+        "referee": false,
+        "directory": "artifacts/matches"
+      },
+      "sandbox_policy": {
+        "id": "default-cpu",
+        "version": "1.0.0"
+      }
+    }
+  }
+]

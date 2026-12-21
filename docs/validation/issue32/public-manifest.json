@@ -1,0 +1,26 @@
+{
+  "convergence.svg": {
+    "bytes": 91562,
+    "sha256": "96eeebb52bd41847e329aa563a66f2801440ebb56bf22107b6e28a66d83a7f00"
+  },
+  "matches.csv": {
+    "bytes": 21309,
+    "sha256": "e9a30c3782cff79971a128dabc27e7699a5728d2556e6663d2aca0d2f55dcd7f"
+  },
+  "resources.svg": {
+    "bytes": 125524,
+    "sha256": "6934f83b8545b4590b67ba110f1186af827f00ebc35b5e182d46affc76d2f7a3"
+  },
+  "results.json": {
+    "bytes": 790728,
+    "sha256": "8233605d28606dbcec997adebe6944f47f42df51fc2f46f6339a583aadcc0cf4"
+  },
+  "statistics.json": {
+    "bytes": 22374,
+    "sha256": "860d92f0fec73fc58b7895e3d377d2c2177e3630925c978275e7631e2f874c83"
+  },
+  "verification.json": {
+    "bytes": 567,
+    "sha256": "05da2fb605a303799d770e25af2389a4fbfea8b166ee01ead89bc85a4c81e211"
+  }
+}

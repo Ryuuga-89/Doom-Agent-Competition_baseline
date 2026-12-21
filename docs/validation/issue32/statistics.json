@@ -1,0 +1,1037 @@
+{
+  "overall": {
+    "attempts": 30,
+    "completed": 30,
+    "wins_A": 15,
+    "wins_B": 10,
+    "draws": 5,
+    "aborted": 0,
+    "abnormal_rate": 0.0,
+    "abnormal_wilson95": [
+      0.0,
+      0.11351339317396876
+    ],
+    "win_rate_A_draws_count_as_nonwins": 0.5,
+    "win_wilson95": [
+      0.33154125640533766,
+      0.6684587435946623
+    ],
+    "decisive_win_rate_A": 0.6,
+    "decisive_wilson95": [
+      0.40739457358967,
+      0.7659669762225203
+    ],
+    "frag_difference_A_minus_B": {
+      "n": 30,
+      "mean": 0.26666666666666666,
+      "median": 0.5,
+      "p95": 2.549999999999997,
+      "min": -3,
+      "max": 4,
+      "sample_sd": 1.436790804568276
+    },
+    "deaths_A": {
+      "n": 30,
+      "mean": 1.9,
+      "median": 2.0,
+      "p95": 3.0,
+      "min": 1,
+      "max": 6,
+      "sample_sd": 1.0288929437289247
+    },
+    "deaths_B": {
+      "n": 30,
+      "mean": 2.1666666666666665,
+      "median": 2.0,
+      "p95": 4.549999999999997,
+      "min": 0,
+      "max": 5,
+      "sample_sd": 1.2617266038997932
+    },
+    "game_tics": {
+      "n": 30,
+      "mean": 8400,
+      "median": 8400.0,
+      "p95": 8400.0,
+      "min": 8400,
+      "max": 8400,
+      "sample_sd": 0.0
+    }
+  },
+  "by_seed": {
+    "42": {
+      "attempts": 10,
+      "completed": 10,
+      "wins_A": 4,
+      "wins_B": 3,
+      "draws": 3,
+      "aborted": 0,
+      "abnormal_rate": 0.0,
+      "abnormal_wilson95": [
+        0.0,
+        0.2775327998628892
+      ],
+      "win_rate_A_draws_count_as_nonwins": 0.4,
+      "win_wilson95": [
+        0.16818032970623614,
+        0.6873262302663417
+      ],
+      "decisive_win_rate_A": 0.5714285714285714,
+      "decisive_wilson95": [
+        0.2504583645276572,
+        0.8417801447485302
+      ],
+      "frag_difference_A_minus_B": {
+        "n": 10,
+        "mean": 0.1,
+        "median": 0.0,
+        "p95": 2.099999999999998,
+        "min": -3,
+        "max": 3,
+        "sample_sd": 1.5951314818673865
+      },
+      "deaths_A": {
+        "n": 10,
+        "mean": 2.5,
+        "median": 2.5,
+        "p95": 4.649999999999997,
+        "min": 1,
+        "max": 6,
+        "sample_sd": 1.509230856356236
+      },
+      "deaths_B": {
+        "n": 10,
+        "mean": 2.6,
+        "median": 2.5,
+        "p95": 4.549999999999999,
+        "min": 1,
+        "max": 5,
+        "sample_sd": 1.429840705968481
+      },
+      "game_tics": {
+        "n": 10,
+        "mean": 8400,
+        "median": 8400.0,
+        "p95": 8400.0,
+        "min": 8400,
+        "max": 8400,
+        "sample_sd": 0.0
+      }
+    },
+    "123": {
+      "attempts": 10,
+      "completed": 10,
+      "wins_A": 6,
+      "wins_B": 3,
+      "draws": 1,
+      "aborted": 0,
+      "abnormal_rate": 0.0,
+      "abnormal_wilson95": [
+        0.0,
+        0.2775327998628892
+      ],
+      "win_rate_A_draws_count_as_nonwins": 0.6,
+      "win_wilson95": [
+        0.31267376973365824,
+        0.8318196702937638
+      ],
+      "decisive_win_rate_A": 0.6666666666666666,
+      "decisive_wilson95": [
+        0.3542021355803963,
+        0.879416181613089
+      ],
+      "frag_difference_A_minus_B": {
+        "n": 10,
+        "mean": 0.5,
+        "median": 1.0,
+        "p95": 2.649999999999997,
+        "min": -2,
+        "max": 4,
+        "sample_sd": 1.6499158227686108
+      },
+      "deaths_A": {
+        "n": 10,
+        "mean": 1.6,
+        "median": 2.0,
+        "p95": 2.0,
+        "min": 1,
+        "max": 2,
+        "sample_sd": 0.5163977794943223
+      },
+      "deaths_B": {
+        "n": 10,
+        "mean": 2.1,
+        "median": 2.0,
+        "p95": 4.099999999999998,
+        "min": 0,
+        "max": 5,
+        "sample_sd": 1.3703203194062976
+      },
+      "game_tics": {
+        "n": 10,
+        "mean": 8400,
+        "median": 8400.0,
+        "p95": 8400.0,
+        "min": 8400,
+        "max": 8400,
+        "sample_sd": 0.0
+      }
+    },
+    "2026": {
+      "attempts": 10,
+      "completed": 10,
+      "wins_A": 5,
+      "wins_B": 4,
+      "draws": 1,
+      "aborted": 0,
+      "abnormal_rate": 0.0,
+      "abnormal_wilson95": [
+        0.0,
+        0.2775327998628892
+      ],
+      "win_rate_A_draws_count_as_nonwins": 0.5,
+      "win_wilson95": [
+        0.236593090512564,
+        0.7634069094874361
+      ],
+      "decisive_win_rate_A": 0.5555555555555556,
+      "decisive_wilson95": [
+        0.26665129349549305,
+        0.8112214789023355
+      ],
+      "frag_difference_A_minus_B": {
+        "n": 10,
+        "mean": 0.2,
+        "median": 0.5,
+        "p95": 1.549999999999999,
+        "min": -1,
+        "max": 2,
+        "sample_sd": 1.1352924243950935
+      },
+      "deaths_A": {
+        "n": 10,
+        "mean": 1.6,
+        "median": 2.0,
+        "p95": 2.0,
+        "min": 1,
+        "max": 2,
+        "sample_sd": 0.5163977794943223
+      },
+      "deaths_B": {
+        "n": 10,
+        "mean": 1.8,
+        "median": 2.0,
+        "p95": 3.099999999999998,
+        "min": 1,
+        "max": 4,
+        "sample_sd": 0.9189365834726815
+      },
+      "game_tics": {
+        "n": 10,
+        "mean": 8400,
+        "median": 8400.0,
+        "p95": 8400.0,
+        "min": 8400,
+        "max": 8400,
+        "sample_sd": 0.0
+      }
+    }
+  },
+  "by_repeat": {
+    "0": {
+      "attempts": 3,
+      "completed": 3,
+      "wins_A": 2,
+      "wins_B": 0,
+      "draws": 1,
+      "aborted": 0,
+      "abnormal_rate": 0.0,
+      "abnormal_wilson95": [
+        5.551115123125783e-17,
+        0.5614970317550454
+      ],
+      "win_rate_A_draws_count_as_nonwins": 0.6666666666666666,
+      "win_wilson95": [
+        0.2076596008020477,
+        0.9385080552796037
+      ],
+      "decisive_win_rate_A": 1.0,
+      "decisive_wilson95": [
+        0.34238022750665303,
+        1.0
+      ],
+      "frag_difference_A_minus_B": {
+        "n": 3,
+        "mean": 0.6666666666666666,
+        "median": 1,
+        "p95": 1.0,
+        "min": 0,
+        "max": 1,
+        "sample_sd": 0.5773502691896257
+      },
+      "deaths_A": {
+        "n": 3,
+        "mean": 1,
+        "median": 1,
+        "p95": 1.0,
+        "min": 1,
+        "max": 1,
+        "sample_sd": 0.0
+      },
+      "deaths_B": {
+        "n": 3,
+        "mean": 1.6666666666666667,
+        "median": 2,
+        "p95": 2.0,
+        "min": 1,
+        "max": 2,
+        "sample_sd": 0.5773502691896257
+      },
+      "game_tics": {
+        "n": 3,
+        "mean": 8400,
+        "median": 8400,
+        "p95": 8400.0,
+        "min": 8400,
+        "max": 8400,
+        "sample_sd": 0.0
+      }
+    },
+    "1": {
+      "attempts": 3,
+      "completed": 3,
+      "wins_A": 1,
+      "wins_B": 2,
+      "draws": 0,
+      "aborted": 0,
+      "abnormal_rate": 0.0,
+      "abnormal_wilson95": [
+        5.551115123125783e-17,
+        0.5614970317550454
+      ],
+      "win_rate_A_draws_count_as_nonwins": 0.3333333333333333,
+      "win_wilson95": [
+        0.06149194472039621,
+        0.7923403991979522
+      ],
+      "decisive_win_rate_A": 0.3333333333333333,
+      "decisive_wilson95": [
+        0.06149194472039621,
+        0.7923403991979522
+      ],
+      "frag_difference_A_minus_B": {
+        "n": 3,
+        "mean": -0.3333333333333333,
+        "median": -1,
+        "p95": 0.7999999999999998,
+        "min": -1,
+        "max": 1,
+        "sample_sd": 1.1547005383792515
+      },
+      "deaths_A": {
+        "n": 3,
+        "mean": 2.3333333333333335,
+        "median": 2,
+        "p95": 2.9,
+        "min": 2,
+        "max": 3,
+        "sample_sd": 0.5773502691896257
+      },
+      "deaths_B": {
+        "n": 3,
+        "mean": 2,
+        "median": 1,
+        "p95": 3.6999999999999997,
+        "min": 1,
+        "max": 4,
+        "sample_sd": 1.7320508075688772
+      },
+      "game_tics": {
+        "n": 3,
+        "mean": 8400,
+        "median": 8400,
+        "p95": 8400.0,
+        "min": 8400,
+        "max": 8400,
+        "sample_sd": 0.0
+      }
+    },
+    "2": {
+      "attempts": 3,
+      "completed": 3,
+      "wins_A": 2,
+      "wins_B": 1,
+      "draws": 0,
+      "aborted": 0,
+      "abnormal_rate": 0.0,
+      "abnormal_wilson95": [
+        5.551115123125783e-17,
+        0.5614970317550454
+      ],
+      "win_rate_A_draws_count_as_nonwins": 0.6666666666666666,
+      "win_wilson95": [
+        0.2076596008020477,
+        0.9385080552796037
+      ],
+      "decisive_win_rate_A": 0.6666666666666666,
+      "decisive_wilson95": [
+        0.2076596008020477,
+        0.9385080552796037
+      ],
+      "frag_difference_A_minus_B": {
+        "n": 3,
+        "mean": 0.6666666666666666,
+        "median": 1,
+        "p95": 1.9,
+        "min": -1,
+        "max": 2,
+        "sample_sd": 1.5275252316519468
+      },
+      "deaths_A": {
+        "n": 3,
+        "mean": 2.3333333333333335,
+        "median": 2,
+        "p95": 2.9,
+        "min": 2,
+        "max": 3,
+        "sample_sd": 0.5773502691896257
+      },
+      "deaths_B": {
+        "n": 3,
+        "mean": 3,
+        "median": 3,
+        "p95": 3.9,
+        "min": 2,
+        "max": 4,
+        "sample_sd": 1.0
+      },
+      "game_tics": {
+        "n": 3,
+        "mean": 8400,
+        "median": 8400,
+        "p95": 8400.0,
+        "min": 8400,
+        "max": 8400,
+        "sample_sd": 0.0
+      }
+    },
+    "3": {
+      "attempts": 3,
+      "completed": 3,
+      "wins_A": 1,
+      "wins_B": 2,
+      "draws": 0,
+      "aborted": 0,
+      "abnormal_rate": 0.0,
+      "abnormal_wilson95": [
+        5.551115123125783e-17,
+        0.5614970317550454
+      ],
+      "win_rate_A_draws_count_as_nonwins": 0.3333333333333333,
+      "win_wilson95": [
+        0.06149194472039621,
+        0.7923403991979522
+      ],
+      "decisive_win_rate_A": 0.3333333333333333,
+      "decisive_wilson95": [
+        0.06149194472039621,
+        0.7923403991979522
+      ],
+      "frag_difference_A_minus_B": {
+        "n": 3,
+        "mean": 0.3333333333333333,
+        "median": -1,
+        "p95": 2.5999999999999996,
+        "min": -1,
+        "max": 3,
+        "sample_sd": 2.309401076758503
+      },
+      "deaths_A": {
+        "n": 3,
+        "mean": 2,
+        "median": 2,
+        "p95": 2.0,
+        "min": 2,
+        "max": 2,
+        "sample_sd": 0.0
+      },
+      "deaths_B": {
+        "n": 3,
+        "mean": 2.3333333333333335,
+        "median": 1,
+        "p95": 4.6,
+        "min": 1,
+        "max": 5,
+        "sample_sd": 2.309401076758503
+      },
+      "game_tics": {
+        "n": 3,
+        "mean": 8400,
+        "median": 8400,
+        "p95": 8400.0,
+        "min": 8400,
+        "max": 8400,
+        "sample_sd": 0.0
+      }
+    },
+    "4": {
+      "attempts": 3,
+      "completed": 3,
+      "wins_A": 3,
+      "wins_B": 0,
+      "draws": 0,
+      "aborted": 0,
+      "abnormal_rate": 0.0,
+      "abnormal_wilson95": [
+        5.551115123125783e-17,
+        0.5614970317550454
+      ],
+      "win_rate_A_draws_count_as_nonwins": 1.0,
+      "win_wilson95": [
+        0.4385029682449546,
+        1.0
+      ],
+      "decisive_win_rate_A": 1.0,
+      "decisive_wilson95": [
+        0.4385029682449546,
+        1.0
+      ],
+      "frag_difference_A_minus_B": {
+        "n": 3,
+        "mean": 1,
+        "median": 1,
+        "p95": 1.0,
+        "min": 1,
+        "max": 1,
+        "sample_sd": 0.0
+      },
+      "deaths_A": {
+        "n": 3,
+        "mean": 1.3333333333333333,
+        "median": 1,
+        "p95": 1.9,
+        "min": 1,
+        "max": 2,
+        "sample_sd": 0.5773502691896257
+      },
+      "deaths_B": {
+        "n": 3,
+        "mean": 2.3333333333333335,
+        "median": 2,
+        "p95": 2.9,
+        "min": 2,
+        "max": 3,
+        "sample_sd": 0.5773502691896257
+      },
+      "game_tics": {
+        "n": 3,
+        "mean": 8400,
+        "median": 8400,
+        "p95": 8400.0,
+        "min": 8400,
+        "max": 8400,
+        "sample_sd": 0.0
+      }
+    },
+    "5": {
+      "attempts": 3,
+      "completed": 3,
+      "wins_A": 1,
+      "wins_B": 2,
+      "draws": 0,
+      "aborted": 0,
+      "abnormal_rate": 0.0,
+      "abnormal_wilson95": [
+        5.551115123125783e-17,
+        0.5614970317550454
+      ],
+      "win_rate_A_draws_count_as_nonwins": 0.3333333333333333,
+      "win_wilson95": [
+        0.06149194472039621,
+        0.7923403991979522
+      ],
+      "decisive_win_rate_A": 0.3333333333333333,
+      "decisive_wilson95": [
+        0.06149194472039621,
+        0.7923403991979522
+      ],
+      "frag_difference_A_minus_B": {
+        "n": 3,
+        "mean": -0.3333333333333333,
+        "median": -1,
+        "p95": 0.7999999999999998,
+        "min": -1,
+        "max": 1,
+        "sample_sd": 1.1547005383792515
+      },
+      "deaths_A": {
+        "n": 3,
+        "mean": 2.3333333333333335,
+        "median": 2,
+        "p95": 2.9,
+        "min": 2,
+        "max": 3,
+        "sample_sd": 0.5773502691896257
+      },
+      "deaths_B": {
+        "n": 3,
+        "mean": 2,
+        "median": 2,
+        "p95": 2.9,
+        "min": 1,
+        "max": 3,
+        "sample_sd": 1.0
+      },
+      "game_tics": {
+        "n": 3,
+        "mean": 8400,
+        "median": 8400,
+        "p95": 8400.0,
+        "min": 8400,
+        "max": 8400,
+        "sample_sd": 0.0
+      }
+    },
+    "6": {
+      "attempts": 3,
+      "completed": 3,
+      "wins_A": 2,
+      "wins_B": 0,
+      "draws": 1,
+      "aborted": 0,
+      "abnormal_rate": 0.0,
+      "abnormal_wilson95": [
+        5.551115123125783e-17,
+        0.5614970317550454
+      ],
+      "win_rate_A_draws_count_as_nonwins": 0.6666666666666666,
+      "win_wilson95": [
+        0.2076596008020477,
+        0.9385080552796037
+      ],
+      "decisive_win_rate_A": 1.0,
+      "decisive_wilson95": [
+        0.34238022750665303,
+        1.0
+      ],
+      "frag_difference_A_minus_B": {
+        "n": 3,
+        "mean": 0.6666666666666666,
+        "median": 1,
+        "p95": 1.0,
+        "min": 0,
+        "max": 1,
+        "sample_sd": 0.5773502691896257
+      },
+      "deaths_A": {
+        "n": 3,
+        "mean": 1,
+        "median": 1,
+        "p95": 1.0,
+        "min": 1,
+        "max": 1,
+        "sample_sd": 0.0
+      },
+      "deaths_B": {
+        "n": 3,
+        "mean": 1.6666666666666667,
+        "median": 2,
+        "p95": 2.0,
+        "min": 1,
+        "max": 2,
+        "sample_sd": 0.5773502691896257
+      },
+      "game_tics": {
+        "n": 3,
+        "mean": 8400,
+        "median": 8400,
+        "p95": 8400.0,
+        "min": 8400,
+        "max": 8400,
+        "sample_sd": 0.0
+      }
+    },
+    "7": {
+      "attempts": 3,
+      "completed": 3,
+      "wins_A": 0,
+      "wins_B": 1,
+      "draws": 2,
+      "aborted": 0,
+      "abnormal_rate": 0.0,
+      "abnormal_wilson95": [
+        5.551115123125783e-17,
+        0.5614970317550454
+      ],
+      "win_rate_A_draws_count_as_nonwins": 0.0,
+      "win_wilson95": [
+        5.551115123125783e-17,
+        0.5614970317550454
+      ],
+      "decisive_win_rate_A": 0.0,
+      "decisive_wilson95": [
+        0.0,
+        0.7934506856227626
+      ],
+      "frag_difference_A_minus_B": {
+        "n": 3,
+        "mean": -1,
+        "median": 0,
+        "p95": 0.0,
+        "min": -3,
+        "max": 0,
+        "sample_sd": 1.7320508075688772
+      },
+      "deaths_A": {
+        "n": 3,
+        "mean": 3.3333333333333335,
+        "median": 2,
+        "p95": 5.6,
+        "min": 2,
+        "max": 6,
+        "sample_sd": 2.309401076758503
+      },
+      "deaths_B": {
+        "n": 3,
+        "mean": 2.3333333333333335,
+        "median": 2,
+        "p95": 2.9,
+        "min": 2,
+        "max": 3,
+        "sample_sd": 0.5773502691896257
+      },
+      "game_tics": {
+        "n": 3,
+        "mean": 8400,
+        "median": 8400,
+        "p95": 8400.0,
+        "min": 8400,
+        "max": 8400,
+        "sample_sd": 0.0
+      }
+    },
+    "8": {
+      "attempts": 3,
+      "completed": 3,
+      "wins_A": 3,
+      "wins_B": 0,
+      "draws": 0,
+      "aborted": 0,
+      "abnormal_rate": 0.0,
+      "abnormal_wilson95": [
+        5.551115123125783e-17,
+        0.5614970317550454
+      ],
+      "win_rate_A_draws_count_as_nonwins": 1.0,
+      "win_wilson95": [
+        0.4385029682449546,
+        1.0
+      ],
+      "decisive_win_rate_A": 1.0,
+      "decisive_wilson95": [
+        0.4385029682449546,
+        1.0
+      ],
+      "frag_difference_A_minus_B": {
+        "n": 3,
+        "mean": 2,
+        "median": 1,
+        "p95": 3.6999999999999997,
+        "min": 1,
+        "max": 4,
+        "sample_sd": 1.7320508075688772
+      },
+      "deaths_A": {
+        "n": 3,
+        "mean": 1.6666666666666667,
+        "median": 1,
+        "p95": 2.8,
+        "min": 1,
+        "max": 3,
+        "sample_sd": 1.1547005383792515
+      },
+      "deaths_B": {
+        "n": 3,
+        "mean": 3.6666666666666665,
+        "median": 4,
+        "p95": 4.9,
+        "min": 2,
+        "max": 5,
+        "sample_sd": 1.5275252316519468
+      },
+      "game_tics": {
+        "n": 3,
+        "mean": 8400,
+        "median": 8400,
+        "p95": 8400.0,
+        "min": 8400,
+        "max": 8400,
+        "sample_sd": 0.0
+      }
+    },
+    "9": {
+      "attempts": 3,
+      "completed": 3,
+      "wins_A": 0,
+      "wins_B": 2,
+      "draws": 1,
+      "aborted": 0,
+      "abnormal_rate": 0.0,
+      "abnormal_wilson95": [
+        5.551115123125783e-17,
+        0.5614970317550454
+      ],
+      "win_rate_A_draws_count_as_nonwins": 0.0,
+      "win_wilson95": [
+        5.551115123125783e-17,
+        0.5614970317550454
+      ],
+      "decisive_win_rate_A": 0.0,
+      "decisive_wilson95": [
+        0.0,
+        0.6576197724933469
+      ],
+      "frag_difference_A_minus_B": {
+        "n": 3,
+        "mean": -1,
+        "median": -1,
+        "p95": -0.10000000000000009,
+        "min": -2,
+        "max": 0,
+        "sample_sd": 1.0
+      },
+      "deaths_A": {
+        "n": 3,
+        "mean": 1.6666666666666667,
+        "median": 2,
+        "p95": 2.0,
+        "min": 1,
+        "max": 2,
+        "sample_sd": 0.5773502691896257
+      },
+      "deaths_B": {
+        "n": 3,
+        "mean": 0.6666666666666666,
+        "median": 1,
+        "p95": 1.0,
+        "min": 0,
+        "max": 1,
+        "sample_sd": 0.5773502691896257
+      },
+      "game_tics": {
+        "n": 3,
+        "mean": 8400,
+        "median": 8400,
+        "p95": 8400.0,
+        "min": 8400,
+        "max": 8400,
+        "sample_sd": 0.0
+      }
+    }
+  },
+  "by_A_slot": {
+    "0": {
+      "attempts": 15,
+      "completed": 15,
+      "wins_A": 12,
+      "wins_B": 1,
+      "draws": 2,
+      "aborted": 0,
+      "abnormal_rate": 0.0,
+      "abnormal_wilson95": [
+        0.0,
+        0.20388330103584862
+      ],
+      "win_rate_A_draws_count_as_nonwins": 0.8,
+      "win_wilson95": [
+        0.5481455128483065,
+        0.9295245065301844
+      ],
+      "decisive_win_rate_A": 0.9230769230769231,
+      "decisive_wilson95": [
+        0.6668604907890041,
+        0.9862895787574435
+      ],
+      "frag_difference_A_minus_B": {
+        "n": 15,
+        "mean": 1,
+        "median": 1,
+        "p95": 2.599999999999998,
+        "min": -1,
+        "max": 4,
+        "sample_sd": 1.0690449676496976
+      },
+      "deaths_A": {
+        "n": 15,
+        "mean": 1.4666666666666666,
+        "median": 1,
+        "p95": 3.0,
+        "min": 1,
+        "max": 3,
+        "sample_sd": 0.7432233529572065
+      },
+      "deaths_B": {
+        "n": 15,
+        "mean": 2.466666666666667,
+        "median": 2,
+        "p95": 4.299999999999999,
+        "min": 1,
+        "max": 5,
+        "sample_sd": 1.1254628677422756
+      },
+      "game_tics": {
+        "n": 15,
+        "mean": 8400,
+        "median": 8400,
+        "p95": 8400.0,
+        "min": 8400,
+        "max": 8400,
+        "sample_sd": 0.0
+      }
+    },
+    "1": {
+      "attempts": 15,
+      "completed": 15,
+      "wins_A": 3,
+      "wins_B": 9,
+      "draws": 3,
+      "aborted": 0,
+      "abnormal_rate": 0.0,
+      "abnormal_wilson95": [
+        0.0,
+        0.20388330103584862
+      ],
+      "win_rate_A_draws_count_as_nonwins": 0.2,
+      "win_wilson95": [
+        0.07047549346981563,
+        0.45185448715169363
+      ],
+      "decisive_win_rate_A": 0.25,
+      "decisive_wilson95": [
+        0.08894166839405471,
+        0.5323053349335657
+      ],
+      "frag_difference_A_minus_B": {
+        "n": 15,
+        "mean": -0.4666666666666667,
+        "median": -1,
+        "p95": 1.5999999999999979,
+        "min": -3,
+        "max": 3,
+        "sample_sd": 1.4074631010979937
+      },
+      "deaths_A": {
+        "n": 15,
+        "mean": 2.3333333333333335,
+        "median": 2,
+        "p95": 3.899999999999997,
+        "min": 1,
+        "max": 6,
+        "sample_sd": 1.1126972805283737
+      },
+      "deaths_B": {
+        "n": 15,
+        "mean": 1.8666666666666667,
+        "median": 1,
+        "p95": 4.299999999999999,
+        "min": 0,
+        "max": 5,
+        "sample_sd": 1.3557637102737476
+      },
+      "game_tics": {
+        "n": 15,
+        "mean": 8400,
+        "median": 8400,
+        "p95": 8400.0,
+        "min": 8400,
+        "max": 8400,
+        "sample_sd": 0.0
+      }
+    }
+  },
+  "iid_bootstrap": {
+    "draws": 10000,
+    "rng_seed": 32,
+    "win_rate_percentile95": [
+      0.3333333333333333,
+      0.6666666666666666
+    ],
+    "mean_frag_difference_percentile95": [
+      -0.23333333333333334,
+      0.7666666666666667
+    ]
+  },
+  "seed_cluster_bootstrap_sensitivity_only": {
+    "draws": 10000,
+    "rng_seed": 32,
+    "win_rate_percentile95": [
+      0.4,
+      0.6
+    ],
+    "mean_frag_difference_percentile95": [
+      0.1,
+      0.5
+    ]
+  },
+  "slot0": {
+    "wins": 21,
+    "draws": 5,
+    "wilson95": [
+      0.5212421254128504,
+      0.8333525173175619
+    ]
+  },
+  "same_seed_results": {
+    "42": {
+      "unique_final_stats": 7,
+      "winner_slots": [
+        null,
+        1,
+        1,
+        1,
+        0,
+        0,
+        null,
+        0,
+        0,
+        null
+      ],
+      "unique_action_hashes": 9,
+      "unique_initial_hashes": 1
+    },
+    "123": {
+      "unique_final_stats": 6,
+      "winner_slots": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        null,
+        0,
+        0
+      ],
+      "unique_action_hashes": 8,
+      "unique_initial_hashes": 1
+    },
+    "2026": {
+      "unique_final_stats": 3,
+      "winner_slots": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        null,
+        0,
+        0
+      ],
+      "unique_action_hashes": 4,
+      "unique_initial_hashes": 1
+    }
+  }
+}

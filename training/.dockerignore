@@ -1,0 +1,10 @@
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+!src/**
+!model/
+!model/config.json
+!model/checkpoint.pth
+**/__pycache__
