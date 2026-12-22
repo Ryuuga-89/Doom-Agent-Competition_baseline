@@ -503,10 +503,16 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
         if output.is_symlink() or output.stat().st_size > 1024**2:
             raise RuntimeError('invalid server result file')
         result = json.loads(output.read_text())
+        pending_slots = (result.get('competition') or {}).get('pending_action_slots', [])
+        finish_failure = result.get('failure') or {}
+        # A healthy Agent may still be computing an expired action when the game ends.
+        # It is eligible for normal cleanup if the server could send MATCH_END.
+        finishing_expired = {names[slot + 1] for slot in pending_slots if slot != finish_failure.get('slot')}
         for name in active_names:
             state = inspect(name)['State']
             observed_states[name] = state
-            if state['OOMKilled'] or state['ExitCode'] != 0 or (state['Running'] and not human_finished(name)):
+            if (state['OOMKilled'] or state['ExitCode'] != 0
+                    or (state['Running'] and not human_finished(name) and name not in finishing_expired)):
                 result.update(completed=False, winner_slot=None)
                 if result['reason'] in ('time_limit', 'frag_limit', 'episode_end'):
                     result['reason'] = 'container_error'
@@ -626,6 +632,9 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
                              'verified_containers': [r['Name'] for r in evidence],
                              'container_ids': [r['Id'] for r in evidence]}
         result['failure_class'] = classify_failure(result, states or observed_states)
+        if result.get('competition') and result['failure_class'] in ('oom', 'agent_crash', 'server_crash'):
+            if result['completed']:
+                result.update(completed=False, reason='container_error', winner_slot=None)
         if remaining or filesystem_remaining:
             result.update(completed=False, reason='cleanup_error', failure_class='cleanup_error', winner_slot=None)
     return result

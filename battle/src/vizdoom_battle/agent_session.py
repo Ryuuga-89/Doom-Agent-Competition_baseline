@@ -3,13 +3,16 @@
 from functools import wraps
 import time
 
-from vizdoom_battle.game_io import ActionResult, PublicObservation, validate_action
-from vizdoom_battle.profiles import AgentRequirements, GameProfile, require_compatible
+from vizdoom_battle.game_io import ActionResult, PublicObservation, SafeAction, validate_action
+from vizdoom_battle.profiles import COMPETITION_AI_VS_AI, AgentRequirements, GameProfile, require_compatible
 from vizdoom_battle.protocol import (
     Message, MessageType as Kind, ProtocolError, decode_control, encode_control,
     encode_observation, match_key, validate_wire_io,
 )
 from vizdoom_battle.transport import Connection
+
+ACTION_TIMEOUT = "action_timeout"
+OBSERVATION_SKIPPED = "observation_skipped"
 
 
 def terminal_on_error(method):
@@ -56,13 +59,16 @@ class Session:
 
     def receive(self, kind: Kind, *, timeout: float | None = None) -> object:
         message = self.connection.receive() if timeout is None else self.connection.receive(timeout=timeout)
-        if message.match != self.key or message.step != self.step:
-            raise ProtocolError("match/step mismatch")
-        if message.kind == Kind.ERROR:
-            raise ProtocolError("peer reported error")
-        if message.kind != kind:
-            raise ProtocolError("unexpected message type")
+        self.check_header(message.kind, message.match, message.step, kind, self.step)
         return decode_control(message.payload)
+
+    def check_header(self, kind: Kind, match: bytes, step: int, expected_kind: Kind, expected_step: int) -> None:
+        if match != self.key or step != expected_step:
+            raise ProtocolError("match/step mismatch")
+        if kind == Kind.ERROR:
+            raise ProtocolError("peer reported error")
+        if kind != expected_kind:
+            raise ProtocolError("unexpected message type")
 
 
 class ServerSession(Session):
@@ -70,7 +76,12 @@ class ServerSession(Session):
                  *, action_timeout: float | None = None):
         super().__init__(connection, match_id)
         self.action_timeout = action_timeout
+        self.continue_on_timeout = action_timeout is not None and (profile.id, profile.version) == (
+            COMPETITION_AI_VS_AI.id, COMPETITION_AI_VS_AI.version)
         self.action_wait_seconds: list[float] = []
+        self.action_timeouts = 0
+        self.observations_skipped = 0
+        self.pending_action = False
         try:
             self.io = profile.io_for(slot)
             validate_wire_io(self.io)
@@ -80,6 +91,7 @@ class ServerSession(Session):
         self.profile = profile
         self.slot = slot
         self.last_tic = None
+        self.noop = SafeAction((0,) * len(self.io.action.buttons), 0., 0)
 
     @terminal_on_error
     def initialize(self) -> AgentRequirements:
@@ -100,26 +112,54 @@ class ServerSession(Session):
             raise ProtocolError("invalid RESET acknowledgment")
         self.state = "ACTIVE"
 
+    def _check_action_header(self, kind: Kind, match: bytes, step: int) -> None:
+        self.check_header(kind, match, step, Kind.ACTION, self.step - int(self.pending_action))
+
+    def _discard_expired_action(self) -> None:
+        if self.pending_action:
+            message = self.connection.poll(check_header=self._check_action_header)
+            if message is not None:
+                decode_control(message.payload)
+                self.pending_action = False
+
     @terminal_on_error
     def exchange(self, observation: PublicObservation) -> ActionResult:
         self.require_state({"ACTIVE"})
         if self.last_tic is not None and observation.tic != self.last_tic + self.io.decision_interval:
             raise ProtocolError("observation tic sequence mismatch")
+        self.last_tic = observation.tic
+        self._discard_expired_action()
+        if self.pending_action:
+            self.observations_skipped += 1
+            return ActionResult(self.noop, False, OBSERVATION_SKIPPED)
+
         self.connection.send(Message(Kind.OBSERVATION, self.key, self.step,
                                      encode_observation(self.io, observation)))
         if self.action_timeout is None:
             value = self.receive(Kind.ACTION)
         else:
             started = time.monotonic()
-            value = self.receive(Kind.ACTION, timeout=self.action_timeout)
+            if self.continue_on_timeout:
+                try:
+                    message = self.connection.receive_until(started + self.action_timeout,
+                                                            check_header=self._check_action_header)
+                except TimeoutError:
+                    self.step += 1
+                    self.pending_action = True
+                    self.action_timeouts += 1
+                    self.action_wait_seconds.append(time.monotonic() - started)
+                    return ActionResult(self.noop, False, ACTION_TIMEOUT)
+                value = decode_control(message.payload)
+            else:
+                value = self.receive(Kind.ACTION, timeout=self.action_timeout)
             self.action_wait_seconds.append(time.monotonic() - started)
         result = validate_action(self.io.action, value)
-        self.last_tic = observation.tic
         self.step += 1
         return result
 
     @terminal_on_error
     def finish(self, reason: str = "completed") -> None:
         self.require_state({"READY", "ACTIVE"})
+        self._discard_expired_action()
         self.send(Kind.MATCH_END, {"reason": reason})
         self.close()

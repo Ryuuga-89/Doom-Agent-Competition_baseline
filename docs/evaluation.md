@@ -88,6 +88,9 @@ schema_version=1。内部Controllerの従来のdataclass出力を公開結果に
 | resources | Runtimeの所要秒とDocker設定上限。container_exit_statesは削除直前のOOMKilled・終了コード・稼働状態 |
 | cleanup | Engine停止/IPC回収、Runtimeと再照合後の残存資源。測定フェーズを明記 |
 | recording / reproducibility | 記録manifest、初期公開観測と受理済み行動系列のSHA-256 |
+| competition | 大会の試合でControllerが取得した行動結果。`action_timeouts` は100 ms内にACTIONが揃わなかった観測数、`observations_skipped` は未応答で省略した観測数。どちらもslot順 |
+
+`competition.applied_actions` は実際に進んだ意思決定を適用前の `tic` とslot順の `actions` で記録する。各slotの `action` は適用した値、`status` は `accepted`、`invalid`、`action_timeout`、`observation_skipped` のいずれか。`pending_action_slots` は終了時に期限切れ応答の残りが未受信だったslot。`competition` は省略可能なv1の追加フィールドで、旧結果も読み込める。未知キーを拒否する大会結果の利用側は最新スキーマに更新する。
 
 `provenance.resolved_images` は **Battle Server、slot 0、slot 1** の順で、Docker が解決した各イメージの ID を保持する。Runtime からイメージ解決情報を取得できなかった場合は `[]` になる。
 
@@ -108,7 +111,8 @@ Dockerのmemory/cpusは設定上限であり、実測使用量ではない。
 | time_limit / frag_limit / episode_endで正常終了 | FRAGCOUNTの多いslotがwin。同値はdraw。負のfragもそのまま比較 |
 | ゲーム内時間上限 | 正常終了。最終のfragを比較する。Agent応答期限とは別 |
 | 不正Action | 全成分No-opへ置換して継続。回数による途中失格は設けない |
-| Agent応答timeout/EOF/クラッシュ/OOM、Worker障害、wall期限 | aborted、winner_slot=null。相手の自動勝利・途中失格による勝者認定・自動再試合を行わない |
+| 大会のACTION受信期限超過・観測省略 | その意思決定とslotに全成分No-opを適用して継続。`invalid_actions` とは別途集計 |
+| その他のAgent応答timeout、EOF、クラッシュ、OOM、Worker障害、wall期限 | aborted、winner_slot=null。相手の自動勝利・途中失格による勝者認定・自動再試合を行わない |
 | 正常終了後のMATCH_END通知だけが失敗 | 戦績と勝敗を維持し、failure.phase=finishを記録。ただしRuntimeが異常exitを検出すればaborted |
 | cleanup未完了/記録回収失敗 | completed=false、aborted。残存資源の情報を保持 |
 
@@ -123,6 +127,7 @@ Fast/Realtime共通で既定は結果・最小統計のみ。recording.actions/o
 指定例: `"recording":{"events":true,"actions":true,"observations":false,"max_bytes":16777216}`。
 
 - UTF-8 JSONL v1、1行1レコード。eventsは初期化/終了、actionsはslot・適用前tic・受理可否・検証後Action。
+  大会のactions行は `status` も含む。
   observationsはslot・tic・公開measurement・RGB8_CHWのbase64。画像寸法は参照Profileから得る。
   K途中の同一Action再適用は重複記録せず、ticとdecision_intervalから解釈する。
 - Agentが受け取る公開観測のみ。Refereeの特権情報は送信・履歴化しない。

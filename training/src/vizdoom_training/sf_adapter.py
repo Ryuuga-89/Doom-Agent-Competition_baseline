@@ -62,13 +62,14 @@ class RepeatedPolicy:
     Death is not an SF episode boundary.
     """
 
-    def __init__(self, policy, frameskip=4, *, decision_interval=1):
+    def __init__(self, policy, frameskip=4, *, decision_interval=1, allow_observation_gaps=False):
         if type(frameskip) is not int or frameskip < 1:
             raise ValueError('frameskip must be a positive integer')
         if type(decision_interval) is not int or decision_interval < 1 or frameskip % decision_interval:
             raise ValueError('checkpoint frameskip must be a multiple of the Game I/O decision interval')
         self.policy, self.frameskip = policy, frameskip
         self.decision_interval = decision_interval
+        self.allow_observation_gaps = allow_observation_gaps
         self.reset()
 
     def reset(self):
@@ -78,8 +79,13 @@ class RepeatedPolicy:
         self.policy.reset()
 
     def act(self, tic, image, measurements):
-        if self.last_tic is not None and tic != self.last_tic + self.decision_interval:
-            raise ValueError(f'expected consecutive K={self.decision_interval} observations')
+        if self.last_tic is not None:
+            delta = tic - self.last_tic
+            interval = self.decision_interval
+            if not self.allow_observation_gaps and delta != interval:
+                raise ValueError(f'expected consecutive K={interval} observations')
+            if delta < interval or delta % interval:
+                raise ValueError(f'invalid tic sequence for K={interval}')
         self.last_tic = tic
         if self.next_tic is None or tic >= self.next_tic:
             self.action = game_action(self.policy(policy_observation(image, measurements)))

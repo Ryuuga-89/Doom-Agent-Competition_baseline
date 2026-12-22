@@ -1,5 +1,147 @@
 {
   "$defs": {
+    "ActionMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "buttons": {
+          "items": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Buttons",
+          "type": "array"
+        },
+        "turn_delta": {
+          "title": "Turn Delta",
+          "type": "number"
+        },
+        "weapon": {
+          "title": "Weapon",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "buttons",
+        "turn_delta",
+        "weapon"
+      ],
+      "title": "ActionMessage",
+      "type": "object"
+    },
+    "AppliedAction": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/ActionMessage"
+        },
+        "status": {
+          "enum": [
+            "accepted",
+            "invalid",
+            "action_timeout",
+            "observation_skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "status"
+      ],
+      "title": "AppliedAction",
+      "type": "object"
+    },
+    "AppliedDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "tic": {
+          "minimum": 0,
+          "title": "Tic",
+          "type": "integer"
+        },
+        "actions": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/AppliedAction"
+            },
+            {
+              "$ref": "#/$defs/AppliedAction"
+            }
+          ],
+          "title": "Actions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "tic",
+        "actions"
+      ],
+      "title": "AppliedDecision",
+      "type": "object"
+    },
+    "CompetitionResult": {
+      "additionalProperties": false,
+      "properties": {
+        "action_timeouts": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "Action Timeouts",
+          "type": "array"
+        },
+        "observations_skipped": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "Observations Skipped",
+          "type": "array"
+        },
+        "pending_action_slots": {
+          "items": {
+            "enum": [
+              0,
+              1
+            ],
+            "type": "integer"
+          },
+          "title": "Pending Action Slots",
+          "type": "array"
+        },
+        "applied_actions": {
+          "items": {
+            "$ref": "#/$defs/AppliedDecision"
+          },
+          "title": "Applied Actions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "action_timeouts",
+        "observations_skipped",
+        "pending_action_slots",
+        "applied_actions"
+      ],
+      "title": "CompetitionResult",
+      "type": "object"
+    },
     "Participant": {
       "additionalProperties": false,
       "properties": {
@@ -305,6 +447,17 @@
       "additionalProperties": true,
       "title": "Reproducibility",
       "type": "object"
+    },
+    "competition": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CompetitionResult"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

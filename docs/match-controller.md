@@ -56,7 +56,8 @@ Refereeや戦績全体をAgentへ送らず、24項目とRGBだけを既存UDSで
 | 条件 | 方針・結果reason |
 |---|---|
 | Actionの型・値域・同時押し違反 | 既存validate_actionによる全成分No-op。invalid_actions[slot]を加算し、通常のtic進行を続ける |
-| Agent応答期限 | agent_timeout。両Actionが揃わなければ1 ticも進めず対戦を停止 |
+| 大会のACTION受信期限 | 超過したslotをその意思決定のNo-opとして進行。未応答の観測が残るslotは次の観測を省略してNo-opを適用 |
+| その他のAgent応答期限 | agent_timeout。両Actionが揃わなければ当該意思決定のticを進めず対戦を停止 |
 | Agent EOF・sequence違反・INIT/RESET異常 | agent_error。対戦を停止し、失敗slotと例外型を記録 |
 | Worker初期化/応答の期限 | worker_timeout。停止したWorkerとEngineを含めて回収 |
 | Workerクラッシュ・時刻/終了状態の不一致 | worker_error。最後に両側を確認できたticと戦績を返す |

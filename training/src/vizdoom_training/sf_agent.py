@@ -83,14 +83,23 @@ def run(sock, match_id, slot, policy, timeout=40., *, competition=False):
         raise ValueError('incompatible INIT offer')
     client.send(1, 0, req)
     step, active = 0, False
+    end_only = False
     while True:
         kind, payload = client.receive(step)
+        if end_only and kind != 5:
+            raise ValueError('expected MATCH_END after interrupted ACTION send')
         if kind == 2 and not active and step == 0 and json.loads(payload) == {}:
             policy.reset()
             client.send(2, 0, {})
             active = True
         elif kind == 3 and active:
-            client.send(4, step, policy.act(*decode_observation(payload, req['required_io'])))
+            action = policy.act(*decode_observation(payload, req['required_io']))
+            try:
+                client.send(4, step, action)
+            except (BrokenPipeError, ConnectionResetError):
+                if not competition:
+                    raise
+                end_only = True
             step += 1
         elif kind == 5:
             end = json.loads(payload)
@@ -115,14 +124,15 @@ class RandomPolicy:
 
 
 def load_policy(args):
-    interval = 4 if args.profile == 'competition-ai-vs-ai' else 1
+    competition = args.profile == 'competition-ai-vs-ai'
+    options = {'decision_interval': 4, 'allow_observation_gaps': True} if competition else {}
     if args.random:
-        return RepeatedPolicy(RandomPolicy(args.seed), 4, decision_interval=interval)
+        return RepeatedPolicy(RandomPolicy(args.seed), 4, **options)
     from vizdoom_training.sf_policy import CheckpointPolicy
     policy = CheckpointPolicy(args.config, args.checkpoint, args.deterministic)
-    if interval == 4 and policy.cfg.env_frameskip != 4:
+    if competition and policy.cfg.env_frameskip != 4:
         raise ValueError('the competition Sample Factory adapter requires a frameskip=4 checkpoint')
-    return RepeatedPolicy(policy, policy.cfg.env_frameskip, decision_interval=interval)
+    return RepeatedPolicy(policy, policy.cfg.env_frameskip, **options)
 
 
 @contextmanager

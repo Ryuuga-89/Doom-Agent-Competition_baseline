@@ -60,6 +60,46 @@ def test_lifecycle():
         worker.join(2.)
 
 
+def test_competition_skipped_observations_and_end_during_inference():
+    server, agent = socket.socketpair()
+    policy = sf_agent.load_policy(SimpleNamespace(profile='competition-ai-vs-ai', random=True, seed=42))
+    entered, release = threading.Event(), threading.Event()
+    infer = policy.act
+
+    def act(tic, image, measurements):
+        if tic == 20:
+            entered.set()
+            assert release.wait(2.)
+        return infer(tic, image, measurements)
+
+    policy.act = act
+    with agent, server, ThreadPoolExecutor(max_workers=1) as pool:
+        game = pool.submit(run, agent, 'competition', 0, policy, 2., competition=True)
+        try:
+            wire = Client(server, 'competition', 2.)
+            req = requirements(competition=True)
+            io = req['required_io']
+            fingerprint = sha256(json.dumps(io, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+            wire.send(1, 0, {'match_id': 'competition', 'slot': 0, 'profile_id': 'competition-ai-vs-ai',
+                             'profile_version': '1.0.0', 'io': io, 'fingerprint': fingerprint})
+            kind, payload = wire.receive(0)
+            assert kind == 1 and json.loads(payload) == req
+            wire.send(2, 0, {})
+            assert wire.receive(0) == (2, b'{}')
+            for step, tic in enumerate((0, 12, 20)):
+                data = observation(tic)
+                server.sendall(HEADER.pack(b'VZBP', 1, 3, wire.key, step, len(data)) + data)
+                if tic != 20:
+                    kind, payload = wire.receive(step)
+                    assert kind == 4 and len(json.loads(payload)['buttons']) == 7
+            assert entered.wait(2.)
+            wire.send(5, 3, {'reason': 'time_limit'})
+        finally:
+            server.shutdown(socket.SHUT_RDWR)
+            release.set()
+        assert game.result() == 'time_limit'
+
+
 @pytest.mark.parametrize('data', [b'', observation()[:-1], observation() + b'x'])
 def test_bad_observation_length(data):
     with pytest.raises(ValueError):

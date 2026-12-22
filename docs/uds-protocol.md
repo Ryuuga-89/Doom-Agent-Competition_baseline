@@ -46,8 +46,7 @@ OBSERVATION以外のpayloadはUTF-8 JSON。最大ネスト深さ32、重複キ�
 ## 状態とメッセージ
 
 1接続は1試合。stepは0から始まり、OBSERVATION/ACTION交換ごとに1増える。
-stepは意思決定の番号であり、Doomのticそのものではない。初回観測のticは0以上、
-次からは必ず前回tic＋GameIO.decision_interval（K）となる。
+stepは接続上の観測番号。初回観測のticは0以上で、次からは通常、前回tic＋GameIO.decision_interval（K）となる。
 RESETはstepを消費しない。再接続・同一接続での2試合目・2回目のRESETはサポートしない。
 
 ```text
@@ -79,14 +78,22 @@ Server                         Agent
 ServerSession.initialize()の戻り時点では互換性検証済み。
 RESET前にEngine初期化を行えるようREADYを設けているが、Engine呼び出し自体は実装しない。
 READY状態でのMATCH_ENDにより、ゲーム開始前の中止も通知できる。
-finish()は未応答のActionがない時だけ呼ぶ。1つのSessionに対する操作は直列に行い、
+通常、finish()は未応答のActionがない時に呼ぶ。1つのSessionに対する操作は直列に行い、
 同一Connectionで複数threadからsend/receiveしない。異なるAgentのSessionは並列実行できる。
 
 不正Action値は既存のvalidate_actionで**全成分No-op**とし、ActionResult.accepted=falseと
 安全なreasonを呼び出し側へ返す。stepは進む。構文エラー、状態・match/step不一致、
-不正Observation、timeout、切断、Agent例外は接続全体の失敗とする。
+不正Observation、切断、Agent例外は接続全体の失敗とする。以下の大会の行動受信を除き、timeoutも接続全体の失敗とする。
 失敗時は可能ならERRORを送り、必ず接続を閉じる。transportが既に閉じていたらERRORは届かない。
 失格・猶予回数・対戦全体の中止判断は[Match Controller](match-controller.md)側の責務で、この通信層では決めない。
+
+### 大会の行動受信期限
+
+行動期限が設定された `competition-ai-vs-ai@1.0.0` では、観測送信完了から100 ms以内にACTIONフレーム全体が揃わない場合、そのslotに当該意思決定のNo-opを適用する。Serverはそのstepを期限切れにし、次の意思決定の冒頭で、届いている範囲だけ非ブロッキングで読む。部分フレームの続きは接続ごとに保持し、揃った期限切れACTIONは同じmatch・stepのフレームとして検証して捨てる。
+
+前の応答がまだ揃わないslotには観測を送らず、その意思決定にもNo-opを適用する。省略した観測はwireのstepを消費しない。Agent上ではstepが連続し、観測のtic差はKの正の倍数になる。新しい観測へのACTIONはその観測のstepで返す。最終意思決定が期限切れでも、Serverは最後に送信した観測の次のstepでMATCH_ENDを送れる。その場合、配布Runnerは期限切れACTIONの書き込みが切断で失敗しても、正しいMATCH_ENDを読めれば通常終了する。
+
+ヘッダ・ペイロード・Game I/Oの形式はv1のまま。大会以外は従来のtic順序と期限処理を使う。独自の大会クライアントは観測のticの飛びと、推論中に届くMATCH_ENDに対応する。
 
 ## Observationのバイナリ形式
 
@@ -151,7 +158,7 @@ initialize → reset → exchange(observation)を繰り返し → finishの順�
 Agentの最小インターフェースはreset(io), act(PublicObservation)→SafeAction, close()。
 AgentRunner.run()は正常終了・接続失敗・reset/act例外でもclose()を1回呼び、
 close()が例外を出しても接続を閉じる。Agentの計算自体を強制停止するwatchdogは持たない。
-Serverの応答期限は通信を終了させ、停止しないAgentプロセスの回収は[Docker隔離Runtime](docker-sandbox.md)が行う。
+停止しないAgentプロセスの回収は[Docker隔離Runtime](docker-sandbox.md)が行う。
 RandomAgentはProfileの同時押し制約と値域を守る参考実装。
 
 ```bash

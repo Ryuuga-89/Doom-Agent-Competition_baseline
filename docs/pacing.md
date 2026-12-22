@@ -21,8 +21,8 @@ Human操作の快適性を保証する数値ではなく、処理時間や表示
 - tic・観測・Actionを捨てず、K・解像度・ticrate・Actionの意味を自動変更しない。
   新しいActionが両側から揃うまでは次のticへ進めない。K途中では直前のActionを保持する。
 - 1/35秒は応答タイムアウトではない。UDSの既存の各フレーム送受信期限は、その操作開始から計算し、
-  pacingの遅れによって短縮・延長しない。Agentの応答期限超過は`agent_timeout`、
-  Engine応答期限超過は`worker_timeout`で停止し、既存の回収を行う。
+  pacingの遅れによって短縮・延長しない。大会のACTION受信期限超過は当該slotをNo-opとして進める。
+  その他のAgent応答期限超過は`agent_timeout`、Engine応答期限超過は`worker_timeout`で停止して回収する。
 - 遅れだけで試合を失格・異常終了にはしない。Docker Runtimeの独立した壁時計上限は引き続き有効。
   Realtimeの試合時間（8400 ticなら最低240秒）に起動・回収の余裕を足して設定する必要がある。
 - Agentが観測を待つ側の受信期限には、通常時でもK/35秒、処理・描画・通信の待ち時間が含まれる。

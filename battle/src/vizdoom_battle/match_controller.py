@@ -8,12 +8,12 @@ import hashlib
 import json
 from typing import Protocol
 
-from vizdoom_battle.agent_session import ServerSession
+from vizdoom_battle.agent_session import ACTION_TIMEOUT, OBSERVATION_SKIPPED, ServerSession
 from vizdoom_battle.engine_workers import EngineFrame
 from vizdoom_battle.game_io import SafeAction
 from vizdoom_battle.match_config import MatchConfig, resolve_match
 from vizdoom_battle.pacing import Pacer
-from vizdoom_battle.profiles import GameProfile, ProfileRegistry
+from vizdoom_battle.profiles import COMPETITION_AI_VS_AI, GameProfile, ProfileRegistry
 
 
 class Engines(Protocol):
@@ -50,9 +50,13 @@ class MatchResult:
     recording: dict = field(default_factory=dict)
     reproducibility: dict = field(default_factory=dict)
     agent_profiles: list[dict] = field(default_factory=list)
+    competition: dict | None = None
 
     def to_payload(self) -> dict:
-        return asdict(self)
+        payload = asdict(self)
+        if self.competition is None:
+            del payload["competition"]
+        return payload
 
 
 class AgentFailure(RuntimeError):
@@ -119,6 +123,8 @@ class MatchController:
         self.used = True
         result = MatchResult(self.match.match_id, self.match.seed, self.profile.id, self.profile.version,
                              [p.id for p in self.match.participants])
+        if (self.profile.id, self.profile.version) == (COMPETITION_AI_VS_AI.id, COMPETITION_AI_VS_AI.version):
+            result.competition = {"applied_actions": []}
         started = time.monotonic()
         cpu_start = time.process_time()
         action_digest = hashlib.sha256()
@@ -154,15 +160,21 @@ class MatchController:
             while not frames[0].finished and not self._frag_limit(frames):
                 phase = "agents"
                 actions = self._agents(executor, "exchange", [f.observation for f in frames])
+                applied = [a.action.to_payload() for a in actions]
+                statuses = []
                 for slot, action in enumerate(actions):
-                    result.invalid_actions[slot] += int(not action.accepted)
-                action_digest.update(json.dumps([a.action.to_payload() for a in actions],
-                                                sort_keys=True, separators=(',', ':')).encode() + b'\n')
-                if self.recorder:
-                    for slot, action in enumerate(actions):
+                    status = (action.reason if action.reason in (ACTION_TIMEOUT, OBSERVATION_SKIPPED)
+                              else "accepted" if action.accepted else "invalid")
+                    statuses.append(status)
+                    result.invalid_actions[slot] += int(status == "invalid")
+                    if self.recorder:
+                        extra = {"status": status} if result.competition is not None else {}
                         self.recorder.write("actions", slot=slot, tic=frames[0].tic,
-                                            accepted=action.accepted, action=action.action.to_payload())
+                                            accepted=action.accepted, action=applied[slot], **extra)
+                action_digest.update(json.dumps(applied,
+                                                sort_keys=True, separators=(',', ':')).encode() + b'\n')
                 result.decisions += 1
+                engine_actions = tuple(a.action for a in actions)
                 for offset in range(self.profile.decision_interval):
                     phase = "workers"
                     previous = frames[0].tic
@@ -170,9 +182,12 @@ class MatchController:
                     update = (offset + 1 == self.profile.decision_interval
                               or result.game_tics + 1 >= self.profile.rules.episode_timeout
                               or self.profile.rules.frag_limit > 0 or self.profile.rules.level_exit)
-                    next_frames = self.engines.advance(tuple(a.action for a in actions), update)
+                    next_frames = self.engines.advance(engine_actions, update)
                     self._check_frames(next_frames, previous, require_observation=update)
                     frames = next_frames
+                    if result.competition is not None and offset == 0 and frames[0].tic > previous:
+                        result.competition["applied_actions"].append({"tic": previous, "actions": [
+                            {"action": action, "status": status} for action, status in zip(applied, statuses)]})
                     if update:
                         stats_frames = frames
                         if self.recorder:
@@ -210,6 +225,12 @@ class MatchController:
             for session in self.sessions:
                 session.close()
             executor.shutdown(wait=True, cancel_futures=True)
+            if result.competition is not None:
+                result.competition.update(
+                    action_timeouts=[session.action_timeouts for session in self.sessions],
+                    observations_skipped=[session.observations_skipped for session in self.sessions],
+                    pending_action_slots=[session.slot for session in self.sessions if session.pending_action],
+                )
             try:
                 self.engines.close()
             except Exception as exc:

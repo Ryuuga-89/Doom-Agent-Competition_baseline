@@ -39,15 +39,17 @@ Profileの内容を変更する際はversionを更新する。新規Profileの�
 | `duel-ai-vs-human@1.0.0` | realtime | Human、640×480 | AI、160×120 |
 | `duel-human-vs-human@1.0.0` | realtime | Human、640×480 | Human、640×480 |
 
-どの標準Profileでも、AIが使うslotの`GameIO`は完全に等しい。
+上表の全Profileで、AIが使うslotの`GameIO`は完全に等しい。
 既存の`duel-human-vs-ai@1.0.0`は従来どおりHumanがslot 1。
 Humanがslot 0に入る新しいProfileは独立Human Agentを起動するMatchRuntimeで使う。
 GameIOには35 tics/秒、K=1、Observation/Actionの仕様とI/O versionを含める。
 壁時計のpacingはProfileの実行設定であり、AIのデータの形やゲーム内の意思決定間隔を変えない。
 Agentは相手の種類を判定してAdapterを切り替える必要がない。
-全標準Profileの全slotはK=1で、人間も毎tic新しい操作を反映できる。
+上表の全slotはK=1で、人間も毎tic新しい操作を反映できる。
 realtimeでの更新目標は35回/秒。Human操作と入力・描画の検証はWeb Humanの資料を参照。 [Web Human Agent](web-human-agent.md) · [Issue #51 品質監査](validation/issue-51-web-human-audit.md)
 標準Profile 1.0.0は固定定義であり、内容を変更する際はversionを更新する。
+
+`competition-ai-vs-ai@1.0.0` はK=4。行動期限の超過で観測が省略された場合、Agentが受け取る観測のtic差は4の正の倍数になる。 [大会仕様](competition.md) · [UDSプロトコル](uds-protocol.md)
 
 `AgentRequirements`はAgent ProfileのID/versionと、必要とする`GameIO`の宣言だけを持つ。
 Agentの画像縮小・正規化・フレームスタック・モデル形式・重み・推論コード等は持たない。
