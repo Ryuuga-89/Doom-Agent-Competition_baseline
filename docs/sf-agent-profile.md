@@ -90,6 +90,8 @@ UDSプロトコルの小さなクライアントをTraining内に実装し、Bat
 Custom Agentは従来のGame I/Oのまま利用できる。
 SF/PyTorch/W&BはTrainingのlockからAgentイメージにのみ入る。W&Bへの通信・初期化は行わない。
 
+大会用 `sf-doom-duel-competition@1.0.0` は `env_frameskip=4` のcheckpointを使う。期限超過で観測が省略された後は、次に受信した観測で方策を実行する。RNN状態は受信した観測による推論時に更新する。 [大会仕様](competition.md)
+
 MatchRuntime は `VIZDOOM_PREPARE_SOCKET` を渡す。SF Agent は `PREPARE 1` を受け取ってからモデルと方策をロードし、成功時に `READY 1`、初期化エラー時に `FAILED 1` を返す。`START 1` を受け取った後に Game I/O v1 に接続し、試合終了まで準備制御接続を保持する。準備と開始の期限は MatchRuntime が管理する。環境変数のない従来の評価経路では、ロード後に直接 Game I/O に接続する。 [準備制御の仕様](match-runtime.md#参加者の準備制御)
 
 Dockerの既定ビルドコンテキストは`.dockerignore`でソース・lock・明示したモデル2ファイルに絞る。外部モデルを使う場合は、同じ2ファイルを格納したディレクトリを読み取り元として指定する。

@@ -3,6 +3,7 @@
 import hashlib
 from typing import Literal
 from pydantic import Field, model_validator
+from vizdoom_battle.game_io import ActionMessage
 from vizdoom_battle.match_config import MatchConfig, Participant, VersionedRef, resolve_match
 from vizdoom_battle.profiles import StrictModel
 
@@ -13,6 +14,23 @@ class Score(StrictModel):
     frags: int
     deaths: int = Field(ge=0)
     kills: None = None  # No reliable player-kill counter in the current engine adapter.
+
+
+class AppliedAction(StrictModel):
+    action: ActionMessage
+    status: Literal['accepted', 'invalid', 'action_timeout', 'observation_skipped']
+
+
+class AppliedDecision(StrictModel):
+    tic: int = Field(ge=0)
+    actions: tuple[AppliedAction, AppliedAction]
+
+
+class CompetitionResult(StrictModel):
+    action_timeouts: tuple[int, int]
+    observations_skipped: tuple[int, int]
+    pending_action_slots: list[Literal[0, 1]]
+    applied_actions: list[AppliedDecision]
 
 
 class MatchResult(StrictModel):
@@ -42,6 +60,7 @@ class MatchResult(StrictModel):
     recording: dict = Field(default_factory=dict)
     provenance: dict = Field(default_factory=dict)
     reproducibility: dict = Field(default_factory=dict)
+    competition: CompetitionResult | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode='after')
     def consistent_outcome(self):
@@ -70,7 +89,8 @@ def formal_result(match: MatchConfig, raw: dict) -> MatchResult:
         outcome='aborted' if not completed else ('draw' if winner is None else 'win'),
         stats=raw.get('stats', []),
         **{k: raw[k] for k in ('start_tic', 'end_tic', 'stats_tic', 'game_tics', 'decisions',
-            'invalid_actions', 'elapsed_seconds', 'pacing', 'failure_class', 'recording', 'reproducibility', 'agent_profiles') if k in raw},
+            'invalid_actions', 'elapsed_seconds', 'pacing', 'failure_class', 'recording', 'reproducibility',
+            'agent_profiles', 'competition') if k in raw},
         failure=raw.get('failure') or ({'phase': 'runtime', 'type': raw['error']} if raw.get('error') else None),
         resources={'controller': raw.get('resources'), 'human': raw.get('human'),
                    'runtime_elapsed_seconds': runtime.get('elapsed_seconds'),

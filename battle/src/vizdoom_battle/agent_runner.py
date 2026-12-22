@@ -8,7 +8,7 @@ from typing import Protocol
 
 from vizdoom_battle.agent_session import Session, terminal_on_error
 from vizdoom_battle.game_io import PublicObservation, SafeAction
-from vizdoom_battle.profiles import AgentRequirements, GameIO, STANDARD_PROFILES
+from vizdoom_battle.profiles import COMPETITION_AI_VS_AI, AgentRequirements, GameIO, STANDARD_PROFILES
 from vizdoom_battle.protocol import (
     Message, MessageType as Kind, ProtocolError, decode_control, decode_observation, encode_control,
     validate_wire_io,
@@ -76,13 +76,18 @@ class AgentRunner(Session):
             raise ProtocolError("incompatible INIT offer")
         self.send(Kind.INIT, self.requirements.model_dump(mode="json"))
         self.state = "READY"
+        competition = (offer["profile_id"], offer["profile_version"]) == (
+            COMPETITION_AI_VS_AI.id, COMPETITION_AI_VS_AI.version)
         last_tic = None
+        end_only = False
         while True:
             message = self.connection.receive()
             if message.match != self.key or message.step != self.step:
                 raise ProtocolError("match/step mismatch")
             if message.kind == Kind.ERROR:
                 raise ProtocolError("server reported error")
+            if end_only and message.kind != Kind.MATCH_END:
+                raise ProtocolError("expected MATCH_END after interrupted ACTION send")
             if message.kind == Kind.MATCH_END:
                 self.require_state({"READY", "ACTIVE"})
                 payload = decode_control(message.payload)
@@ -99,11 +104,20 @@ class AgentRunner(Session):
             elif message.kind == Kind.OBSERVATION:
                 self.require_state({"ACTIVE"})
                 observation = decode_observation(self.io, message.payload)
-                if last_tic is not None and observation.tic != last_tic + self.io.decision_interval:
-                    raise ProtocolError("observation tic sequence mismatch")
+                if last_tic is not None:
+                    delta = observation.tic - last_tic
+                    interval = self.io.decision_interval
+                    if delta < interval or delta % interval or (not competition and delta != interval):
+                        raise ProtocolError("observation tic sequence mismatch")
                 action = self.agent.act(observation)
-                self.connection.send(Message(Kind.ACTION, self.key, self.step,
-                                             encode_control(action.to_payload())))
+                try:
+                    self.connection.send(Message(Kind.ACTION, self.key, self.step,
+                                                 encode_control(action.to_payload())),
+                                         read_after_disconnect=competition)
+                except (BrokenPipeError, ConnectionResetError):
+                    if not competition:
+                        raise
+                    end_only = True
                 last_tic = observation.tic
                 self.step += 1
             else:

@@ -37,6 +37,7 @@ class Connection:
     def __init__(self, sock: socket.socket, timeout: float = 5.):
         self.timeout = checked_timeout(timeout)
         self.socket = sock
+        self._incoming = bytearray()
 
     def close(self) -> None:
         # Controllerからの停止で、別threadのrecvも期限を待たず解除する。
@@ -52,29 +53,57 @@ class Connection:
             raise TimeoutError("frame deadline exceeded")
         self.socket.settimeout(remaining)
 
-    def _read(self, size: int, deadline: float) -> bytes:
-        data = bytearray()
-        while len(data) < size:
-            self._remaining(deadline)
-            chunk = self.socket.recv(min(size - len(data), 64 * 1024))
+    def _read(self, size: int, deadline: float | None) -> None:
+        while len(self._incoming) < size:
+            if deadline is not None:
+                self._remaining(deadline)
+            chunk = self.socket.recv(min(size - len(self._incoming), 64 * 1024))
             if not chunk:
                 raise TransportError("peer disconnected during frame")
-            data.extend(chunk)
-        return bytes(data)
+            self._incoming.extend(chunk)
+
+    def _receive(self, deadline: float | None, check_header=None) -> Message:
+        self._read(HEADER.size, deadline)
+        kind, match, step, size = decode_header(self._incoming[:HEADER.size])
+        if check_header is not None:
+            check_header(kind, match, step)
+        self._read(HEADER.size + size, deadline)
+        if deadline is not None and time.monotonic() > deadline:
+            raise TimeoutError("frame deadline exceeded")
+        payload = bytes(memoryview(self._incoming)[HEADER.size:])
+        self._incoming.clear()
+        return Message(kind, match, step, payload)
 
     def receive(self, *, timeout: float | None = None) -> Message:
         deadline = time.monotonic() + (self.timeout if timeout is None else checked_timeout(timeout))
         try:
-            kind, match, step, size = decode_header(self._read(HEADER.size, deadline))
-            payload = self._read(size, deadline)
-            if timeout is not None and time.monotonic() > deadline:
-                raise TimeoutError("frame deadline exceeded")
-            return Message(kind, match, step, payload)
-        except (OSError, ProtocolError, TimeoutError):
+            return self._receive(deadline)
+        except (OSError, ProtocolError):
             self.close()
             raise
 
-    def send(self, message: Message) -> None:
+    def receive_until(self, deadline: float, *, check_header=None) -> Message:
+        """Keep the unfinished frame on timeout so its remainder can be discarded later."""
+        try:
+            return self._receive(deadline, check_header)
+        except TimeoutError:
+            raise
+        except (OSError, ProtocolError):
+            self.close()
+            raise
+
+    def poll(self, *, check_header=None) -> Message | None:
+        """Read at most one frame, without waiting for any missing bytes."""
+        try:
+            self.socket.setblocking(False)
+            return self._receive(None, check_header)
+        except BlockingIOError:
+            return None
+        except (OSError, ProtocolError):
+            self.close()
+            raise
+
+    def send(self, message: Message, *, read_after_disconnect: bool = False) -> None:
         try:
             header = encode_header(message)
             deadline = time.monotonic() + self.timeout
@@ -83,8 +112,9 @@ class Connection:
             self.socket.sendall(header)
             self._remaining(deadline)
             self.socket.sendall(message.payload)
-        except (OSError, ProtocolError, TimeoutError):
-            self.close()
+        except (OSError, ProtocolError) as exc:
+            if not (read_after_disconnect and isinstance(exc, (BrokenPipeError, ConnectionResetError))):
+                self.close()
             raise
 
 
