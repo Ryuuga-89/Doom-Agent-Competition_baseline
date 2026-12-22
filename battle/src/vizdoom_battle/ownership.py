@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import signal
+import stat
 import time
 
 OWNER, MATCH, RUNTIME = 'vizdoom.owner', 'vizdoom.match', 'vizdoom.runtime'
@@ -104,14 +105,28 @@ class RecoveryUnverified(RuntimeError):
 
 def recovery_jobs(root):
     jobs = root / 'jobs'
-    if jobs.is_symlink() or (jobs.exists() and not jobs.is_dir()):
+    try:
+        mode = jobs.lstat().st_mode
+    except FileNotFoundError:
+        return  # A fresh state directory may have no jobs directory yet.
+    except OSError as exc:
+        raise RecoveryUnverified(jobs, 'ownership', [jobs]) from exc
+    if not stat.S_ISDIR(mode):
         raise RecoveryUnverified(jobs, 'ownership', [jobs])
-    for directory in sorted(jobs.glob('*')):
-        if not directory.is_dir() or directory.is_symlink():
-            raise RecoveryUnverified(directory, 'ownership', [directory])
-        # A legacy empty job or one still writing its first request cannot have started.
-        if any(path.name != 'request.pending' or not path.is_file() or path.is_symlink()
-               for path in directory.iterdir()):
+    try:
+        directories = sorted(jobs.iterdir())
+    except OSError as exc:
+        raise RecoveryUnverified(jobs, 'ownership', [jobs]) from exc
+    for directory in directories:
+        try:
+            if not stat.S_ISDIR(directory.lstat().st_mode):
+                raise RecoveryUnverified(directory, 'ownership', [directory])
+            # A legacy empty job or one still writing its first request cannot have started.
+            published = any(path.name != 'request.pending' or not stat.S_ISREG(path.lstat().st_mode)
+                            for path in directory.iterdir())
+        except OSError as exc:
+            raise RecoveryUnverified(directory, 'ownership', [directory]) from exc
+        if published:
             yield directory
 
 
@@ -200,7 +215,8 @@ def recover_job(directory):
         competition = request['match'].get('game_profile', {}).get('id') == 'competition-ai-vs-ai'
         if competition:
             from vizdoom_battle.match_config import MatchConfig
-            from vizdoom_battle.sandbox import SandboxPolicy, checkpoint_competition_result, checkpoint_prestart_oom
+            from vizdoom_battle.sandbox import (SandboxPolicy, checkpoint_competition_result,
+                                                checkpoint_competition_start, checkpoint_prestart_oom)
             match = MatchConfig.model_validate(request['match'])
             policy = SandboxPolicy.model_validate(request['policy'])
             try:
@@ -218,6 +234,7 @@ def recover_job(directory):
                 labels, before_remove=lambda states: checkpoint_prestart_oom(directory, labels, states))
             if not remaining:
                 checkpoint_competition_result(directory, match, policy)
+                checkpoint_competition_start(directory)
         else:
             states, logs, remaining = cleanup_containers(labels)
     filesystem_remaining = []

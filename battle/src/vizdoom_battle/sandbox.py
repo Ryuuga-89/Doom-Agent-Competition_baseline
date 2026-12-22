@@ -212,7 +212,7 @@ class _SynchronizedStart:
                     self.states[slot] = ParticipantState.FAILED
                     raise PreparationError(reason, slot)
 
-    def check_competition(self, *, at_deadline=False, inspect_now=False):
+    def check_competition(self, *, at_deadline=False, inspect_now=False, stopping=False):
         errors = []
         previous = self.states.copy()
         connected = {slot: control.peer for slot, control in self.controls.items()
@@ -233,7 +233,7 @@ class _SynchronizedStart:
                 if not was_ready and control.state == ParticipantState.READY and time.monotonic() >= self.deadline:
                     readiness_unverified = True
 
-        if not self.released:
+        if not self.released and not stopping:
             for slot, control in self.controls.items():
                 poll(slot, control)
         inspected = True
@@ -255,7 +255,7 @@ class _SynchronizedStart:
                 inspected = False
             self.next_inspect = time.monotonic() + .25
         expired = at_deadline or time.monotonic() >= self.deadline
-        if self.phase == 'prepare' and expired:
+        if self.phase == 'prepare' and expired and not stopping:
             # Docker inspection may have blocked across the deadline. Drain the
             # same channels again before attributing a timeout to either slot.
             for slot, peer in connected.items():
@@ -473,6 +473,33 @@ def checkpoint_competition_result(directory, match, policy):
         atomic_json(worker_path, checkpoint)
     except (OSError, RuntimeError, ValueError, KeyError, TypeError, AttributeError) as exc:
         raise RecoveryUnverified(directory, 'result', [server_path, worker_path]) from exc
+
+
+def checkpoint_competition_start(directory):
+    """Preserve the Server's start marker after final result reconciliation and before deleting resources."""
+    path = directory / 'result.json'
+    running = directory / 'resources/results/running'
+    try:
+        try:
+            result = json.loads(path.read_text())
+        except FileNotFoundError:
+            result = {'completed': False, 'reason': 'orchestrator_restart', 'failure_class': 'interrupted'}
+        execution = result.get('execution') or {}
+        if execution.get('match_started') is True:
+            return
+        try:
+            mode = running.lstat().st_mode
+        except FileNotFoundError:
+            return
+        if not stat.S_ISREG(mode):
+            return
+        if result.get('completed') or execution.get('game_completed'):
+            raise ValueError('inconsistent competition completion evidence')
+        result['execution'] = {'match_started': True, 'game_completed': False,
+                               'participant_failures': execution.get('participant_failures', [])}
+        atomic_json(path, result)
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        raise RecoveryUnverified(directory, 'result', [path, running]) from exc
 
 
 def checkpoint_prestart_oom(directory, labels, states):
@@ -870,7 +897,9 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
         if competition:
             if sync and sync.started_slots and not (output_dir / 'running').exists():
                 try:
-                    sync.check_competition(inspect_now=True)
+                    # Teardown can confirm OOM, but readiness polled now cannot
+                    # establish which peers met the preparation deadline.
+                    sync.check_competition(inspect_now=True, stopping=True)
                 except PreparationError:
                     pass  # Keep the primary failure while collecting pre-start OOM evidence.
                 except OSError as exc:

@@ -132,8 +132,9 @@ def publish_recovered_evaluation(root, *, recovery_finished):
         return
     result_path = directory / 'result.json'
     result = json.loads(result_path.read_text()) if result_path.exists() else {}
+    execution = result.get('execution') or {}
     if not game_completed(result) and not (
-            recovery_finished and (result.get('execution') or {}).get('participant_failures')):
+            recovery_finished and (execution.get('participant_failures') or execution.get('match_started') is True)):
         return
     if not recovery_finished and not result.get('recovery'):
         result['recovery'] = {'containers_remaining': ['unverified'],

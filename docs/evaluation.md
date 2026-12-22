@@ -65,9 +65,9 @@ CLIのstdoutは`{"schema_version":1,"results":{"<match_id>": MatchResult}}`。
 同じJSONをstate-dir/evaluation.jsonと任意の--outputにも保存する。
 全試合completedなら終了コード0、abortedを含むなら1。入力検証等の例外ではJSONが返らない場合がある。
 内部診断のbatch.jsonとjobs/*/result.jsonは公開契約ではない。
-途中でHostが停止した場合は同じ `state-dir` に対し `python -m vizdoom_battle.orchestrator --state-dir "$STATE_DIR" --recover` を実行する。大会の1カード専用 `state-dir` では、完走または確認済みの参加者責任を `state-dir/evaluation.json` に復元できる。worker の停止後、Docker の回収前と Server の停止確認後に Server の結果を照合し、確定した情報を job の `result.json` に保存してから資源ディレクトリを削除する。
+途中でHostが停止した場合は同じ `state-dir` に対し `python -m vizdoom_battle.orchestrator --state-dir "$STATE_DIR" --recover` を実行する。大会の1カード専用 `state-dir` では、完走、確認済みの参加者責任、開始が確認できた未完走を `state-dir/evaluation.json` に復元できる。開始が確認できた未完走は停止確認と結果の最終照合後に `outcome=aborted`、`resources.execution.match_started=true` で保存する。worker の停止後、Docker の回収前と Server の停止確認後に Server の結果を照合し、確定した情報を job の `result.json` に保存してから資源ディレクトリを削除する。
 
-大会結果の照合や資源回収を確認できないときは CLI が非ゼロで終了し、同じ `state-dir` を使って回収を再試行する。`--recover` が非ゼロの間に読めた完走結果は保持し、回収成功後に照合する。既存の `state-dir/evaluation.json` と `--output` の出力ファイルは `--recover` が維持する。VMを置換する場合、旧VMの停止と同じ専用ディスクの再接続は運営が確認する。worker の PID 照合は boot ID を含む。Docker 作成操作の証跡が未確定の場合は元の daemon の証跡が必要になる。
+ジョブ一覧、大会結果の照合、資源回収のいずれかを確認できないときは CLI が非ゼロで終了し、同じ `state-dir` を使って回収を再試行する。`--recover` が非ゼロの間に読めた完走結果は保持し、回収成功後に照合する。既存の `state-dir/evaluation.json` と `--output` の出力ファイルは `--recover` が維持する。VMを置換する場合、旧VMの停止と同じ専用ディスクの再接続は運営が確認する。worker の PID 照合は boot ID を含む。Docker 作成操作の証跡が未確定の場合は元の daemon の証跡が必要になる。
 
 Training側からはBattleをimportせずCLIを呼べる。stdlibのみの実例:
 

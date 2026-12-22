@@ -12,7 +12,7 @@ from unittest.mock import Mock
 import pytest
 from pydantic import ValidationError
 
-from vizdoom_battle import container_human, lifecycle, orchestrator as orch, sandbox
+from vizdoom_battle import container_human, lifecycle, orchestrator as orch, ownership, sandbox
 from vizdoom_battle.lifecycle import PROTOCOL, WORKER, admit_worker, ingress_phase, permit_worker, worker_lock
 from vizdoom_battle.match_config import MatchConfig
 from vizdoom_battle.ownership import (RecoveryUnverified, StateLock, atomic_json, cleanup_containers, job_ownership,
@@ -126,13 +126,18 @@ def test_competition_recover_on_replacement_host(tmp_path, monkeypatch, completi
         assert recovered['provenance']['resolved_images'] == images
         assert recovered['cleanup']['recovery']['containers_remaining'] == ['unverified']
         assert json.loads((directory / 'result.json').read_text())['completed']
+    else:
+        assert not formal.exists()
     monkeypatch.setattr(sandbox, 'docker', lambda *args, **kwargs: '')
     orch.main()
     assert not resources.exists()
     if completion_at == 235.:
         assert formal.read_bytes() == original
     else:
-        assert not formal.exists()
+        recovered = json.loads(formal.read_text())['results'][match.match_id]
+        assert recovered['reason'] == 'wall_timeout'
+        assert recovered['outcome'] == 'aborted' and recovered['winner_slot'] is None
+        assert recovered['resources']['execution'] == {**checkpoint['execution'], 'game_completed': False}
 
 
 @pytest.mark.parametrize('read_failure', [False, True])
@@ -146,6 +151,7 @@ def test_competition_rechecks_after_stopping_server(tmp_path, monkeypatch, capsy
     labels = job_ownership(directory)
     resources = directory / 'resources'
     checkpoint = resources / 'results/result.json'
+    checkpoint.with_name('running').touch()
     cid = 'c' * 64
 
     def stop_worker(record):
@@ -184,6 +190,131 @@ def test_competition_rechecks_after_stopping_server(tmp_path, monkeypatch, capsy
     orch.main()
     assert not resources.exists()
     assert json.loads(formal.read_text())['results'][match.match_id]['completed']
+
+
+@pytest.mark.parametrize('entry_point', ['recover', 'publish', 'batch'])
+def test_job_listing_io_error_requires_recovery_of_same_state(tmp_path, monkeypatch, capsys, entry_point):
+    directory, match, _ = competition_recovery_job(tmp_path)
+    checkpoint = directory / 'resources/results/result.json'
+    atomic_json(checkpoint, competition_completion(match))
+    output = tmp_path / 'evaluation.json'
+    jobs = tmp_path / 'jobs'
+    scans = 0
+
+    def inject_error(scan):
+        def read(path, *args, **kwargs):
+            nonlocal scans
+            if not isinstance(path, int) and Path(path) == jobs:
+                scans += 1
+                if scans == (2 if entry_point == 'publish' else 1):
+                    raise OSError(errno.EIO, 'temporary jobs read failure')
+            return scan(path, *args, **kwargs)
+        return read
+
+    docker = Mock(return_value='')
+    monkeypatch.setattr(sandbox, 'docker', docker)
+    monkeypatch.setattr(os, 'listdir', inject_error(os.listdir))
+    monkeypatch.setattr(os, 'scandir', inject_error(os.scandir))
+    monkeypatch.setattr('sys.argv', ['orchestrator', '--state-dir', str(tmp_path), '--recover'])
+    if entry_point == 'batch':
+        monkeypatch.setattr(orch, 'validate_state_path', lambda _: None)
+        with pytest.raises(RecoveryUnverified, match='ownership unverified'):
+            orch.run_batch([job(1)], tmp_path, 'fixture', tmp_path)
+    else:
+        with pytest.raises(SystemExit) as error:
+            orch.main()
+        assert error.value.code == 1
+        report = json.loads(capsys.readouterr().out)
+        assert report['status'] == 'failed' and report['stage'] == 'ownership'
+        assert report['jobs']['jobs']['unverified'] == [str(jobs)]
+    assert not output.exists()
+    if entry_point != 'publish':
+        docker.assert_not_called()
+        assert checkpoint.is_file()
+    else:
+        assert json.loads((directory / 'result.json').read_text())['completed']
+
+    orch.main()
+    result = json.loads(output.read_text())['results'][match.match_id]
+    assert result['completed'] and not (directory / 'resources').exists()
+
+
+@pytest.mark.parametrize('evidence', ['server_result', 'worker_result', 'running_marker', 'start_permission'])
+def test_competition_recovers_started_abort_only_after_teardown(tmp_path, monkeypatch, evidence):
+    directory, match, _ = competition_recovery_job(tmp_path)
+    resources = directory / 'resources'
+    results = resources / 'results'
+    execution = {'match_started': True, 'game_completed': False, 'participant_failures': []}
+    aborted = {**competition_completion(match), 'reason': 'worker_error', 'completed': False,
+               'execution': execution, 'game_tics': 12, 'decisions': 3}
+    aborted.pop('completed_at')
+    if evidence == 'server_result':
+        atomic_json(results / 'result.json', aborted)
+    elif evidence == 'worker_result':
+        atomic_json(directory / 'result.json', aborted)
+    elif evidence == 'running_marker':
+        (results / 'running').touch()
+    else:
+        (results / 'reset').touch()
+        atomic_json(directory / 'ready.json', {})
+        atomic_json(directory / 'starting.json', {})
+
+    formal = tmp_path / 'evaluation.json'
+    monkeypatch.setattr('sys.argv', ['orchestrator', '--state-dir', str(tmp_path), '--recover'])
+    monkeypatch.setattr(sandbox, 'docker', Mock(side_effect=RuntimeError('Docker state unavailable')))
+    with pytest.raises(RuntimeError, match='Docker state unavailable'):
+        orch.main()
+    assert resources.exists() and not formal.exists()
+
+    remove = ownership.shutil.rmtree
+
+    def check_durable_result(path):
+        if path == resources and evidence != 'start_permission':
+            saved = json.loads((directory / 'result.json').read_text())
+            assert saved['execution'] == execution and not saved['completed']
+        remove(path)
+
+    monkeypatch.setattr(ownership.shutil, 'rmtree', check_durable_result)
+    monkeypatch.setattr(sandbox, 'docker', Mock(return_value=''))
+    orch.main()
+    assert not resources.exists()
+    if evidence == 'start_permission':
+        assert not formal.exists()
+    else:
+        payload = json.loads(formal.read_text())
+        recovered = payload['results'][match.match_id]
+        assert payload['schema_version'] == 1
+        assert recovered['resources']['execution'] == execution
+        assert recovered['outcome'] == 'aborted' and recovered['winner_slot'] is None
+        assert recovered['game_tics'] == (0 if evidence == 'running_marker' else 12)
+        orch.main()
+        assert json.loads(formal.read_text()) == payload
+
+
+def test_unreadable_competition_start_marker_is_not_absent(tmp_path, monkeypatch, capsys):
+    directory, match, _ = competition_recovery_job(tmp_path)
+    running = directory / 'resources/results/running'
+    running.touch()
+    monkeypatch.setattr(sandbox, 'docker', Mock(return_value=''))
+    monkeypatch.setattr('sys.argv', ['orchestrator', '--state-dir', str(tmp_path), '--recover'])
+    lstat = Path.lstat
+
+    def unavailable(path, *args, **kwargs):
+        if path == running:
+            raise OSError(errno.EIO, 'temporary start marker read failure')
+        return lstat(path, *args, **kwargs)
+
+    with monkeypatch.context() as fault:
+        fault.setattr(Path, 'lstat', unavailable)
+        with pytest.raises(SystemExit) as error:
+            orch.main()
+    assert error.value.code == 1
+    assert json.loads(capsys.readouterr().out)['stage'] == 'result'
+    assert running.is_file() and not (tmp_path / 'evaluation.json').exists()
+
+    orch.main()
+    result = json.loads((tmp_path / 'evaluation.json').read_text())['results'][match.match_id]
+    assert result['resources']['execution']['match_started'] is True
 
 
 def test_competition_recovers_prestart_oom_before_removing_container(tmp_path, monkeypatch):

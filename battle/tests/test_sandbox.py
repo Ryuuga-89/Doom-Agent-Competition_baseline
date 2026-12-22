@@ -132,7 +132,8 @@ def test_competition_prepare_deadline_when_docker_inspect_fails(monkeypatch, tmp
     assert start.failures == {}
 
 
-def test_competition_prepare_rechecks_ready_after_slow_inspect(monkeypatch, tmp_path):
+@pytest.mark.parametrize('oom_at_teardown', [False, True])
+def test_competition_prepare_rechecks_ready_after_slow_inspect(monkeypatch, tmp_path, oom_at_teardown):
     clock = [99.9]
     monkeypatch.setattr(sandbox.time, 'monotonic', lambda: clock[0])
     start = sandbox._SynchronizedStart(tmp_path, PreparationPolicy(), ['server', 'a', 'b'], tmp_path,
@@ -155,6 +156,18 @@ def test_competition_prepare_rechecks_ready_after_slow_inspect(monkeypatch, tmp_
     assert exc.value.slot is None
     assert start.states[0] == ParticipantState.READY
     assert start.failures == {}
+
+    states = [{'State': {'Running': True, 'OOMKilled': False}},
+              {'State': {'Running': not oom_at_teardown, 'OOMKilled': oom_at_teardown}}]
+    monkeypatch.setattr(sandbox, 'docker', Mock(return_value=json.dumps(states)))
+    with pytest.raises(PreparationError) as stopped:
+        start.check_competition(inspect_now=True, stopping=True)
+    if oom_at_teardown:
+        assert stopped.value.reason == 'participant_exited'
+        assert start.failures == {1: {'slot': 1, 'phase': 'prepare', 'reason': 'oom'}}
+    else:
+        assert stopped.value.slot is None
+        assert start.failures == {}
 
 
 def test_competition_oom_after_release_before_start(monkeypatch, tmp_path):
