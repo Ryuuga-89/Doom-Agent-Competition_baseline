@@ -103,10 +103,11 @@ class Connection:
             self.close()
             raise
 
-    def send(self, message: Message, *, read_after_disconnect: bool = False) -> None:
+    def send(self, message: Message, *, read_after_disconnect: bool = False, deadline: float | None = None) -> None:
         try:
             header = encode_header(message)
-            deadline = time.monotonic() + self.timeout
+            frame_deadline = time.monotonic() + self.timeout
+            deadline = frame_deadline if deadline is None else min(deadline, frame_deadline)
             # sendallは呼び出し全体にtimeoutを適用する。
             self._remaining(deadline)
             self.socket.sendall(header)

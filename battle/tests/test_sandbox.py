@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import signal
+import subprocess
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -87,7 +88,7 @@ def test_competition_prepare_deadline_requires_a_working_channel(
     daemon_reply = [{'State': {'Running': True, 'OOMKilled': False}}] * 2
     monkeypatch.setattr(sandbox, 'docker', Mock(return_value=json.dumps(daemon_reply)))
     with pytest.raises(PreparationError, match='prepare_timeout'):
-        start.wait(lambda: False, preparing=True)
+        start.wait(lambda: False)
     assert list(start.failures.values()) == [
         {'slot': slot, 'phase': 'prepare', 'reason': 'prepare_timeout'} for slot in failed]
 
@@ -113,6 +114,54 @@ def test_competition_pre_server_oom_ignores_the_other_nonzero_exit(monkeypatch, 
         start.check()
     assert inspect.call_args.args == ('inspect', 'a', 'b')
     assert start.failures == {0: {'slot': 0, 'phase': 'prepare', 'reason': 'oom'}}
+
+
+def test_competition_prepare_deadline_when_docker_inspect_fails(monkeypatch, tmp_path):
+    start = sandbox._SynchronizedStart(tmp_path, PreparationPolicy(), ['server', 'a', 'b'], tmp_path,
+                                       competition=True)
+    start.started_slots = [0, 1]
+    start.controls = {slot: SimpleNamespace(state=ParticipantState.PREPARING, peer=object(), poll=Mock())
+                      for slot in (0, 1)}
+    start.controls[1].peer = None
+    (tmp_path / 'run.requested').touch()
+    start.deadline = 0.
+    monkeypatch.setattr(sandbox, 'docker', Mock(side_effect=subprocess.TimeoutExpired('inspect', 2.)))
+    with pytest.raises(PreparationError, match='prepare_timeout'):
+        start.wait(lambda: False)
+    assert start.container_state_error == 'TimeoutExpired'
+    assert start.failures == {0: {'slot': 0, 'phase': 'prepare', 'reason': 'prepare_timeout'}}
+
+
+def test_competition_oom_after_release_before_start(monkeypatch, tmp_path):
+    start = sandbox._SynchronizedStart(tmp_path, PreparationPolicy(), ['server', 'a', 'b'], tmp_path,
+                                       competition=True)
+    start.started_slots = [0, 1]
+    start.released = True
+    start.timeout_reason = 'startup_timeout'
+    (tmp_path / 'result.json').write_text('{"completed":false}')
+    states = [{'State': {'Running': False, 'OOMKilled': oom}} for oom in (False, True)]
+    monkeypatch.setattr(sandbox, 'docker', Mock(return_value=json.dumps(states)))
+    with pytest.raises(PreparationError, match='participant_exited'):
+        start.wait(lambda: False, server=True)
+    assert start.failures == {1: {'slot': 1, 'phase': 'startup', 'reason': 'oom'}}
+
+
+def test_competition_later_shutdown_errors_keep_primary_failure(tmp_path):
+    failure = {'phase': 'agents', 'slot': 1, 'type': 'ProtocolError'}
+    execution = {'match_started': True, 'game_completed': False, 'participant_failures': [
+        {'slot': 1, 'phase': 'running', 'reason': 'participant_reported_error'}]}
+    sandbox.atomic_json(tmp_path / 'result.json', {
+        'completed': False, 'reason': 'agent_error', 'failure': failure, 'execution': execution,
+    })
+    sandbox.atomic_json(tmp_path / 'finish.json', {
+        'failure': {'phase': 'finish', 'type': 'RuntimeError'}, 'error': 'OSError',
+    })
+    result = sandbox.read_server_result(tmp_path, competition=True)
+    result['failure_class'] = 'agent_error'
+    sandbox.fail_cleanup(result, 'cleanup_error')
+    assert result['reason'] == 'agent_error' and result['failure_class'] == 'agent_error'
+    assert result['failure'] == failure and result['execution'] == execution
+    assert result['cleanup']['errors'] == {'finish': 'OSError', 'runtime': 'cleanup_error'}
 
 
 @pytest.mark.parametrize('fault', ['timeout', 'signal'])

@@ -66,6 +66,61 @@ def test_pid_reuse_does_not_signal(monkeypatch):
     stop_process(identity)
 
 
+@pytest.mark.parametrize('completion_at', [235., 235.001])
+def test_competition_recover_on_replacement_host(tmp_path, monkeypatch, completion_at):
+    examples = Path(__file__).parents[2] / 'docs/examples'
+    match = MatchConfig.model_validate_json((examples / 'match-competition-ai-vs-ai.json').read_text())
+    policy = SandboxPolicy.model_validate_json((examples / 'competition-sandbox.json').read_text())
+    directory = owned_job(tmp_path, match)
+    labels = job_ownership(directory)
+    atomic_json(directory / 'request.json', {'job': orch.Job(match=match, policy=policy).model_dump(mode='json'),
+                                             PROTOCOL: 1})
+    identity = {**process_identity(os.getpid()), 'boot': 'previous-boot'}
+    admit_worker(directory, labels['vizdoom.runtime'])
+    permit_worker(directory, identity)
+    atomic_json(directory / 'worker.json', identity)
+    monkeypatch.setattr('os.kill', lambda *args: pytest.fail('signalled PID from a previous boot'))
+    resources = directory / 'resources'
+    output = resources / 'results'
+    output.mkdir(parents=True)
+    images = ['sha256:' + char * 64 for char in 'abc']
+    atomic_json(resources / 'images.json', images)
+    atomic_json(output / 'start', {'wall_deadline': 235.})
+    execution = {'match_started': True, 'game_completed': True, 'participant_failures': []}
+    atomic_json(output / 'result.json', {
+        'match_id': match.match_id, 'seed': match.seed,
+        'profile_id': match.game_profile.id, 'profile_version': match.game_profile.version,
+        'participants': [participant.id for participant in match.participants],
+        'completed': True, 'reason': 'time_limit', 'completed_at': completion_at,
+        'game_tics': 4200, 'decisions': 1050, 'execution': execution,
+    })
+    formal = tmp_path / 'evaluation.json'
+    monkeypatch.setattr('sys.argv', ['orchestrator', '--state-dir', str(tmp_path), '--recover'])
+
+    def unavailable(*args, **kwargs):
+        assert formal.exists() == (completion_at == 235.)
+        raise RuntimeError('Docker state unavailable')
+
+    monkeypatch.setattr(sandbox, 'docker', unavailable)
+    with pytest.raises(RuntimeError, match='Docker state unavailable'):
+        orch.main()
+    assert output.exists()
+    if completion_at == 235.:
+        original = formal.read_bytes()
+        recovered = json.loads(original)['results'][match.match_id]
+        assert recovered['resources']['execution'] == execution
+        assert recovered['provenance']['resolved_images'] == images
+        assert recovered['cleanup']['recovery']['containers_remaining'] == ['unverified']
+        assert json.loads((directory / 'result.json').read_text())['completed']
+    monkeypatch.setattr(sandbox, 'docker', lambda *args, **kwargs: '')
+    orch.main()
+    assert not resources.exists()
+    if completion_at == 235.:
+        assert formal.read_bytes() == original
+    else:
+        assert not formal.exists()
+
+
 def test_cleanup_only_verified_immutable_id(monkeypatch):
     calls = []
     cid = 'a' * 64

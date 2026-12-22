@@ -4,10 +4,12 @@ import socket
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 import time
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
-from vizdoom_battle import evaluation
+from vizdoom_battle import agent_session, evaluation, match_controller
 from vizdoom_battle.agent_runner import AgentRunner, RandomAgent
 from vizdoom_battle.agent_session import ServerSession
 from vizdoom_battle.engine_workers import EngineFrame
@@ -62,6 +64,25 @@ def test_official_result_copies_execution_to_both_paths(monkeypatch, tmp_path, c
     official = json.loads(output.read_text())
     assert official == json.loads((tmp_path / 'evaluation.json').read_text()) == json.loads(capsys.readouterr().out)
     assert official['results'][match_id]['resources']['execution'] == execution
+
+
+@pytest.mark.parametrize('phase', ['initialize', 'reset'])
+@pytest.mark.parametrize(('deadline', 'wait_until', 'failure'), [
+    (120., 60., 'prepare_timeout'), (60., 60., None), (58., 58., None),
+])
+def test_competition_handshake_uses_the_earliest_deadline(monkeypatch, phase, deadline, wait_until, failure):
+    monkeypatch.setattr(agent_session, 'time', SimpleNamespace(monotonic=lambda: 50.))
+    connection = Mock(spec=Connection)
+    connection.receive_until.side_effect = TimeoutError
+    session = ServerSession(connection, MATCH_ID, PROFILE, 1, preparation_deadline=deadline)
+    if phase == 'reset':
+        session.state = 'READY'
+    with pytest.raises(TimeoutError):
+        getattr(session, phase)()
+    assert connection.send.call_args.kwargs == {'deadline': deadline}
+    connection.receive_until.assert_called_once_with(wait_until)
+    assert session.peer_failure == failure
+    assert session.state == 'CLOSED'
 
 
 @pytest.mark.parametrize('prefix_size', [0, 2, HEADER.size + 2])
@@ -121,8 +142,9 @@ def test_deadline_keeps_frame_boundaries_and_does_not_wait_for_late_bytes(prefix
 
 @pytest.mark.parametrize('case', [
     'normal', 'recover', 'both_slow', 'crash', 'both_crash', 'short', 'close_error', 'reset_error', 'start_error',
+    'wall_boundary', 'wall_late',
 ])
-def test_competition_match_with_python_runners(case):
+def test_competition_match_with_python_runners(case, monkeypatch):
     config = json.loads((DOCS / 'match-competition-ai-vs-ai.json').read_text())
     match = MatchConfig.model_validate({**config, 'match_id': MATCH_ID})
     release = Event()
@@ -193,9 +215,15 @@ def test_competition_match_with_python_runners(case):
         runners.append(AgentRunner(conn, MATCH_ID, requirements(slot), Agent(slot)))
     engines = Engines()
     checkpoints = []
+    if case in ('wall_boundary', 'wall_late'):
+        clock = lambda: 100. + (135. + (0.001 if case == 'wall_late' else 0.) if engines.tic == end_tic else 0.)
+        monkeypatch.setattr(match_controller, 'time', SimpleNamespace(monotonic=clock, process_time=time.process_time))
+
     def on_reset():
         if case == 'start_error':
             raise TimeoutError('host start deadline')
+        if case in ('wall_boundary', 'wall_late'):
+            return 235.
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         futures = [pool.submit(runner.run) for runner in runners]
@@ -218,7 +246,7 @@ def test_competition_match_with_python_runners(case):
                 futures[0].result()
             with pytest.raises(RuntimeError, match='agent reset failed'):
                 futures[1].result()
-        elif case in ('short', 'start_error'):
+        elif case in ('short', 'start_error', 'wall_late'):
             for future in futures:
                 with pytest.raises(TransportError):
                     future.result()
@@ -237,6 +265,11 @@ def test_competition_match_with_python_runners(case):
         }
         return
     assert execution['match_started']
+    if case == 'wall_late':
+        assert result.outcome == 'aborted' and result.reason == 'wall_timeout'
+        assert not execution['game_completed'] and execution['participant_failures'] == []
+        assert checkpoints[0]['completed_at'] > 235.
+        return
     assert result.invalid_actions == [0, 0]
     assert result.competition.action_timeouts == tuple(int(slot in slow_slots) for slot in (0, 1))
     if case in ('crash', 'both_crash'):

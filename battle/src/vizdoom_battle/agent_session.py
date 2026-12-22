@@ -16,6 +16,7 @@ from vizdoom_battle.transport import Connection, TransportError
 
 ACTION_TIMEOUT = "action_timeout"
 OBSERVATION_SKIPPED = "observation_skipped"
+COMPETITION_HANDSHAKE_SECONDS = 10.0
 
 
 def terminal_on_error(method):
@@ -76,11 +77,13 @@ class Session:
 
 class ServerSession(Session):
     def __init__(self, connection: Connection, match_id: str, profile: GameProfile, slot: int,
-                 *, action_timeout: float | None = None):
+                 *, action_timeout: float | None = None, preparation_deadline: float | None = None):
         super().__init__(connection, match_id)
         self.action_timeout = action_timeout
-        self.continue_on_timeout = action_timeout is not None and (profile.id, profile.version) == (
+        self.competition = (profile.id, profile.version) == (
             COMPETITION_AI_VS_AI.id, COMPETITION_AI_VS_AI.version)
+        self.continue_on_timeout = action_timeout is not None and self.competition
+        self.preparation_deadline = preparation_deadline
         self.action_wait_seconds: list[float] = []
         self.action_timeouts = 0
         self.observations_skipped = 0
@@ -114,14 +117,38 @@ class ServerSession(Session):
             self.peer_failure = "participant_reported_error"
         super().check_header(kind, match, step, expected_kind, expected_step)
 
+    def _receive_handshake(self, kind):
+        if not self.competition:
+            return self.receive(kind)
+        response_deadline = time.monotonic() + COMPETITION_HANDSHAKE_SECONDS
+        limit = response_deadline
+        if self.preparation_deadline is not None:
+            limit = min(limit, self.preparation_deadline)
+        try:
+            message = self.connection.receive_until(limit)
+        except TimeoutError:
+            if self.preparation_deadline is None or response_deadline < self.preparation_deadline:
+                self.peer_failure = 'prepare_timeout'
+            self.close()
+            raise
+        self.check_header(message.kind, message.match, message.step, kind, self.step)
+        return decode_control(message.payload)
+
+    def _send_handshake(self, kind, payload):
+        if self.preparation_deadline is None:
+            self.send(kind, payload)
+        else:
+            self.connection.send(Message(kind, self.key, self.step, encode_control(payload)),
+                                 deadline=self.preparation_deadline)
+
     @terminal_on_error
     def initialize(self) -> AgentRequirements:
         self.require_state({"NEW"})
-        self.send(Kind.INIT, {"match_id": self.match_id, "slot": self.slot,
+        self._send_handshake(Kind.INIT, {"match_id": self.match_id, "slot": self.slot,
                               "profile_id": self.profile.id, "profile_version": self.profile.version,
                               "io": self.io.model_dump(mode="json"), "fingerprint": self.io.fingerprint})
         with self._reading_peer():
-            requirements = AgentRequirements.model_validate(self.receive(Kind.INIT))
+            requirements = AgentRequirements.model_validate(self._receive_handshake(Kind.INIT))
             try:
                 require_compatible(self.profile, self.slot, requirements)
             except ValueError:
@@ -133,9 +160,9 @@ class ServerSession(Session):
     @terminal_on_error
     def reset(self) -> None:
         self.require_state({"READY"})
-        self.send(Kind.RESET, {})
+        self._send_handshake(Kind.RESET, {})
         with self._reading_peer():
-            if self.receive(Kind.RESET) != {}:
+            if self._receive_handshake(Kind.RESET) != {}:
                 raise ProtocolError("invalid RESET acknowledgment")
         self.state = "ACTIVE"
 

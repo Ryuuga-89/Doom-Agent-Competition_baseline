@@ -194,6 +194,17 @@ def recover_job(directory):
     worker, identity = worker_state(directory, labels)
     check_ingress(directory, *ingress_state(directory, labels))
     with fence_worker(directory, labels, worker, identity), creation_lock(directory):
+        request = json.loads((directory / 'request.json').read_text())['job']
+        if request['match'].get('game_profile', {}).get('id') == 'competition-ai-vs-ai':
+            from vizdoom_battle.match_config import MatchConfig
+            from vizdoom_battle.sandbox import SandboxPolicy, game_completed, recover_completed_match
+            output = directory / 'result.json'
+            if not output.exists() or not game_completed(json.loads(output.read_text())):
+                match = MatchConfig.model_validate(request['match'])
+                policy = SandboxPolicy.model_validate(request['policy'])
+                checkpoint = recover_completed_match(directory, match, policy)
+                if checkpoint is not None:
+                    atomic_json(output, checkpoint)
         human = directory / 'human-process.json'
         if human.exists():
             stop_process(json.loads(human.read_text()))

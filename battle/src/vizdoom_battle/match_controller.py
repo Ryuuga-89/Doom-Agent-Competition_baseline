@@ -52,12 +52,15 @@ class MatchResult:
     agent_profiles: list[dict] = field(default_factory=list)
     competition: dict | None = None
     execution: dict | None = None
+    completed_at: float | None = None
 
     def to_payload(self) -> dict:
         payload = asdict(self)
         if self.competition is None:
             del payload["competition"]
             del payload["execution"]
+        if self.completed_at is None:
+            del payload["completed_at"]
         return payload
 
 
@@ -159,6 +162,7 @@ class MatchController:
         stats_frames = None
         executor = ThreadPoolExecutor(max_workers=2)
         phase = "agents"
+        wall_deadline = None
         try:
             requirements = self._agents(executor, "initialize")
             result.agent_profiles = [{"slot": slot, "id": req.agent_profile_id,
@@ -181,7 +185,7 @@ class MatchController:
             self._agents(executor, "reset")
             if self.on_reset:
                 phase = "start"
-                self.on_reset()
+                wall_deadline = self.on_reset()
             self.pacer.start()
             if self.on_start:
                 self.on_start()
@@ -236,6 +240,10 @@ class MatchController:
                         or len(result.competition["applied_actions"]) != decisions
                         or not frames[0].timeout or stats_frames[0].tic != result.end_tic):
                     raise ControllerError("incomplete_competition_game")
+                result.completed_at = time.monotonic()
+                if wall_deadline is not None and result.completed_at > wall_deadline:
+                    result.reason = "wall_timeout"
+                    return result
             result.completed = True
             result.pacing = self.pacer.snapshot()
             result.reason = "time_limit" if frames[0].timeout else "episode_end"
@@ -246,6 +254,7 @@ class MatchController:
             if self.competition:
                 self._set_stats(result, stats_frames)
                 self._competition_stats(result)
+                result.reproducibility["accepted_action_series_sha256"] = action_digest.hexdigest()
                 result.execution["game_completed"] = True
                 if self.checkpoint:
                     self.checkpoint(result)

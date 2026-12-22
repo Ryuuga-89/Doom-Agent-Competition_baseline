@@ -21,7 +21,9 @@ from vizdoom_battle.ownership import StateLock, atomic_json, process_identity, r
 from vizdoom_battle.ownership import RUNTIME, RecoveryUnverified, job_ownership, recovery_jobs, sync_directory
 from vizdoom_battle.participant_control import ParticipantState, PreparationPolicy
 from vizdoom_battle.profiles import COMPETITION_AI_VS_AI, StrictModel
-from vizdoom_battle.sandbox import SandboxPolicy, fail_cleanup, run_match, validate_web_human_socket
+from vizdoom_battle.results import formal_result
+from vizdoom_battle.sandbox import (SandboxPolicy, fail_cleanup, game_completed, recover_completed_match,
+                                    run_match, validate_web_human_socket)
 
 
 class Job(StrictModel):
@@ -110,6 +112,32 @@ def participant_snapshot(directory, *, stopping=False):
                 item['state'] = ParticipantState.STOPPING
         atomic_json(path, snapshot)
     return snapshot
+
+
+def publish_recovered_evaluation(root):
+    """Restore the public result for a single-card evaluation before attempting Docker cleanup."""
+    output = root / 'evaluation.json'
+    if output.exists():
+        return
+    jobs = list(recovery_jobs(root))
+    if len(jobs) != 1:
+        return
+    directory = jobs[0]
+    job_ownership(directory)
+    job = Job.model_validate(json.loads((directory / 'request.json').read_text())['job'])
+    if resolve_match(job.match) != COMPETITION_AI_VS_AI:
+        return
+    result_path = directory / 'result.json'
+    result = json.loads(result_path.read_text()) if result_path.exists() else {}
+    if not game_completed(result):
+        result = recover_completed_match(directory, job.match, job.policy)
+        if result is None:
+            return
+    if not result.get('recovery') and 'containers_remaining' not in result.get('runtime', {}):
+        result['recovery'] = {'containers_remaining': ['unverified'],
+                              'filesystem_remaining': [str(directory / 'resources')]}
+    formal = formal_result(job.match, result).model_dump(mode='json')
+    atomic_json(output, {'schema_version': 1, 'results': {job.match.match_id: formal}})
 
 
 def recover_all(root, *, on_result=None):
@@ -334,7 +362,9 @@ def run_batch(jobs, assets, server_image, state_dir, *, limits=None, prepared_im
                         if not value.get('starting') and (directory / 'starting.json').exists():
                             value['starting'] = True
                             if not value.get('cancelled'):
-                                value['deadline'] = time.monotonic() + job.policy.startup_seconds + 60
+                                startup_budget = (preparation.seconds if resolve_match(job.match) == COMPETITION_AI_VS_AI
+                                                  else job.policy.startup_seconds)
+                                value['deadline'] = time.monotonic() + startup_budget + 60
                             event(job, 'starting')
                     if not value['ready'] and (directory / 'ready.json').exists():
                         value['ready'] = True
@@ -426,6 +456,7 @@ def main():
     if args.recover:
         try:
             with StateLock(args.state_dir) as root:
+                publish_recovered_evaluation(root)
                 print(json.dumps(recover_all(root)))
         except RecoveryUnverified as exc:
             print(json.dumps({'status': 'failed', 'stage': exc.step,

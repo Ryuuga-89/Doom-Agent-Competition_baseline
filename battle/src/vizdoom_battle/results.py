@@ -110,7 +110,8 @@ def formal_result(match: MatchConfig, raw: dict) -> MatchResult:
                        for name, state in runtime.get('states', {}).items()]},
         cleanup={'engine': raw.get('cleanup'), 'runtime': {
                  **{k: runtime.get(k) for k in ('containers_remaining', 'filesystem_remaining')},
-                 **{k: raw[k] for k in ('cleanup_detail', 'container_finish_error', 'participant_state_error') if k in raw}},
+                 **{k: raw[k] for k in ('cleanup_detail', 'container_finish_error', 'participant_state_error',
+                                       'monitoring_error', 'container_state_error') if k in raw}},
                  'recovery': recovery_summary if recovery else None,
                  'measured_at': 'after_runtime_cleanup_and_orchestrator_recovery'},
         provenance={'resolved_images': runtime.get('resolved_images', []),
