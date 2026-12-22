@@ -8,7 +8,8 @@ from vizdoom_battle.game_io import action_json_schema
 from vizdoom_battle.results import MatchResult
 from vizdoom_battle.match_config import MatchConfig, resolve_match, validate_connection
 from vizdoom_battle.profiles import (
-    AI_VS_AI, AI_VS_HUMAN, HUMAN_VS_AI, HUMAN_VS_HUMAN, AgentRequirements, GameIO, GameProfile,
+    AI_VS_AI, AI_VS_HUMAN, COMPETITION_AI_VS_AI, HUMAN_VS_AI, HUMAN_VS_HUMAN,
+    AgentRequirements, GameIO, GameProfile,
 )
 
 
@@ -23,7 +24,7 @@ def examples_and_schemas() -> dict[str, dict]:
         documents[f"schemas/{name}.schema.json"] = schema
     documents["schemas/duel-action-v1.schema.json"] = action_json_schema(AI_VS_AI.action)
     documents["examples/agent-requirements.json"] = agent.model_dump(mode="json")
-    for profile in (AI_VS_AI, HUMAN_VS_AI, AI_VS_HUMAN, HUMAN_VS_HUMAN):
+    for profile in (AI_VS_AI, HUMAN_VS_AI, AI_VS_HUMAN, HUMAN_VS_HUMAN, COMPETITION_AI_VS_AI):
         documents[f"examples/{profile.id}-{profile.version}.json"] = profile.model_dump(mode="json")
         config = {
             "match_id": f"example-{profile.id}", "seed": 42,
@@ -35,13 +36,15 @@ def examples_and_schemas() -> dict[str, dict]:
             ],
             "recording": {"actions": False, "observations": False, "referee": False,
                           "directory": "artifacts/matches"},
-            "sandbox_policy": {"id": "example-cpu-policy", "version": "1.0.0"},
+            "sandbox_policy": {"id": "competition-cpu" if profile == COMPETITION_AI_VS_AI else "example-cpu-policy",
+                               "version": "1.0.0"},
         }
         match = MatchConfig.model_validate_json(json.dumps(config))
         assert resolve_match(match) == profile
         for player in profile.players:
             if player.kind == "ai":
-                validate_connection(match, player.slot, agent)
+                requirements = agent.model_copy(update={"required_io": profile.io_for(player.slot)})
+                validate_connection(match, player.slot, requirements)
         documents[f"examples/match-{profile.id}.json"] = match.model_dump(mode="json")
     evaluation = MatchConfig.model_validate({
         **documents['examples/match-duel-ai-vs-ai.json'],

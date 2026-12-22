@@ -70,9 +70,9 @@ def decode_observation(payload, io):
     return tic, payload[offset:], measurements
 
 
-def run(sock, match_id, slot, policy, timeout=40.):
+def run(sock, match_id, slot, policy, timeout=40., *, competition=False):
     client = Client(sock, match_id, timeout)
-    req = requirements()
+    req = requirements(competition=competition)
     kind, payload = client.receive(0)
     offer = json.loads(payload)
     fingerprint = sha256(json.dumps(req['required_io'], sort_keys=True, separators=(',', ':')).encode()).hexdigest()
@@ -115,11 +115,14 @@ class RandomPolicy:
 
 
 def load_policy(args):
+    interval = 4 if args.profile == 'competition-ai-vs-ai' else 1
     if args.random:
-        return RepeatedPolicy(RandomPolicy(args.seed), 4)
+        return RepeatedPolicy(RandomPolicy(args.seed), 4, decision_interval=interval)
     from vizdoom_training.sf_policy import CheckpointPolicy
     policy = CheckpointPolicy(args.config, args.checkpoint, args.deterministic)
-    return RepeatedPolicy(policy, policy.cfg.env_frameskip)
+    if interval == 4 and policy.cfg.env_frameskip != 4:
+        raise ValueError('the competition Sample Factory adapter requires a frameskip=4 checkpoint')
+    return RepeatedPolicy(policy, policy.cfg.env_frameskip, decision_interval=interval)
 
 
 @contextmanager
@@ -172,7 +175,8 @@ def main():
                 if time.monotonic() >= deadline:
                     raise TimeoutError('socket startup deadline')
                 time.sleep(.01)
-        print(json.dumps({'reason': run(sock, args.match_id, args.slot, policy, args.timeout)}))
+        options = {'competition': True} if args.profile == 'competition-ai-vs-ai' else {}
+        print(json.dumps({'reason': run(sock, args.match_id, args.slot, policy, args.timeout, **options)}))
 
 
 if __name__ == '__main__':

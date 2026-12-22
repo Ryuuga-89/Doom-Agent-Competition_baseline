@@ -62,11 +62,14 @@ class Connection:
             data.extend(chunk)
         return bytes(data)
 
-    def receive(self) -> Message:
-        deadline = time.monotonic() + self.timeout
+    def receive(self, *, timeout: float | None = None) -> Message:
+        deadline = time.monotonic() + (self.timeout if timeout is None else checked_timeout(timeout))
         try:
             kind, match, step, size = decode_header(self._read(HEADER.size, deadline))
-            return Message(kind, match, step, self._read(size, deadline))
+            payload = self._read(size, deadline)
+            if timeout is not None and time.monotonic() > deadline:
+                raise TimeoutError("frame deadline exceeded")
+            return Message(kind, match, step, payload)
         except (OSError, ProtocolError, TimeoutError):
             self.close()
             raise

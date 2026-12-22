@@ -11,8 +11,12 @@ ACTION_SIZES = (3, 3, 8, 2, 2, 2, 21)
 BUTTONS = ('move_forward', 'move_backward', 'move_left', 'move_right', 'attack', 'speed', 'use')
 
 
-def requirements():
-    return json.loads(files('vizdoom_training').joinpath('profiles/sf-doom-duel-1.0.0.json').read_text())
+def requirements(*, competition=False):
+    profile = json.loads(files('vizdoom_training').joinpath('profiles/sf-doom-duel-1.0.0.json').read_text())
+    if competition:
+        profile['agent_profile_id'] = 'sf-doom-duel-competition'
+        profile['required_io']['decision_interval'] = 4
+    return profile
 
 
 def policy_observation(image: bytes, measurements: dict) -> dict:
@@ -55,13 +59,16 @@ def game_action(action) -> dict:
 class RepeatedPolicy:
     """Hold the entire action (including turn delta) for training env_frameskip tics.
 
-    Both standard Battle profiles deliver K=1. Death is not an SF episode boundary.
+    Death is not an SF episode boundary.
     """
 
-    def __init__(self, policy, frameskip=4):
+    def __init__(self, policy, frameskip=4, *, decision_interval=1):
         if type(frameskip) is not int or frameskip < 1:
             raise ValueError('frameskip must be a positive integer')
+        if type(decision_interval) is not int or decision_interval < 1 or frameskip % decision_interval:
+            raise ValueError('checkpoint frameskip must be a multiple of the Game I/O decision interval')
         self.policy, self.frameskip = policy, frameskip
+        self.decision_interval = decision_interval
         self.reset()
 
     def reset(self):
@@ -71,8 +78,8 @@ class RepeatedPolicy:
         self.policy.reset()
 
     def act(self, tic, image, measurements):
-        if self.last_tic is not None and tic != self.last_tic + 1:
-            raise ValueError('expected consecutive K=1 observations')
+        if self.last_tic is not None and tic != self.last_tic + self.decision_interval:
+            raise ValueError(f'expected consecutive K={self.decision_interval} observations')
         self.last_tic = tic
         if self.next_tic is None or tic >= self.next_tic:
             self.action = game_action(self.policy(policy_observation(image, measurements)))

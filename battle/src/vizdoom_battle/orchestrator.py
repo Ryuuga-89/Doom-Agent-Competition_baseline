@@ -41,7 +41,8 @@ class Job(StrictModel):
         profile = resolve_match(self.match)
         if (self.match.sandbox_policy.id, self.match.sandbox_policy.version) != (self.policy.id, self.policy.version):
             raise ValueError('unknown SandboxPolicy reference')
-        if profile.pacing == 'realtime' and self.policy.wall_seconds < profile.rules.episode_timeout / profile.rules.ticrate + 60:
+        wall_limit = self.policy.wall_limit(profile)
+        if profile.pacing == 'realtime' and wall_limit < profile.rules.episode_timeout / profile.rules.ticrate + 60:
             raise ValueError('Realtime wall_seconds requires nominal duration plus 60 seconds')
         if self.human_launch is None:
             validate_web_human_socket(self.match, self.web_human_socket)
@@ -170,8 +171,13 @@ def run_batch(jobs, assets, server_image, state_dir, *, limits=None, prepared_im
         raise ValueError('job exceeds total CPU/RAM budget')
     if prepared_images is not None and len(jobs) != 1:
         raise ValueError('prepared images require a single job')
-    if preparation is not None and (prepared_images is None or run_requested is None):
-        raise ValueError('synchronized start requires prepared images and a start request')
+    automatic_start = preparation is not None and prepared_images is None and run_requested is None
+    if automatic_start and any(job.match.human_slots for job in jobs):
+        raise ValueError('automatic synchronized starts are for AI matches')
+    if preparation is not None and not automatic_start and (prepared_images is None or run_requested is None):
+        raise ValueError('synchronized start requires both prepared images and a start request')
+    if preparation is None and any(job.policy.wall_buffer_seconds is not None for job in jobs):
+        raise ValueError('a calculated wall limit requires separate preparation')
     if any(j.human_launch is not None for j in jobs) and (human_routes is None or preparation is None
             or len(jobs) != 1 or preparation.legacy_slots):
         raise ValueError('container Human requires single-match synchronized start and ingress')
@@ -275,7 +281,8 @@ def run_batch(jobs, assets, server_image, state_dir, *, limits=None, prepared_im
                     active[token] = {'job': job, 'directory': directory, 'process': process,
                                      'deadline': time.monotonic() + (
                                          preparation.seconds if preparation is not None else job.policy.wall_seconds
-                                     ) + 120, 'ready': False}
+                                     ) + 120, 'wall_limit': job.policy.wall_limit(resolve_match(job.match)),
+                                     'ready': False}
                     identity = process_identity(process.pid)
                     atomic_json(directory / 'worker.json', identity)
                     event(job, 'preparing' if preparation is not None else 'starting', reservation=job.reservation())
@@ -316,7 +323,8 @@ def run_batch(jobs, assets, server_image, state_dir, *, limits=None, prepared_im
                             process.terminate()
                             value['ingress_stopped'] = True
                             value['deadline'] = min(value['deadline'], time.monotonic() + 15)
-                        if (not cancelled() and not value.get('ingress_error') and run_requested.is_set()
+                        start_requested = value.get('prepared') if automatic_start else run_requested.is_set()
+                        if (not cancelled() and not value.get('ingress_error') and start_requested
                                 and not value.get('run_requested')
                                 and process.poll() is None):
                             atomic_json(directory / 'run.requested', {})
@@ -329,7 +337,7 @@ def run_batch(jobs, assets, server_image, state_dir, *, limits=None, prepared_im
                     if not value['ready'] and (directory / 'ready.json').exists():
                         value['ready'] = True
                         if preparation is not None and not value.get('cancelled'):
-                            value['deadline'] = time.monotonic() + job.policy.wall_seconds + 60
+                            value['deadline'] = time.monotonic() + value['wall_limit'] + 60
                         event(job, 'running')
                     if process.poll() is None and time.monotonic() >= value['deadline']:
                         process.kill()

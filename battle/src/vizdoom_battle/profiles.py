@@ -261,7 +261,13 @@ AI_VS_AI = _standard_profile("duel-ai-vs-ai")
 HUMAN_VS_AI = _standard_profile("duel-human-vs-ai", human_slots=(1,))
 AI_VS_HUMAN = _standard_profile("duel-ai-vs-human", human_slots=(0,))
 HUMAN_VS_HUMAN = _standard_profile("duel-human-vs-human", human_slots=(0, 1))
-STANDARD_PROFILES = ProfileRegistry((AI_VS_AI, HUMAN_VS_AI, AI_VS_HUMAN, HUMAN_VS_HUMAN))
+COMPETITION_AI_VS_AI = GameProfile.model_validate({
+    **AI_VS_AI.model_dump(),
+    "id": "competition-ai-vs-ai",
+    "rules": {**AI_VS_AI.rules.model_dump(), "episode_timeout": 4200},
+    "decision_interval": 4,
+})
+STANDARD_PROFILES = ProfileRegistry((AI_VS_AI, HUMAN_VS_AI, AI_VS_HUMAN, HUMAN_VS_HUMAN, COMPETITION_AI_VS_AI))
 
 
 def verify_scenario_assets(profile: GameProfile, directory: Path) -> None:
