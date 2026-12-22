@@ -1,0 +1,6 @@
+gymnasium==0.29.1
+numpy==1.26.4
+opencv-python==4.11.0.86
+sample-factory[vizdoom]==2.1.1
+torch==2.5.1+cpu
+vizdoom==1.3.2

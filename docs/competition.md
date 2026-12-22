@@ -1,4 +1,72 @@
-# 大会用 AI 対 AI
+# 大会提出 ZIP の作り方
+
+## 提出形式
+
+ZIP 直下に `agent.py` を置きます。補助モジュール、モデル、設定はサブディレクトリに置けます。コードからは `Path(__file__).resolve().parent` を起点に参照してください。
+
+- ZIP の圧縮形式は無圧縮または Deflate です。上限は ZIP が 100 MiB、展開後の合計が 1 GiB、ファイル数が 1,000 です。
+- 外部ライブラリを使う場合は、ZIP 直下の `requirements.txt` に直接依存を `numpy==1.26.4` のように 1 行ずつ固定します。依存がなければこのファイルは省略できます。
+- Python 3.12 / Linux x86_64 に対応する wheel が必要です。依存は PyPI から取得し、`torch` と `torchvision` は公式 PyTorch CPU インデックスから取得します。Runner とその依存は運営側が用意します。
+
+参加者は ZIP を提出します。運営側の Agent Builder が ZIP を検査し、依存を解決して、Runner を含む固定イメージを作ります。大会の評価はそのイメージ ID を `MatchConfig` v1 に渡します。Agent の初期化から終了までネットワークは無効です。 [評価 API](evaluation.md)
+
+## Sample Factory のチェックポイントを提出する
+
+Sample Factory 2.1.1 の標準 `doom_duel` 用で、学習時の `env_frameskip` が `4` のチェックポイントを使います。公開観測を、学習時の RGB CHW 128×72 と 23 次元の補助入力（`wide_aspect_ratio=false`）に変換して CPU で推論します。学習時に保存された `config.json` と、同じ学習の提出したい `.pth` を指定します。RL と BC→RL の重みは `checkpoint_p0/` 内、標準モデルの BC の重みは `student/checkpoint.pth` です。チェックポイントには自身が学習したものなど、信頼できるファイルを使ってください。 [Training の学習手順](../training/README.md) · [SF Agent Profile](sf-agent-profile.md)
+
+リポジトリ直下で実行します。`MODEL_DIR` と `CHECKPOINT` は手元のパスに置き換えてください。ZIP の作成には Python 3.12 の標準ライブラリを使います。
+
+```bash
+MODEL_DIR=/absolute/path/to/training/run
+CHECKPOINT="$MODEL_DIR/checkpoint_p0/checkpoint_000000001_256.pth"
+mkdir -p data/output
+OUT=$(mktemp -d "$PWD/data/output/submission.XXXXXXXX")
+
+python3.12 training/examples/competition/make_submission.py \
+  --config "$MODEL_DIR/config.json" \
+  --checkpoint "$CHECKPOINT" \
+  --output "$OUT/sample-factory.zip"
+python3.12 -m zipfile -l "$OUT/sample-factory.zip"
+```
+
+スクリプトは [Agent の入口](../training/examples/competition/agent.py)、[依存ピン](../training/examples/competition/requirements.txt)、学習側の観測・行動 Adapter とチェックポイント読み込みを同梱します。生成された `sample-factory.zip` の構成は次のとおりです。
+
+```text
+agent.py
+requirements.txt
+model/
+  config.json
+  checkpoint.pth
+vizdoom_training/
+  __init__.py
+  sf_adapter.py
+  sf_policy.py
+```
+
+## 独自 Python Agent を提出する
+
+[依存追加なしの最小例](../battle/examples/competition/agent.py) は Runner が提供する RandomAgent を返します。自分のモデルで推論する例は [ResNet-18 の Agent](../battle/examples/competition/cnn_agent.py) にあります。この例は未学習の重みを使うので、学習済みのモデルを使う場合はロード処理を追加し、重みを ZIP に含めます。
+
+- `create_agent(seed)` でモデルを読み込み、`reset(io)`、`act(observation)`、`close()` を実装した Agent を返します。Runner は初期化の完了後に READY を送信します。
+- `reset(io)` で試合に使う Game I/O を受け取り、必要な状態を初期化します。`act(observation)` には公開画像 `observation.image`（RGB8 CHW、160×120）、`observation.measurements`、`observation.tic` が渡ります。観測の省略があった場合、`tic` の間隔は 4 tic の倍数になります。
+- `act` は `vizdoom_battle.game_io.SafeAction` を返します。ボタンの順番、旋回量、武器の範囲は Game I/O の行動仕様に従ってください。終了処理は `close()` に置きます。 [公開 Game I/O と行動仕様](game-profiles.md)
+
+リポジトリ直下から、CNN のコードを `agent.py`、[CNN 用の依存ピン](../battle/examples/competition/cnn-requirements.txt) を `requirements.txt` として梱包できます。
+
+```bash
+mkdir -p data/output
+OUT=$(mktemp -d "$PWD/data/output/submission.XXXXXXXX")
+mkdir "$OUT/custom-cnn"
+cp battle/examples/competition/cnn_agent.py "$OUT/custom-cnn/agent.py"
+cp battle/examples/competition/cnn-requirements.txt "$OUT/custom-cnn/requirements.txt"
+(
+  cd "$OUT/custom-cnn"
+  python3.12 -m zipfile -c "$OUT/custom-cnn.zip" agent.py requirements.txt
+)
+python3.12 -m zipfile -l "$OUT/custom-cnn.zip"
+```
+
+最小例なら `python3.12 -m zipfile -c "$OUT/minimal.zip" battle/examples/competition/agent.py` で梱包できます。補助ファイルを追加する場合は、上の CNN 例と同様にステージング用ディレクトリに保存し、`zipfile -c` に `agent.py` と一緒に含めるファイルやディレクトリを列挙します。
 
 ## 対戦条件
 
@@ -11,12 +79,6 @@
 行動期限超過やその後の観測省略が続いても、試合はゲーム内の規則で勝敗を決める。通信エラー・切断・クラッシュ・OOM・運営側障害は従来どおり異常結果を記録する。結果の `competition` にslot別の行動期限超過回数・観測省略回数と各意思決定で適用した行動を記録する。 [評価API](evaluation.md)
 
 試合カードのseedと位置入れ替えは運営側から渡す。日次は固定1 seedで各組2試合、最終は日次と異なる固定3 seedで各組6試合とする。
-
-## 参加者の推論コード
-
-[雛形](../battle/examples/competition/agent.py) の `create_agent(seed)` でモデルなどを準備し、`reset(io)`、`act(observation)`、`close()` を持つAgentを返す。 `act` は `SafeAction` を返す。初期化完了後、配布のRunnerが READY を送信する。観測が省略されると、次の `act` に渡る `observation.tic` は前回から4の倍数だけ進む。大会用の旧Python Runner・旧Sample Factory Agentを組み込んだイメージは、新しいServerでこの動作に対応するため再ビルドする。Sample Factory の配布Agentは `env_frameskip=4` のチェックポイントを大会Profileで使用できる。 [Game I/O](game-profiles.md) · [Sample Factory](sf-agent-profile.md)
-
-大会提出のZIPは運営側で検証し、用意したCPU Agentイメージにコード・重み・設定を追加する。Dockerfileは運営側のテンプレートを使い、`--build-context submission=/path/to/validated-package` で展開済みのディレクトリを読み込む。入口は `agent.py` の `create_agent(seed)`。重みと設定は `agent.py` からの相対パスで参照できる。参加者コードはネットワークのないAgentコンテナ内で実行する。
 
 ## 実環境ベンチマーク
 

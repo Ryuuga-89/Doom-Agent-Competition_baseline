@@ -73,6 +73,8 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 
 ログは `$TRAIN_DIR/smoke/sf_log.txt`、設定は `$TRAIN_DIR/smoke/config.json`、TensorBoard のデータは `$TRAIN_DIR/smoke/.summary/` に保存されます。学習結果は `$TRAIN_DIR/smoke/checkpoint_p0/` 内の `checkpoint_<更新回数>_<環境ステップ>.pth` です。ログの `Collected` とファイル名の更新回数を確認してください。
 
+大会に提出する場合は、同じ学習の `config.json` と選んだ `.pth` を指定します。標準 `doom_duel` の `env_frameskip=4` に対応しています。 [大会提出 ZIP の作成手順](../docs/competition.md#sample-factory-のチェックポイントを提出する)
+
 ### 停止と再開
 
 途中で止める場合は端末で **Ctrl+C** を押して、終了を待ちます。再開時は最後に保存されたチェックポイントを使います。チェックポイントがまだなければ、最初から学習します。
