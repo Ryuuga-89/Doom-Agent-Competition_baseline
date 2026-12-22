@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 from threading import Event
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from pydantic import ValidationError
@@ -66,8 +67,7 @@ def test_pid_reuse_does_not_signal(monkeypatch):
     stop_process(identity)
 
 
-@pytest.mark.parametrize('completion_at', [235., 235.001])
-def test_competition_recover_on_replacement_host(tmp_path, monkeypatch, completion_at):
+def competition_recovery_job(tmp_path):
     examples = Path(__file__).parents[2] / 'docs/examples'
     match = MatchConfig.model_validate_json((examples / 'match-competition-ai-vs-ai.json').read_text())
     policy = SandboxPolicy.model_validate_json((examples / 'competition-sandbox.json').read_text())
@@ -75,30 +75,44 @@ def test_competition_recover_on_replacement_host(tmp_path, monkeypatch, completi
     labels = job_ownership(directory)
     atomic_json(directory / 'request.json', {'job': orch.Job(match=match, policy=policy).model_dump(mode='json'),
                                              PROTOCOL: 1})
-    identity = {**process_identity(os.getpid()), 'boot': 'previous-boot'}
     admit_worker(directory, labels['vizdoom.runtime'])
-    permit_worker(directory, identity)
-    atomic_json(directory / 'worker.json', identity)
-    monkeypatch.setattr('os.kill', lambda *args: pytest.fail('signalled PID from a previous boot'))
     resources = directory / 'resources'
     output = resources / 'results'
     output.mkdir(parents=True)
     images = ['sha256:' + char * 64 for char in 'abc']
     atomic_json(resources / 'images.json', images)
     atomic_json(output / 'start', {'wall_deadline': 235.})
-    execution = {'match_started': True, 'game_completed': True, 'participant_failures': []}
-    atomic_json(output / 'result.json', {
+    return directory, match, images
+
+
+def competition_completion(match, completion_at=235.):
+    return {
         'match_id': match.match_id, 'seed': match.seed,
         'profile_id': match.game_profile.id, 'profile_version': match.game_profile.version,
         'participants': [participant.id for participant in match.participants],
         'completed': True, 'reason': 'time_limit', 'completed_at': completion_at,
-        'game_tics': 4200, 'decisions': 1050, 'execution': execution,
-    })
+        'game_tics': 4200, 'decisions': 1050,
+        'execution': {'match_started': True, 'game_completed': True, 'participant_failures': []},
+    }
+
+
+@pytest.mark.parametrize('completion_at', [235., 235.001])
+def test_competition_recover_on_replacement_host(tmp_path, monkeypatch, completion_at):
+    directory, match, images = competition_recovery_job(tmp_path)
+    resources = directory / 'resources'
+    output = resources / 'results'
+    checkpoint = competition_completion(match, completion_at)
+    atomic_json(output / 'result.json', checkpoint)
+    identity = {**process_identity(os.getpid()), 'boot': 'previous-boot'}
+    permit_worker(directory, identity)
+    atomic_json(directory / 'worker.json', identity)
+    monkeypatch.setattr('os.kill', lambda *args: pytest.fail('signalled PID from a previous boot'))
     formal = tmp_path / 'evaluation.json'
     monkeypatch.setattr('sys.argv', ['orchestrator', '--state-dir', str(tmp_path), '--recover'])
 
     def unavailable(*args, **kwargs):
-        assert formal.exists() == (completion_at == 235.)
+        if completion_at == 235.:
+            assert json.loads((directory / 'result.json').read_text())['completed']
         raise RuntimeError('Docker state unavailable')
 
     monkeypatch.setattr(sandbox, 'docker', unavailable)
@@ -108,7 +122,7 @@ def test_competition_recover_on_replacement_host(tmp_path, monkeypatch, completi
     if completion_at == 235.:
         original = formal.read_bytes()
         recovered = json.loads(original)['results'][match.match_id]
-        assert recovered['resources']['execution'] == execution
+        assert recovered['resources']['execution'] == checkpoint['execution']
         assert recovered['provenance']['resolved_images'] == images
         assert recovered['cleanup']['recovery']['containers_remaining'] == ['unverified']
         assert json.loads((directory / 'result.json').read_text())['completed']
@@ -119,6 +133,87 @@ def test_competition_recover_on_replacement_host(tmp_path, monkeypatch, completi
         assert formal.read_bytes() == original
     else:
         assert not formal.exists()
+
+
+@pytest.mark.parametrize('read_failure', [False, True])
+def test_competition_rechecks_after_stopping_server(tmp_path, monkeypatch, capsys, read_failure):
+    directory, match, _ = competition_recovery_job(tmp_path)
+    identity = process_identity(os.getpid())
+    permit_worker(directory, identity)
+    atomic_json(directory / 'worker.json', identity)
+    worker_stopped = False
+    removed = False
+    labels = job_ownership(directory)
+    resources = directory / 'resources'
+    checkpoint = resources / 'results/result.json'
+    cid = 'c' * 64
+
+    def stop_worker(record):
+        nonlocal worker_stopped
+        assert record == identity
+        worker_stopped = True
+
+    def docker(command, *args, **kwargs):
+        nonlocal removed
+        assert worker_stopped
+        if command == 'ps':
+            return '' if removed else cid
+        if command == 'inspect':
+            return json.dumps([{'Id': cid, 'Name': '/' + labels['vizdoom.runtime'],
+                                'Config': {'Labels': labels}, 'State': {'Running': True}}])
+        if command == 'rm':
+            atomic_json(checkpoint, competition_completion(match))
+            removed = True
+        return ''
+
+    monkeypatch.setattr(lifecycle, 'stop_process', stop_worker)
+    monkeypatch.setattr(sandbox, 'docker', docker)
+    monkeypatch.setattr('sys.argv', ['orchestrator', '--state-dir', str(tmp_path), '--recover'])
+    formal = tmp_path / 'evaluation.json'
+    if read_failure:
+        with monkeypatch.context() as fault:
+            fault.setattr(sandbox, 'read_server_result', Mock(side_effect=PermissionError('transient read error')))
+            with pytest.raises(SystemExit) as error:
+                orch.main()
+        assert error.value.code == 1
+        report = json.loads(capsys.readouterr().out)
+        assert report['stage'] == 'result'
+        assert report['jobs'][directory.name]['filesystem_remaining'] == [str(resources)]
+        assert checkpoint.is_file() and not formal.exists()
+
+    orch.main()
+    assert not resources.exists()
+    assert json.loads(formal.read_text())['results'][match.match_id]['completed']
+
+
+def test_competition_recovers_prestart_oom_before_removing_container(tmp_path, monkeypatch):
+    directory, match, images = competition_recovery_job(tmp_path)
+    labels = job_ownership(directory)
+    (directory / 'resources/results/start').write_text('')  # Legacy start marker.
+    removed = False
+    cid = 'd' * 64
+    failure = {'slot': 0, 'phase': 'prepare', 'reason': 'oom'}
+
+    def docker(command, *args, **kwargs):
+        nonlocal removed
+        if command == 'ps':
+            return '' if removed else cid
+        if command == 'inspect':
+            return json.dumps([{'Id': cid, 'Name': '/' + labels['vizdoom.runtime'] + '-a',
+                                'Config': {'Labels': labels}, 'State': {'Running': False, 'OOMKilled': True}}])
+        if command == 'rm':
+            saved = json.loads((directory / 'result.json').read_text())
+            assert saved['execution']['participant_failures'] == [failure]
+            removed = True
+        return ''
+
+    monkeypatch.setattr(sandbox, 'docker', docker)
+    monkeypatch.setattr('sys.argv', ['orchestrator', '--state-dir', str(tmp_path), '--recover'])
+    orch.main()
+    formal = json.loads((tmp_path / 'evaluation.json').read_text())['results'][match.match_id]
+    assert formal['resources']['execution']['participant_failures'] == [failure]
+    assert formal['provenance']['resolved_images'] == images
+    assert removed and not (directory / 'resources').exists()
 
 
 def test_cleanup_only_verified_immutable_id(monkeypatch):

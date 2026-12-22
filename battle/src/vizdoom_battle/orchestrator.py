@@ -22,8 +22,7 @@ from vizdoom_battle.ownership import RUNTIME, RecoveryUnverified, job_ownership,
 from vizdoom_battle.participant_control import ParticipantState, PreparationPolicy
 from vizdoom_battle.profiles import COMPETITION_AI_VS_AI, StrictModel
 from vizdoom_battle.results import formal_result
-from vizdoom_battle.sandbox import (SandboxPolicy, fail_cleanup, game_completed, recover_completed_match,
-                                    run_match, validate_web_human_socket)
+from vizdoom_battle.sandbox import SandboxPolicy, fail_cleanup, game_completed, run_match, validate_web_human_socket
 
 
 class Job(StrictModel):
@@ -114,10 +113,14 @@ def participant_snapshot(directory, *, stopping=False):
     return snapshot
 
 
-def publish_recovered_evaluation(root):
-    """Restore the public result for a single-card evaluation before attempting Docker cleanup."""
+def publish_recovered_evaluation(root, *, recovery_finished):
+    """Restore a single-card result from the durable job checkpoint."""
     output = root / 'evaluation.json'
-    if output.exists():
+    try:
+        output.lstat()
+    except FileNotFoundError:
+        pass
+    else:
         return
     jobs = list(recovery_jobs(root))
     if len(jobs) != 1:
@@ -129,11 +132,10 @@ def publish_recovered_evaluation(root):
         return
     result_path = directory / 'result.json'
     result = json.loads(result_path.read_text()) if result_path.exists() else {}
-    if not game_completed(result):
-        result = recover_completed_match(directory, job.match, job.policy)
-        if result is None:
-            return
-    if not result.get('recovery') and 'containers_remaining' not in result.get('runtime', {}):
+    if not game_completed(result) and not (
+            recovery_finished and (result.get('execution') or {}).get('participant_failures')):
+        return
+    if not recovery_finished and not result.get('recovery'):
         result['recovery'] = {'containers_remaining': ['unverified'],
                               'filesystem_remaining': [str(directory / 'resources')]}
     formal = formal_result(job.match, result).model_dump(mode='json')
@@ -389,7 +391,8 @@ def run_batch(jobs, assets, server_image, state_dir, *, limits=None, prepared_im
                             result.update(completed=False, winner_slot=None, reason='ingress_error',
                                           failure_class='ingress_error', failure={'phase': 'ingress', 'type': 'ingress_error'})
                         result['recovery'] = recovery
-                        if job.human_launch is not None and 'runtime' in result:
+                        if 'runtime' in result and (job.human_launch is not None
+                                or resolve_match(job.match) == COMPETITION_AI_VS_AI):
                             result['runtime'].update({k: recovery[k] for k in
                                 ('states', 'logs', 'containers_remaining', 'filesystem_remaining') if k in recovery})
                             if recovery.get('recording'):
@@ -456,8 +459,13 @@ def main():
     if args.recover:
         try:
             with StateLock(args.state_dir) as root:
-                publish_recovered_evaluation(root)
-                print(json.dumps(recover_all(root)))
+                recovery_finished = False
+                try:
+                    recovered = recover_all(root)
+                    recovery_finished = True
+                finally:
+                    publish_recovered_evaluation(root, recovery_finished=recovery_finished)
+                print(json.dumps(recovered))
         except RecoveryUnverified as exc:
             print(json.dumps({'status': 'failed', 'stage': exc.step,
                               'jobs': {exc.directory.name: exc.report()}}))

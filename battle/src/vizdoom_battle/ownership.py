@@ -144,7 +144,7 @@ def job_ownership(directory):
     return expected
 
 
-def cleanup_containers(labels):
+def cleanup_containers(labels, *, before_remove=None):
     from vizdoom_battle.sandbox import docker, inspect
     if set(labels) != {OWNER, MATCH, RUNTIME} or any(not isinstance(v, str) or not v for v in labels.values()):
         raise RuntimeError('container ownership mismatch: owner, match and runtime labels are required')
@@ -160,8 +160,10 @@ def cleanup_containers(labels):
         if (any(actual.get(k) != v for k, v in labels.items()) or info['Id'] != container_id
                 or not re.fullmatch(r'[0-9a-f]{64}', container_id) or info.get('Name') not in names):
             raise RuntimeError('container ownership mismatch')
+    states = {info['Name'].lstrip('/'): info['State'] for info in records}
+    if before_remove is not None:
+        before_remove(states)
     for container_id, info in zip(ids, records, strict=True):
-        states[info['Name'].lstrip('/')] = info['State']
         try:
             logs[info['Name'].lstrip('/')] = docker('logs', '--tail', '15', container_id, timeout=5)[-3000:]
         except Exception:
@@ -195,21 +197,29 @@ def recover_job(directory):
     check_ingress(directory, *ingress_state(directory, labels))
     with fence_worker(directory, labels, worker, identity), creation_lock(directory):
         request = json.loads((directory / 'request.json').read_text())['job']
-        if request['match'].get('game_profile', {}).get('id') == 'competition-ai-vs-ai':
+        competition = request['match'].get('game_profile', {}).get('id') == 'competition-ai-vs-ai'
+        if competition:
             from vizdoom_battle.match_config import MatchConfig
-            from vizdoom_battle.sandbox import SandboxPolicy, game_completed, recover_completed_match
-            output = directory / 'result.json'
-            if not output.exists() or not game_completed(json.loads(output.read_text())):
-                match = MatchConfig.model_validate(request['match'])
-                policy = SandboxPolicy.model_validate(request['policy'])
-                checkpoint = recover_completed_match(directory, match, policy)
-                if checkpoint is not None:
-                    atomic_json(output, checkpoint)
+            from vizdoom_battle.sandbox import SandboxPolicy, checkpoint_competition_result, checkpoint_prestart_oom
+            match = MatchConfig.model_validate(request['match'])
+            policy = SandboxPolicy.model_validate(request['policy'])
+            try:
+                checkpoint_competition_result(directory, match, policy)
+            except RecoveryUnverified:
+                # Stop the writers even if the first read fails. The last read
+                # must succeed before any result files can be removed.
+                pass
         human = directory / 'human-process.json'
         if human.exists():
             stop_process(json.loads(human.read_text()))
         confirm_creation(directory, labels)
-        states, logs, remaining = cleanup_containers(labels)
+        if competition:
+            states, logs, remaining = cleanup_containers(
+                labels, before_remove=lambda states: checkpoint_prestart_oom(directory, labels, states))
+            if not remaining:
+                checkpoint_competition_result(directory, match, policy)
+        else:
+            states, logs, remaining = cleanup_containers(labels)
     filesystem_remaining = []
     prior = directory / 'recovery.json'
     recording = json.loads(prior.read_text()).get('recording') if prior.exists() else None

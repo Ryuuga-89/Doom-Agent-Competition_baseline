@@ -129,7 +129,32 @@ def test_competition_prepare_deadline_when_docker_inspect_fails(monkeypatch, tmp
     with pytest.raises(PreparationError, match='prepare_timeout'):
         start.wait(lambda: False)
     assert start.container_state_error == 'TimeoutExpired'
-    assert start.failures == {0: {'slot': 0, 'phase': 'prepare', 'reason': 'prepare_timeout'}}
+    assert start.failures == {}
+
+
+def test_competition_prepare_rechecks_ready_after_slow_inspect(monkeypatch, tmp_path):
+    clock = [99.9]
+    monkeypatch.setattr(sandbox.time, 'monotonic', lambda: clock[0])
+    start = sandbox._SynchronizedStart(tmp_path, PreparationPolicy(), ['server', 'a', 'b'], tmp_path,
+                                       competition=True)
+    start.deadline = 100.
+    start.controls = {slot: SimpleNamespace(state=ParticipantState.PREPARING, peer=object(), poll=Mock())
+                      for slot in (0, 1)}
+    start.started_slots = [0, 1]
+    (tmp_path / 'run.requested').touch()
+
+    def inspect(*args, **kwargs):
+        # Slot 0 sends READY before the deadline while Docker inspection blocks.
+        start.controls[0].poll.side_effect = lambda: setattr(start.controls[0], 'state', ParticipantState.READY)
+        clock[0] = 100.1
+        return json.dumps([{'State': {'Running': True, 'OOMKilled': False}}] * 2)
+
+    monkeypatch.setattr(sandbox, 'docker', inspect)
+    with pytest.raises(PreparationError, match='prepare_timeout') as exc:
+        start.wait(lambda: False)
+    assert exc.value.slot is None
+    assert start.states[0] == ParticipantState.READY
+    assert start.failures == {}
 
 
 def test_competition_oom_after_release_before_start(monkeypatch, tmp_path):

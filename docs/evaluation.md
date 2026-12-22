@@ -65,9 +65,9 @@ CLIのstdoutは`{"schema_version":1,"results":{"<match_id>": MatchResult}}`。
 同じJSONをstate-dir/evaluation.jsonと任意の--outputにも保存する。
 全試合completedなら終了コード0、abortedを含むなら1。入力検証等の例外ではJSONが返らない場合がある。
 内部診断のbatch.jsonとjobs/*/result.jsonは公開契約ではない。
-途中でHostが停止した場合は同じ `state-dir` に対し `python -m vizdoom_battle.orchestrator --state-dir "$STATE_DIR" --recover` を実行する。大会の1カード専用 `state-dir` では、正式結果の保存前に中断しても、完走確定済みの `jobs/<job-id>/result.json` または `jobs/<job-id>/resources/results/result.json` から `state-dir/evaluation.json` を復元できる。Server の確定結果は資源回収前にも job の `result.json` に保存する。
+途中でHostが停止した場合は同じ `state-dir` に対し `python -m vizdoom_battle.orchestrator --state-dir "$STATE_DIR" --recover` を実行する。大会の1カード専用 `state-dir` では、完走または確認済みの参加者責任を `state-dir/evaluation.json` に復元できる。worker の停止後、Docker の回収前と Server の停止確認後に Server の結果を照合し、確定した情報を job の `result.json` に保存してから資源ディレクトリを削除する。
 
-正式結果の復元は Docker の回収確認より先に行う。`--recover` の終了コードで資源回収の成否を確認し、`evaluation.json` で完走結果の有無を確認する。`--recover` は既存の正式結果と `--output` の出力ファイルを維持する。VMを置換する場合、旧VMの停止と同じ専用ディスクの再接続は運営が確認する。worker の PID 照合は boot ID を含む。Docker 作成操作の証跡が未確定の場合は元の daemon の証跡が必要になる。
+大会結果の照合や資源回収を確認できないときは CLI が非ゼロで終了し、同じ `state-dir` を使って回収を再試行する。`--recover` が非ゼロの間に読めた完走結果は保持し、回収成功後に照合する。既存の `state-dir/evaluation.json` と `--output` の出力ファイルは `--recover` が維持する。VMを置換する場合、旧VMの停止と同じ専用ディスクの再接続は運営が確認する。worker の PID 照合は boot ID を含む。Docker 作成操作の証跡が未確定の場合は元の daemon の証跡が必要になる。
 
 Training側からはBattleをimportせずCLIを呼べる。stdlibのみの実例:
 
@@ -114,7 +114,7 @@ schema_version=1。内部Controllerの従来のdataclass出力を公開結果に
 | `game_completed` | ホストの開始許可から135秒以内に、両 Engine の時間切れ、4,200 tic、1,050 判断、最終 tic の戦績を Server が確認して `true`。この時点の `completed`、`outcome`、`winner_slot`、`reason` を終了通知・終了処理・回収に異常があっても保持する。異常は `failure`、`failure_class`、`cleanup`、コンテナ終了状態等に残す。 |
 | `participant_failures` | slot ごとの責任を確認できた場合に `{"slot":0,"phase":"prepare","reason":"prepare_timeout"}` の形式で記録する。phase は `prepare`、`startup`、`running` のいずれか。配列は slot 順で、完走時や責任を確認できない場合は空。 |
 
-責任の根拠となる `reason` は、準備中の明示失敗 `participant_prepare_failed`、相手から受信したプロトコル違反 `participant_protocol_error`、PREPARE を送信できた slot の準備期限超過または INIT・RESET の個別応答期限超過 `prepare_timeout`、停止処理前に確認した Docker OOM `oom`、Game I/O での参加者の明示エラー `participant_reported_error`、進行中の専用ソケット切断 `participant_disconnected`。INIT・RESET を待つ途中で全体期限が先に切れた場合は、その待機だけで slot の責任を確定しない。対戦相手の終了コードと Docker の状態取得失敗は診断に使う。
+責任の根拠となる `reason` は、準備中の明示失敗 `participant_prepare_failed`、相手から受信したプロトコル違反 `participant_protocol_error`、PREPARE を送信できた slot の準備期限超過または INIT・RESET の個別応答期限超過 `prepare_timeout`、停止処理前に確認した Docker OOM `oom`、Game I/O での参加者の明示エラー `participant_reported_error`、進行中の専用ソケット切断 `participant_disconnected`。準備期限と Docker 監視が重なり READY の受信時刻が確かめられない場合や、INIT・RESET を待つ途中で全体期限が先に切れた場合は、待機の終了だけで slot の責任を確定しない。対戦相手の終了コードと Docker の状態取得失敗は診断に使う。
 
 `provenance.resolved_images` は **Battle Server、slot 0、slot 1** の順で、Docker が解決した各イメージの ID を保持する。Runtime からイメージ解決情報を取得できなかった場合は `[]` になる。
 

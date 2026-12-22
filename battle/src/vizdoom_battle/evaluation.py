@@ -4,10 +4,11 @@ import argparse
 import json
 from pathlib import Path
 
-from vizdoom_battle.match_config import MatchConfig
-from vizdoom_battle.orchestrator import Job, Limits, run_batch
+from vizdoom_battle.match_config import MatchConfig, resolve_match
+from vizdoom_battle.orchestrator import CleanupError, Job, Limits, run_batch
 from vizdoom_battle.ownership import atomic_json
 from vizdoom_battle.participant_control import PreparationPolicy
+from vizdoom_battle.profiles import COMPETITION_AI_VS_AI
 from vizdoom_battle.results import MatchResult, formal_result
 from vizdoom_battle.sandbox import SandboxPolicy
 
@@ -31,6 +32,11 @@ def evaluate(matches, *, assets, server_image, state_dir, limits=None, policy=No
                          web_human_socket=str(web_human_socket) if web_human_socket is not None else None)
                      for m in configs],
                     Path(assets), server_image, Path(state_dir), limits=limits, preparation=preparation)
+    for match in configs:
+        recovery = raw['results'][match.match_id].get('recovery') or {}
+        if resolve_match(match) == COMPETITION_AI_VS_AI and (
+                recovery.get('containers_remaining') or recovery.get('filesystem_remaining')):
+            raise CleanupError(f'incomplete recovery: {match.match_id} in {state_dir}')
     results = {m.match_id: formal_result(m, raw['results'][m.match_id]) for m in configs}
     atomic_json(Path(state_dir) / 'evaluation.json',
                 {'schema_version': 1, 'results': {k: v.model_dump(mode='json') for k, v in results.items()}})

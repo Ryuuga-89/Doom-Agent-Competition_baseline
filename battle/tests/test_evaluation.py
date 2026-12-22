@@ -137,6 +137,26 @@ def test_public_api_uses_existing_scheduler(monkeypatch, tmp_path):
     assert json.loads((tmp_path / 'evaluation.json').read_text())['results'][match.match_id]['schema_version'] == 1
 
 
+def test_competition_cli_leaves_no_provisional_result_when_recovery_is_pending(monkeypatch, tmp_path):
+    examples = Path(__file__).parents[2] / 'docs/examples'
+    config = examples / 'match-competition-ai-vs-ai.json'
+    output = tmp_path / 'output.json'
+    state = tmp_path / 'state'
+
+    def run(jobs, *args, **kwargs):
+        return {'results': {jobs[0].match.match_id: {
+            'completed': False, 'reason': 'cleanup_error', 'recovery': {
+                'containers_remaining': [], 'filesystem_remaining': ['resources'], 'step': 'result'}}}}
+
+    monkeypatch.setattr(evaluation, 'run_batch', run)
+    monkeypatch.setattr(sys, 'argv', ['evaluation', '--config', str(config), '--assets', str(tmp_path),
+                                    '--server-image', 'fixture', '--state-dir', str(state),
+                                    '--policy', str(examples / 'competition-sandbox.json'), '--output', str(output)])
+    with pytest.raises(orchestrator.CleanupError, match='incomplete recovery'):
+        evaluation.main()
+    assert not (state / 'evaluation.json').exists() and not output.exists()
+
+
 @pytest.mark.parametrize('failure', [None, TimeoutError()])
 def test_controller_history_and_abnormal_partial(tmp_path, failure):
     from test_match_controller import setup
