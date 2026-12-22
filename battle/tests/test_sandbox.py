@@ -3,12 +3,15 @@
 import json
 from pathlib import Path
 import signal
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from pydantic import ValidationError
 
 from vizdoom_battle import sandbox
 from vizdoom_battle.match_config import MatchConfig
+from vizdoom_battle.participant_control import ParticipantState, PreparationError, PreparationPolicy
 from vizdoom_battle.sandbox import SandboxPolicy, verify
 
 
@@ -62,6 +65,54 @@ def example_match():
     data = example.model_dump(mode='json')
     data['sandbox_policy']['id'] = 'default-cpu'
     return MatchConfig.model_validate(data)
+
+
+@pytest.mark.parametrize(('ready', 'connected', 'run_requested', 'failed'), [
+    ((1,), (0, 1), True, [0]),
+    ((), (0, 1), True, [0, 1]),
+    ((1,), (1,), True, []),
+    ((1,), (0, 1), False, []),
+])
+def test_competition_prepare_deadline_requires_a_working_channel(
+        monkeypatch, tmp_path, ready, connected, run_requested, failed):
+    start = sandbox._SynchronizedStart(tmp_path, PreparationPolicy(), ['server', 'a', 'b'], tmp_path,
+                                       competition=True)
+    start.controls = {slot: SimpleNamespace(state=ParticipantState.READY if slot in ready
+                      else ParticipantState.PREPARING, peer=object() if slot in connected else None, poll=Mock())
+                      for slot in (0, 1)}
+    start.started_slots = [0, 1]
+    if run_requested:
+        (tmp_path / 'run.requested').touch()
+    start.deadline = 0
+    daemon_reply = [{'State': {'Running': True, 'OOMKilled': False}}] * 2
+    monkeypatch.setattr(sandbox, 'docker', Mock(return_value=json.dumps(daemon_reply)))
+    with pytest.raises(PreparationError, match='prepare_timeout'):
+        start.wait(lambda: False, preparing=True)
+    assert list(start.failures.values()) == [
+        {'slot': slot, 'phase': 'prepare', 'reason': 'prepare_timeout'} for slot in failed]
+
+
+def test_competition_docker_setup_timeout_assigns_no_slot(tmp_path):
+    start = sandbox._SynchronizedStart(tmp_path, PreparationPolicy(), ['server', 'a', 'b'], tmp_path,
+                                       competition=True)
+    start.deadline = 0
+    with pytest.raises(PreparationError, match='prepare_timeout'):
+        start.remaining()
+    assert start.failures == {}
+
+
+def test_competition_pre_server_oom_ignores_the_other_nonzero_exit(monkeypatch, tmp_path):
+    start = sandbox._SynchronizedStart(tmp_path, PreparationPolicy(), ['server', 'a', 'b'], tmp_path,
+                                       competition=True)
+    start.started_slots = [0, 1]
+    daemon_reply = [{'State': {'Running': False, 'OOMKilled': oom, 'ExitCode': code}}
+                    for oom, code in [(True, 137), (False, 1)]]
+    inspect = Mock(return_value=json.dumps(daemon_reply))
+    monkeypatch.setattr(sandbox, 'docker', inspect)
+    with pytest.raises(PreparationError, match='participant_exited'):
+        start.check()
+    assert inspect.call_args.args == ('inspect', 'a', 'b')
+    assert start.failures == {0: {'slot': 0, 'phase': 'prepare', 'reason': 'oom'}}
 
 
 @pytest.mark.parametrize('fault', ['timeout', 'signal'])

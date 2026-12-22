@@ -51,17 +51,20 @@ class MatchResult:
     reproducibility: dict = field(default_factory=dict)
     agent_profiles: list[dict] = field(default_factory=list)
     competition: dict | None = None
+    execution: dict | None = None
 
     def to_payload(self) -> dict:
         payload = asdict(self)
         if self.competition is None:
             del payload["competition"]
+            del payload["execution"]
         return payload
 
 
 class AgentFailure(RuntimeError):
     def __init__(self, slot: int, cause: Exception):
         self.slot, self.cause = slot, cause
+        self.other_failures = []
         super().__init__(f"Agent slot {slot} failed: {type(cause).__name__}")
 
 
@@ -72,7 +75,7 @@ class ControllerError(RuntimeError):
 class MatchController:
     def __init__(self, match: MatchConfig, profile: GameProfile,
                  sessions: tuple[ServerSession, ServerSession], engines: Engines, pacer: Pacer | None = None,
-                 recorder=None, *, on_reset=None):
+                 recorder=None, *, on_reset=None, on_start=None, checkpoint=None):
         # 呼び出し側の確定ProfileとMatchConfigの整合性を起動前に検証する。
         resolve_match(match, ProfileRegistry((profile,)))
         if engines.profile != profile or engines.seed != match.seed:
@@ -85,6 +88,9 @@ class MatchController:
         self.pacer = pacer or Pacer(profile.pacing, profile.rules.ticrate)
         self.recorder = recorder
         self.on_reset = on_reset
+        self.on_start = on_start
+        self.checkpoint = checkpoint
+        self.competition = (profile.id, profile.version) == (COMPETITION_AI_VS_AI.id, COMPETITION_AI_VS_AI.version)
         self.used = False
 
     def _agents(self, executor, operation, observations=None):
@@ -96,7 +102,20 @@ class MatchController:
                 raise AgentFailure(slot, exc) from exc
         # 観測は両Agentへ並行配信する。全Futureの成功を確認するまでEngineを進めない。
         futures = [executor.submit(invoke, slot) for slot in (0, 1)]
-        return [future.result() for future in futures]
+        if not self.competition:
+            return [future.result() for future in futures]
+        # Observe both slots before closing either connection. Closing a healthy peer
+        # during abort can make its runner exit nonzero without an independent fault.
+        values, failures = [], []
+        for future in futures:
+            try:
+                values.append(future.result())
+            except AgentFailure as exc:
+                failures.append(exc)
+        if failures:
+            failures[0].other_failures = failures[1:]
+            raise failures[0]
+        return values
 
     def _check_frames(self, frames, previous=None, require_observation=False):
         if len(frames) != 2 or frames[0].tic != frames[1].tic:
@@ -117,14 +136,21 @@ class MatchController:
         limit = self.profile.rules.frag_limit
         return bool(limit and max(frame.frags for frame in frames) >= limit)
 
+    def _set_stats(self, result, frames):
+        result.stats_tic = frames[0].tic
+        result.stats = [{"slot": slot, "participant_id": self.match.participants[slot].id,
+                         "frags": frame.frags, "deaths": frame.deaths}
+                        for slot, frame in enumerate(frames)]
+
     def run(self) -> MatchResult:
         if self.used:
             raise RuntimeError("Match Controller is single-use")
         self.used = True
         result = MatchResult(self.match.match_id, self.match.seed, self.profile.id, self.profile.version,
                              [p.id for p in self.match.participants])
-        if (self.profile.id, self.profile.version) == (COMPETITION_AI_VS_AI.id, COMPETITION_AI_VS_AI.version):
+        if self.competition:
             result.competition = {"applied_actions": []}
+            result.execution = {"match_started": False, "game_completed": False, "participant_failures": []}
         started = time.monotonic()
         cpu_start = time.process_time()
         action_digest = hashlib.sha256()
@@ -157,6 +183,10 @@ class MatchController:
                 phase = "start"
                 self.on_reset()
             self.pacer.start()
+            if self.on_start:
+                self.on_start()
+            if self.competition:
+                result.execution["match_started"] = True
             while not frames[0].finished and not self._frag_limit(frames):
                 phase = "agents"
                 actions = self._agents(executor, "exchange", [f.observation for f in frames])
@@ -199,6 +229,13 @@ class MatchController:
                         break
                     if result.game_tics > self.profile.rules.episode_timeout:
                         raise ControllerError("engine_exceeded_tic_budget")
+            if self.competition:
+                ticks = COMPETITION_AI_VS_AI.rules.episode_timeout
+                decisions = ticks // COMPETITION_AI_VS_AI.decision_interval
+                if (result.game_tics != ticks or result.decisions != decisions
+                        or len(result.competition["applied_actions"]) != decisions
+                        or not frames[0].timeout or stats_frames[0].tic != result.end_tic):
+                    raise ControllerError("incomplete_competition_game")
             result.completed = True
             result.pacing = self.pacer.snapshot()
             result.reason = "time_limit" if frames[0].timeout else "episode_end"
@@ -206,6 +243,12 @@ class MatchController:
                 result.reason = "frag_limit"
             if frames[0].frags != frames[1].frags:
                 result.winner_slot = int(frames[1].frags > frames[0].frags)
+            if self.competition:
+                self._set_stats(result, stats_frames)
+                self._competition_stats(result)
+                result.execution["game_completed"] = True
+                if self.checkpoint:
+                    self.checkpoint(result)
             try:
                 self._agents(executor, "finish", [result.reason, result.reason])
             except AgentFailure as exc:
@@ -213,41 +256,56 @@ class MatchController:
         except AgentFailure as exc:
             result.reason = "agent_timeout" if isinstance(exc.cause, TimeoutError) else "agent_error"
             result.failure = {"phase": "agents", "slot": exc.slot, "type": type(exc.cause).__name__}
+            if self.competition:
+                running = result.execution["match_started"]
+                for failure in (exc, *exc.other_failures):
+                    reason = getattr(self.sessions[failure.slot], "peer_failure", None)
+                    if reason and (running or reason != "participant_disconnected"):
+                        result.execution["participant_failures"].append({
+                            "slot": failure.slot, "phase": "running" if running else "startup", "reason": reason})
         except Exception as exc:
-            result.reason = "worker_timeout" if isinstance(exc, TimeoutError) else "worker_error"
             result.failure = {"phase": phase, "type": type(exc).__name__}
+            if not (self.competition and result.completed):
+                result.reason = "worker_timeout" if isinstance(exc, TimeoutError) else "worker_error"
             if isinstance(exc, ControllerError):
                 result.failure["code"] = str(exc)
         finally:
             if not result.pacing:
                 result.pacing = self.pacer.snapshot()
+            cleanup_errors = {}
+            if self.competition and self.checkpoint and not result.completed:
+                self._competition_stats(result)
+                if stats_frames is not None:
+                    self._set_stats(result, stats_frames)
+                try:
+                    self.checkpoint(result)
+                except Exception as exc:
+                    cleanup_errors["checkpoint"] = type(exc).__name__
             # executorをjoinする前に接続を閉じ、他Agentの待機も解除する。
             for session in self.sessions:
-                session.close()
+                try:
+                    session.close()
+                except Exception as exc:
+                    cleanup_errors[f"session_{session.slot}"] = type(exc).__name__
             executor.shutdown(wait=True, cancel_futures=True)
-            if result.competition is not None:
-                result.competition.update(
-                    action_timeouts=[session.action_timeouts for session in self.sessions],
-                    observations_skipped=[session.observations_skipped for session in self.sessions],
-                    pending_action_slots=[session.slot for session in self.sessions if session.pending_action],
-                )
+            self._competition_stats(result)
             try:
                 self.engines.close()
             except Exception as exc:
-                result.completed = False
-                result.reason = "cleanup_error"
-                result.winner_slot = None
-                result.failure = {"phase": "cleanup", "type": type(exc).__name__}
+                cleanup_errors["engine"] = type(exc).__name__
             if stats_frames is not None:
-                result.stats_tic = stats_frames[0].tic
-                result.stats = [{"slot": slot, "participant_id": self.match.participants[slot].id,
-                                 "frags": frame.frags, "deaths": frame.deaths}
-                                for slot, frame in enumerate(stats_frames)]
-            result.cleanup = self.engines.cleanup
-            if any(result.cleanup.get(name) for name in ("workers_alive", "engines_alive", "owned_ipc_remaining")):
-                result.completed = False
-                result.reason = "cleanup_error"
-                result.winner_slot = None
+                self._set_stats(result, stats_frames)
+            result.cleanup = dict(self.engines.cleanup)
+            if cleanup_errors:
+                result.cleanup["errors"] = cleanup_errors
+            if cleanup_errors or any(result.cleanup.get(name) for name in (
+                    "workers_alive", "engines_alive", "owned_ipc_remaining")):
+                if not (self.competition and result.completed):
+                    result.completed = False
+                    result.reason = "cleanup_error"
+                    result.winner_slot = None
+                if cleanup_errors and result.failure is None:
+                    result.failure = {"phase": "cleanup", "type": next(iter(cleanup_errors.values()))}
             if self.recorder:
                 self.recorder.write("events", event="end", reason=result.reason, tic=result.end_tic)
                 result.recording = self.recorder.close()
@@ -263,3 +321,11 @@ class MatchController:
                 "largest_child_max_rss_bytes": children.ru_maxrss * 1024,
                 "scope": "CPU delta during match; Linux process-lifetime RSS maxima; child CPU includes reaped workers/engines; RSS is not a sum"}
         return result
+
+    def _competition_stats(self, result):
+        if self.competition:
+            result.competition.update(
+                action_timeouts=[session.action_timeouts for session in self.sessions],
+                observations_skipped=[session.observations_skipped for session in self.sessions],
+                pending_action_slots=[session.slot for session in self.sessions if session.pending_action],
+            )

@@ -14,6 +14,8 @@ ZIP 直下に `agent.py` を置きます。補助モジュール、モデル、�
 
 Sample Factory 2.1.1 の標準 `doom_duel` 用で、学習時の `env_frameskip` が `4` のチェックポイントを使います。公開観測を、学習時の RGB CHW 128×72 と 23 次元の補助入力（`wide_aspect_ratio=false`）に変換して CPU で推論します。学習時に保存された `config.json` と、同じ学習の提出したい `.pth` を指定します。RL と BC→RL の重みは `checkpoint_p0/` 内、標準モデルの BC の重みは `student/checkpoint.pth` です。チェックポイントには自身が学習したものなど、信頼できるファイルを使ってください。 [Training の学習手順](../training/README.md) · [SF Agent Profile](sf-agent-profile.md)
 
+提出テンプレートは試合から渡された Agent seed を PyTorch に設定し、モデルの行動分布からサンプリングします。Training の基本評価 `vizdoom_training.evaluate_duel` は最大確率の行動（argmax）を使います。同じチェックポイントでも行動系列や評価結果は変わり得ます。
+
 リポジトリ直下で実行します。`MODEL_DIR` と `CHECKPOINT` は手元のパスに置き換えてください。ZIP の作成には Python 3.12 の標準ライブラリを使います。
 
 ```bash
@@ -72,11 +74,11 @@ python3.12 -m zipfile -l "$OUT/custom-cnn.zip"
 
 大会では `competition-ai-vs-ai@1.0.0`（`fast`、35 tic/秒、4,200 tic、公開観測160×120、4 ticに1回の行動判断）を使う。完走する試合の行動判断は1,050回。エンジンは1 ticずつ進め、各行動を次の観測まで適用する。
 
-`competition-cpu@1.0.0` は Agent 1体につき1 vCPU相当・RAM上限4 GiBを割り当てる。準備上限は120秒。開始後の壁時計上限は `ceil(4200 / 4) × 0.1 + 30` の135秒。
+`competition-cpu@1.0.0` は Agent 1体につき1 vCPU相当・RAM上限4 GiBを割り当てる。準備上限は120秒。開始後の壁時計上限は `ceil(4200 / 4) × 0.1 + 30` の135秒。 [正式な評価コマンド](evaluation.md#大会の正式条件で実行する)
 
 各slotの行動受信期限は観測フレームの送信完了から100 ms。両slotで並行に待ち、期限内の有効な行動と期限を超えたslotの全成分ゼロの無操作を次の4 ticに適用する。両slotが超過した場合は両方に無操作を適用する。未応答の観測は各slotで最大1件とし、期限切れの応答が揃うまではそのslotの観測送信を省略して無操作で進める。遅延分を破棄できた次の意思決定から新しい観測を送り、期限内に受信した行動を採用する。
 
-行動期限超過やその後の観測省略が続いても、試合はゲーム内の規則で勝敗を決める。通信エラー・切断・クラッシュ・OOM・運営側障害は従来どおり異常結果を記録する。結果の `competition` にslot別の行動期限超過回数・観測省略回数と各意思決定で適用した行動を記録する。 [評価API](evaluation.md)
+行動期限超過やその後の観測省略が続いても、完走した試合はゲーム内の規則で勝敗を決める。結果の `competition` に slot 別の行動期限超過回数・観測省略回数と各意思決定で適用した行動を記録する。通信エラー・切断・クラッシュ・OOM・運営側障害は診断に残す。大会の裁定には、完走が確定した試合の戦績と、未完走で責任が確認できた slot を `resources.execution` で渡す。 [評価API](evaluation.md)
 
 試合カードのseedと位置入れ替えは運営側から渡す。日次は固定1 seedで各組2試合、最終は日次と異なる固定3 seedで各組6試合とする。
 

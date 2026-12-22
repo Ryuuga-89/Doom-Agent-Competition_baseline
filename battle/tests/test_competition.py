@@ -7,6 +7,7 @@ import time
 
 import pytest
 
+from vizdoom_battle import evaluation
 from vizdoom_battle.agent_runner import AgentRunner, RandomAgent
 from vizdoom_battle.agent_session import ServerSession
 from vizdoom_battle.engine_workers import EngineFrame
@@ -17,7 +18,7 @@ from vizdoom_battle.participant_control import PreparationPolicy
 from vizdoom_battle.profiles import COMPETITION_AI_VS_AI as PROFILE, AgentRequirements
 from vizdoom_battle.results import formal_result
 from vizdoom_battle.sandbox import SandboxPolicy
-from vizdoom_battle.transport import Connection
+from vizdoom_battle.transport import Connection, TransportError
 from vizdoom_battle.protocol import HEADER, Message, MessageType as Kind, decode_observation, encode_control, encode_header, match_key
 from test_protocol import observation
 
@@ -42,6 +43,25 @@ def test_competition_settings():
     assert policy.cpus == 1
     assert policy.memory == 4 * 1024**3
     assert resolve_match(json.loads((DOCS / 'match-competition-ai-vs-ai.json').read_text())) == PROFILE
+
+
+def test_official_result_copies_execution_to_both_paths(monkeypatch, tmp_path, capsys):
+    config = DOCS / 'match-competition-ai-vs-ai.json'
+    match_id = json.loads(config.read_text())['match_id']
+    execution = {'match_started': False, 'game_completed': False, 'participant_failures': [
+        {'slot': 1, 'phase': 'prepare', 'reason': 'oom'}]}
+    monkeypatch.setattr(evaluation, 'run_batch', lambda *args, **kwargs: {'results': {match_id: {
+        'completed': False, 'reason': 'participant_exited', 'execution': execution}}})
+    output = tmp_path / 'formal.json'
+    monkeypatch.setattr('sys.argv', ['evaluation', '--config', str(config), '--state-dir', str(tmp_path),
+        '--assets', str(tmp_path), '--server-image', 'prepared', '--output', str(output),
+        '--policy', str(DOCS / 'competition-sandbox.json'), '--prepare-seconds', '120'])
+    with pytest.raises(SystemExit) as exc:
+        evaluation.main()
+    assert exc.value.code == 1
+    official = json.loads(output.read_text())
+    assert official == json.loads((tmp_path / 'evaluation.json').read_text()) == json.loads(capsys.readouterr().out)
+    assert official['results'][match_id]['resources']['execution'] == execution
 
 
 @pytest.mark.parametrize('prefix_size', [0, 2, HEADER.size + 2])
@@ -99,23 +119,33 @@ def test_deadline_keeps_frame_boundaries_and_does_not_wait_for_late_bytes(prefix
             peer.close()
 
 
-@pytest.mark.parametrize('case', ['normal', 'recover', 'both_slow', 'crash'])
+@pytest.mark.parametrize('case', [
+    'normal', 'recover', 'both_slow', 'crash', 'both_crash', 'short', 'close_error', 'reset_error', 'start_error',
+])
 def test_competition_match_with_python_runners(case):
     config = json.loads((DOCS / 'match-competition-ai-vs-ai.json').read_text())
     match = MatchConfig.model_validate({**config, 'match_id': MATCH_ID})
     release = Event()
     action_sent = Event()
     slow_slots = (0, 1) if case == 'both_slow' else (0,) if case in ('recover', 'crash') else ()
+    end_tic = 12 if case == 'short' else PROFILE.rules.episode_timeout
 
     def action(slot, tic):
-        return SafeAction((0,) * 7, float(tic + 1), slot + 1)
+        return SafeAction((0,) * 7, float(tic % 12 + 1), slot + 1)
 
     class Agent(RandomAgent):
         def __init__(self, slot):
             self.slot, self.seen = slot, []
 
+        def reset(self, io):
+            if case == 'reset_error' and self.slot == 1:
+                raise RuntimeError('agent reset failed')
+            super().reset(io)
+
         def act(self, obs):
             self.seen.append(obs.tic)
+            if case == 'both_crash':
+                raise RuntimeError('independent agent crash')
             if self.slot in slow_slots and obs.tic == 0:
                 assert release.wait(3.)
                 if case == 'crash':
@@ -135,8 +165,8 @@ def test_competition_match_with_python_runners(case):
             self.tic, self.applied = 0, []
 
         def frames(self, update):
-            finished = self.tic == 12
-            return tuple(EngineFrame(self.tic, finished, finished, False, 0, 0,
+            finished = self.tic == end_tic
+            return tuple(EngineFrame(self.tic, finished, finished, False, slot, 0,
                                      observation(PROFILE.io_for(slot), self.tic) if update else None)
                          for slot in (0, 1))
 
@@ -152,7 +182,8 @@ def test_competition_match_with_python_runners(case):
             return self.frames(update_state)
 
         def close(self):
-            pass
+            if case == 'close_error':
+                raise OSError('engine shutdown failed')
 
     sessions, runners = [], []
     for slot in (0, 1):
@@ -161,37 +192,83 @@ def test_competition_match_with_python_runners(case):
         conn = AgentConnection(client, 1.) if slot == 0 else Connection(client, 1.)
         runners.append(AgentRunner(conn, MATCH_ID, requirements(slot), Agent(slot)))
     engines = Engines()
+    checkpoints = []
+    def on_reset():
+        if case == 'start_error':
+            raise TimeoutError('host start deadline')
+
     with ThreadPoolExecutor(max_workers=2) as pool:
         futures = [pool.submit(runner.run) for runner in runners]
         try:
-            raw = MatchController(match, PROFILE, tuple(sessions), engines).run().to_payload()
+            raw = MatchController(match, PROFILE, tuple(sessions), engines, on_reset=on_reset,
+                                  checkpoint=lambda result: checkpoints.append(result.to_payload())).run().to_payload()
         finally:
             release.set()
         if case == 'crash':
             with pytest.raises(RuntimeError, match='agent crashed'):
                 futures[0].result()
+            with pytest.raises(TransportError):
+                futures[1].result()
+        elif case == 'both_crash':
+            for future in futures:
+                with pytest.raises(RuntimeError, match='independent agent crash'):
+                    future.result()
+        elif case == 'reset_error':
+            with pytest.raises(TransportError):
+                futures[0].result()
+            with pytest.raises(RuntimeError, match='agent reset failed'):
+                futures[1].result()
+        elif case in ('short', 'start_error'):
+            for future in futures:
+                with pytest.raises(TransportError):
+                    future.result()
         else:
             assert [future.result() for future in futures] == ['time_limit'] * 2
 
     result = formal_result(match, raw)
+    execution = result.resources['execution']
+    assert len(checkpoints) == 1
+    if case in ('reset_error', 'start_error'):
+        assert not result.completed and result.game_tics == 0
+        assert execution == {
+            'match_started': False, 'game_completed': False,
+            'participant_failures': ([{'slot': 1, 'phase': 'startup', 'reason': 'participant_reported_error'}]
+                                     if case == 'reset_error' else []),
+        }
+        return
+    assert execution['match_started']
     assert result.invalid_actions == [0, 0]
     assert result.competition.action_timeouts == tuple(int(slot in slow_slots) for slot in (0, 1))
-    if case == 'crash':
+    if case in ('crash', 'both_crash'):
         assert result.outcome == 'aborted' and result.reason == 'agent_error'
+        assert not execution['game_completed']
+        assert execution['participant_failures'] == [
+            {'slot': slot, 'phase': 'running', 'reason': 'participant_reported_error'}
+            for slot in ((0,) if case == 'crash' else (0, 1))]
         assert result.failure == {'phase': 'agents', 'slot': 0, 'type': 'ProtocolError'}
-        assert engines.applied == [(NOOP, action(1, 0))] * 4
+        assert engines.applied == ([(NOOP, action(1, 0))] * 4 if case == 'crash' else [])
         return
-    assert result.completed and result.game_tics == 12 and result.decisions == 3
+    if case == 'short':
+        assert not result.completed and result.outcome == 'aborted' and result.game_tics == 12 and result.decisions == 3
+        assert result.failure['code'] == 'incomplete_competition_game'
+        assert not execution['game_completed'] and execution['participant_failures'] == []
+        return
+    assert execution == {'match_started': True, 'game_completed': True, 'participant_failures': []}
+    assert result.completed and result.game_tics == 4200 and result.decisions == 1050
+    assert result.reason == 'time_limit' and result.outcome == 'win' and result.winner_slot == 1
+    assert checkpoints[0]['winner_slot'] == 1
+    if case == 'close_error':
+        assert result.cleanup['engine']['errors'] == {'engine': 'OSError'}
     assert result.competition.pending_action_slots == ([0, 1] if case == 'both_slow' else [])
     expected = [(tuple(NOOP if slot in slow_slots and (case == 'both_slow' or tic < 8) else action(slot, tic)
-                       for slot in (0, 1))) for tic in (0, 4, 8)]
+                       for slot in (0, 1))) for tic in range(0, end_tic, 4)]
     assert engines.applied == [pair for pair in expected for _ in range(4)]
-    assert [row.tic for row in result.competition.applied_actions] == [0, 4, 8]
+    assert [row.tic for row in result.competition.applied_actions] == list(range(0, end_tic, 4))
     assert [[a.action.model_dump() for a in row.actions] for row in result.competition.applied_actions] == [
         [a.to_payload() for a in pair] for pair in expected]
-    expected_skipped = {'normal': (0, 0), 'recover': (1, 0), 'both_slow': (2, 2)}
-    assert result.competition.observations_skipped == expected_skipped[case]
+    expected_skipped = {'recover': (1, 0), 'both_slow': (1049, 1049)}
+    assert result.competition.observations_skipped == expected_skipped.get(case, (0, 0))
     if case == 'recover':
-        assert runners[0].agent.seen == [0, 8]
-        assert [row.actions[0].status for row in result.competition.applied_actions] == [
+        assert runners[0].agent.seen == [0, *range(8, end_tic, 4)]
+        assert [row.actions[0].status for row in result.competition.applied_actions[:3]] == [
             'action_timeout', 'observation_skipped', 'accepted']

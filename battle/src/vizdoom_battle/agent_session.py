@@ -1,7 +1,10 @@
 """公開I/Oの接続状態。Match ControllerやEngineの進行は含まない。"""
 
+from contextlib import contextmanager
 from functools import wraps
 import time
+
+from pydantic import ValidationError
 
 from vizdoom_battle.game_io import ActionResult, PublicObservation, SafeAction, validate_action
 from vizdoom_battle.profiles import COMPETITION_AI_VS_AI, AgentRequirements, GameProfile, require_compatible
@@ -9,7 +12,7 @@ from vizdoom_battle.protocol import (
     Message, MessageType as Kind, ProtocolError, decode_control, encode_control,
     encode_observation, match_key, validate_wire_io,
 )
-from vizdoom_battle.transport import Connection
+from vizdoom_battle.transport import Connection, TransportError
 
 ACTION_TIMEOUT = "action_timeout"
 OBSERVATION_SKIPPED = "observation_skipped"
@@ -82,6 +85,7 @@ class ServerSession(Session):
         self.action_timeouts = 0
         self.observations_skipped = 0
         self.pending_action = False
+        self.peer_failure = None
         try:
             self.io = profile.io_for(slot)
             validate_wire_io(self.io)
@@ -93,14 +97,36 @@ class ServerSession(Session):
         self.last_tic = None
         self.noop = SafeAction((0,) * len(self.io.action.buttons), 0., 0)
 
+    @contextmanager
+    def _reading_peer(self):
+        try:
+            yield
+        except (ProtocolError, ValidationError):
+            if self.peer_failure is None:
+                self.peer_failure = "participant_protocol_error"
+            raise
+        except (TransportError, ConnectionResetError):
+            self.peer_failure = "participant_disconnected"
+            raise
+
+    def check_header(self, kind, match, step, expected_kind, expected_step):
+        if kind == Kind.ERROR and match == self.key and step == expected_step:
+            self.peer_failure = "participant_reported_error"
+        super().check_header(kind, match, step, expected_kind, expected_step)
+
     @terminal_on_error
     def initialize(self) -> AgentRequirements:
         self.require_state({"NEW"})
         self.send(Kind.INIT, {"match_id": self.match_id, "slot": self.slot,
                               "profile_id": self.profile.id, "profile_version": self.profile.version,
                               "io": self.io.model_dump(mode="json"), "fingerprint": self.io.fingerprint})
-        requirements = AgentRequirements.model_validate(self.receive(Kind.INIT))
-        require_compatible(self.profile, self.slot, requirements)
+        with self._reading_peer():
+            requirements = AgentRequirements.model_validate(self.receive(Kind.INIT))
+            try:
+                require_compatible(self.profile, self.slot, requirements)
+            except ValueError:
+                self.peer_failure = "participant_protocol_error"
+                raise
         self.state = "READY"
         return requirements
 
@@ -108,8 +134,9 @@ class ServerSession(Session):
     def reset(self) -> None:
         self.require_state({"READY"})
         self.send(Kind.RESET, {})
-        if self.receive(Kind.RESET) != {}:
-            raise ProtocolError("invalid RESET acknowledgment")
+        with self._reading_peer():
+            if self.receive(Kind.RESET) != {}:
+                raise ProtocolError("invalid RESET acknowledgment")
         self.state = "ACTIVE"
 
     def _check_action_header(self, kind: Kind, match: bytes, step: int) -> None:
@@ -128,13 +155,22 @@ class ServerSession(Session):
         if self.last_tic is not None and observation.tic != self.last_tic + self.io.decision_interval:
             raise ProtocolError("observation tic sequence mismatch")
         self.last_tic = observation.tic
-        self._discard_expired_action()
+        with self._reading_peer():
+            self._discard_expired_action()
         if self.pending_action:
             self.observations_skipped += 1
             return ActionResult(self.noop, False, OBSERVATION_SKIPPED)
 
-        self.connection.send(Message(Kind.OBSERVATION, self.key, self.step,
-                                     encode_observation(self.io, observation)))
+        message = Message(Kind.OBSERVATION, self.key, self.step, encode_observation(self.io, observation))
+        try:
+            self.connection.send(message)
+        except (BrokenPipeError, ConnectionResetError):
+            self.peer_failure = "participant_disconnected"
+            raise
+        with self._reading_peer():
+            return self._receive_action()
+
+    def _receive_action(self):
         if self.action_timeout is None:
             value = self.receive(Kind.ACTION)
         else:

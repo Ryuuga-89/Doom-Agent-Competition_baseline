@@ -26,6 +26,19 @@ uv run --locked python -m vizdoom_battle.evaluation \
   --output "$RUN_DIR/evaluation.json"
 ```
 
+### 大会の正式条件で実行する
+
+リポジトリ直下から実行します。次の例では、大会用 MatchConfig の参加者 ID とイメージを、評価対象カードの値と検証済みの固定イメージ ID に置き換えたファイルを `$RUN_DIR/match-config.json` に用意します。`SERVER_IMAGE` には採用 Runner のコミットでビルドした Battle Server の固定イメージ ID を設定します。 [大会用 MatchConfig の例](examples/match-competition-ai-vs-ai.json)
+
+```bash
+uv run --project battle --locked python -m vizdoom_battle.evaluation \
+  --config "$RUN_DIR/match-config.json" --assets "$ASSET_DIR" \
+  --server-image "$SERVER_IMAGE" --state-dir "$STATE_DIR" \
+  --policy "$PWD/docs/examples/competition-sandbox.json" \
+  --limits "$PWD/docs/examples/competition-limits.json" --prepare-seconds 120 \
+  --output "$RUN_DIR/evaluation.json"
+```
+
 Python（Battle環境のHostのメインスレッドで実行。signal handlerを使用する）:
 
 ```python
@@ -92,6 +105,16 @@ schema_version=1。内部Controllerの従来のdataclass出力を公開結果に
 
 `competition.applied_actions` は実際に進んだ意思決定を適用前の `tic` とslot順の `actions` で記録する。各slotの `action` は適用した値、`status` は `accepted`、`invalid`、`action_timeout`、`observation_skipped` のいずれか。`pending_action_slots` は終了時に期限切れ応答の残りが未受信だったslot。`competition` は省略可能なv1の追加フィールドで、旧結果も読み込める。未知キーを拒否する大会結果の利用側は最新スキーマに更新する。
 
+大会用 Profile の `resources.execution` は次の3項目を持つ。正式結果は既存の `state-dir/evaluation.json` と `--output` の両方に同じ内容で保存する。
+
+| 項目 | 記録条件 |
+|---|---|
+| `match_started` | 両 slot の RESET が完了し、Server がホストの開始許可を確認した直後、最初の OBSERVATION を送る前に `true`。 |
+| `game_completed` | 両 Engine の時間切れ、4,200 tic、1,050 判断、最終 tic の戦績を確認して `true`。この時点の `completed`、`outcome`、`winner_slot`、`reason` を終了通知・終了処理・回収に異常があっても保持する。異常は `failure`、`failure_class`、`cleanup`、コンテナ終了状態等に残す。 |
+| `participant_failures` | slot ごとの責任を確認できた場合に `{"slot":0,"phase":"prepare","reason":"prepare_timeout"}` の形式で記録する。phase は `prepare`、`startup`、`running` のいずれか。配列は slot 順で、完走時や責任を確認できない場合は空。 |
+
+責任の根拠となる `reason` は、準備中の明示失敗 `participant_prepare_failed`、相手から受信したプロトコル違反 `participant_protocol_error`、PREPARE を送信できた slot の準備期限超過 `prepare_timeout`、停止処理前に確認した Docker OOM `oom`、Game I/O での参加者の明示エラー `participant_reported_error`、進行中の専用ソケット切断 `participant_disconnected`。一方の失敗を受けて Server が接続を閉じた後の対戦相手の終了コード、起動期限超過、Docker の操作失敗は診断に使う。
+
 `provenance.resolved_images` は **Battle Server、slot 0、slot 1** の順で、Docker が解決した各イメージの ID を保持する。Runtime からイメージ解決情報を取得できなかった場合は `[]` になる。
 
 - MatchRuntime のコンテナ Human では、ホストが指定する `human_image`（CLI の `--human-image`）の解決済み ID が各 Human slot に入る。Human の `participants[slot].image` は入力設定どおり `null`。 [コンテナ Human の正式結果と Docker 検証](validation/issue65/README.md)
@@ -113,8 +136,8 @@ Dockerのmemory/cpusは設定上限であり、実測使用量ではない。
 | 不正Action | 全成分No-opへ置換して継続。回数による途中失格は設けない |
 | 大会のACTION受信期限超過・観測省略 | その意思決定とslotに全成分No-opを適用して継続。`invalid_actions` とは別途集計 |
 | その他のAgent応答timeout、EOF、クラッシュ、OOM、Worker障害、wall期限 | aborted、winner_slot=null。相手の自動勝利・途中失格による勝者認定・自動再試合を行わない |
-| 正常終了後のMATCH_END通知だけが失敗 | 戦績と勝敗を維持し、failure.phase=finishを記録。ただしRuntimeが異常exitを検出すればaborted |
-| cleanup未完了/記録回収失敗 | completed=false、aborted。残存資源の情報を保持 |
+| 正常終了後のMATCH_END通知が失敗 | 戦績と勝敗を維持し、failure.phase=finishを記録。通常 Profile で Runtime が異常exitを検出した場合はaborted |
+| cleanup未完了/記録回収失敗 | 大会の完走確定後は戦績と勝敗を維持する。それ以外はcompleted=false、aborted。残存資源の情報を保持 |
 
 fragは自滅等で減点される対人戦の得点でありkillではない。
 現行Adapterは対人killを正確に取得しないためkills=nullとする。FRAGCOUNT+death等から推定しない。

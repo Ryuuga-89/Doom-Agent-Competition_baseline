@@ -20,7 +20,7 @@ from vizdoom_battle.docker_creation import confirm_creation, create_container, c
 from vizdoom_battle.match_config import MatchConfig, resolve_match
 from vizdoom_battle.ownership import MATCH, OWNER, RUNTIME, RecoveryUnverified, job_ownership
 from vizdoom_battle.recording import recover_history
-from vizdoom_battle.profiles import StrictModel
+from vizdoom_battle.profiles import COMPETITION_AI_VS_AI, StrictModel
 from vizdoom_battle.ownership import atomic_json, checkpoint_recording, cleanup_containers, process_identity
 from vizdoom_battle.participant_control import (
     CONTROL_ENV, CONTROL_SOCKET, ParticipantControl, ParticipantState, PreparationError, PreparationPolicy,
@@ -126,7 +126,7 @@ def resolve_images(match, server_image, *, human_image=None):
 class _SynchronizedStart:
     """Worker-side start barrier and durable participant status for the host API."""
 
-    def __init__(self, directory, policy, names, output_dir):
+    def __init__(self, directory, policy, names, output_dir, *, competition=False):
         self.directory, self.policy, self.names, self.output_dir = directory, policy, names, output_dir
         self.controls = {}
         self.stack = ExitStack()
@@ -135,6 +135,17 @@ class _SynchronizedStart:
         self.deadline = time.monotonic() + policy.seconds
         self.timeout_reason = 'prepare_timeout'
         self.next_inspect = 0.
+        self.competition = competition
+        self.released = False
+        self.failures = {}
+
+    @property
+    def phase(self):
+        return 'prepare' if self.timeout_reason == 'prepare_timeout' else 'startup'
+
+    def record_failure(self, slot, reason):
+        self.states[slot] = ParticipantState.FAILED
+        self.failures[slot] = {'slot': slot, 'phase': self.phase, 'reason': reason}
 
     def publish(self):
         record = [{'slot': slot, 'state': state, 'mode': 'legacy' if slot in self.policy.legacy_slots else 'control'}
@@ -157,7 +168,7 @@ class _SynchronizedStart:
     def remaining(self):
         remaining = self.deadline - time.monotonic()
         if remaining <= 0:
-            if self.timeout_reason == 'prepare_timeout':
+            if self.timeout_reason == 'prepare_timeout' and not self.competition:
                 pending = [slot for slot, state in enumerate(self.states)
                            if slot not in self.policy.legacy_slots and state == ParticipantState.PREPARING]
                 if not pending and (self.directory / 'prepared.json').exists() and not (
@@ -177,6 +188,9 @@ class _SynchronizedStart:
 
     def check(self):
         self.remaining()
+        if self.competition:
+            self.check_competition()
+            return
         previous = self.states.copy()
         for slot, control in self.controls.items():
             try:
@@ -195,8 +209,57 @@ class _SynchronizedStart:
                     self.states[slot] = ParticipantState.FAILED
                     raise PreparationError(reason, slot)
 
-    def wait(self, predicate, *, server=False):
+    def check_competition(self, *, at_prepare_deadline=False):
+        errors = []
+        previous = self.states.copy()
+        if not self.released:
+            for slot, control in self.controls.items():
+                try:
+                    control.poll()
+                except PreparationError as exc:
+                    errors.append(exc)
+                    if exc.reason in ('participant_prepare_failed', 'participant_protocol_error'):
+                        self.record_failure(slot, exc.reason)
+                finally:
+                    self.states[slot] = control.state
+        if self.started_slots and (at_prepare_deadline or time.monotonic() >= self.next_inspect):
+            names = [self.names[slot + 1] for slot in self.started_slots]
+            records = json.loads(docker('inspect', *names, timeout=2.) if at_prepare_deadline
+                                 else self.docker('inspect', *names))
+            self.next_inspect = time.monotonic() + .25
+            for slot, record in zip(self.started_slots, records, strict=True):
+                state = record['State']
+                if not state['Running'] and state['OOMKilled'] and not (self.output_dir / 'result.json').exists():
+                    self.record_failure(slot, 'oom')
+                    if not self.released:
+                        errors.append(PreparationError('participant_exited', slot))
+                elif not state['Running'] and not self.released:
+                    self.states[slot] = ParticipantState.FAILED
+                    errors.append(PreparationError('participant_exited', slot))
+        if at_prepare_deadline:
+            pending = [slot for slot in self.controls if self.states[slot] == ParticipantState.PREPARING]
+            if (self.directory / 'run.requested').exists():
+                # A missing PREPARE connection can also be an operator-side
+                # socket or UID mapping problem. A connected peer got PREPARE.
+                late = [slot for slot in pending if self.controls[slot].peer is not None]
+                for slot in late:
+                    self.record_failure(slot, 'prepare_timeout')
+                if pending:
+                    errors.append(PreparationError('prepare_timeout', late[0] if len(late) == 1 else None))
+            elif not errors:
+                errors.append(PreparationError('prepare_timeout' if pending else 'start_not_requested'))
+        if previous != self.states:
+            self.publish()
+        if errors:
+            raise errors[0]
+
+    def wait(self, predicate, *, server=False, preparing=False):
         while True:
+            if self.competition and server and (self.output_dir / 'result.json').exists():
+                raise PreparationError('startup_failed')
+            if self.competition and preparing and time.monotonic() >= self.deadline:
+                self.check_competition(at_prepare_deadline=True)
+                return
             self.check()
             if predicate():
                 return
@@ -207,9 +270,13 @@ class _SynchronizedStart:
             time.sleep(.05)
 
     def await_run(self, startup_seconds, endpoints=None):
+        if self.competition:
+            # Give both started participants the preparation budget. Docker setup
+            # has its own deadline and a setup timeout has no responsible slot.
+            self.deadline = time.monotonic() + self.policy.seconds
         atomic_json(self.directory / 'prepared.json', endpoints or {})
         self.wait(lambda: all(self.states[slot] == ParticipantState.READY for slot in self.controls)
-                  and (self.directory / 'run.requested').exists())
+                  and (self.directory / 'run.requested').exists(), preparing=True)
         self.deadline = time.monotonic() + startup_seconds
         self.timeout_reason = 'startup_timeout'
         atomic_json(self.directory / 'starting.json', {})
@@ -221,6 +288,7 @@ class _SynchronizedStart:
         for slot in self.policy.legacy_slots:
             self.docker('start', container_ids[slot])
             self.started_slots.append(slot)
+        self.released = True
         self.wait(lambda: (self.output_dir / 'reset').exists(), server=True)
         self.next_inspect = 0.
         self.check()
@@ -242,12 +310,31 @@ def container_memory_peak(pid: int) -> int | None:
         return None
 
 
+def read_server_result(output_dir):
+    # Only the trusted server has this writable, private output directory.
+    output = output_dir / 'result.json'
+    if output.is_symlink() or output.stat().st_size > 1024**2:
+        raise RuntimeError('invalid server result file')
+    return json.loads(output.read_text())
+
+
+def game_completed(result):
+    return (result.get('execution') or {}).get('game_completed') is True
+
+
+def fail_cleanup(result, reason):
+    result['failure_class'] = reason
+    if not game_completed(result):
+        result.update(completed=False, reason=reason, winner_slot=None)
+
+
 def run_match(match, assets, server_image, *, policy=None, agent_commands=None, on_started=None,
               state_dir=None, web_human_socket=None, prepared_images=None, preparation: PreparationPolicy | None = None,
               human_launch: HumanLaunch | None = None):
     """Images and Web Human IPC are trusted host inputs. Agent commands are an operator-only test hook."""
     policy = policy or SandboxPolicy()
     profile = resolve_match(match)
+    competition = profile == COMPETITION_AI_VS_AI
     if (match.sandbox_policy.id, match.sandbox_policy.version) != (policy.id, policy.version):
         raise ValueError('unknown SandboxPolicy reference')
     wall_limit = policy.wall_limit(profile)
@@ -296,6 +383,7 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
     result = {'completed': False, 'reason': 'runtime_error'}
     evidence = []
     observed_states = {}
+    running_oom_slots = set()
     agent_memory_peaks = {}
     prepared_at = running_at = None
     started = time.monotonic()
@@ -305,6 +393,7 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
     temporary = tempfile.TemporaryDirectory(prefix='vz-', dir='/tmp') if state_dir is None else None
     resource_root = Path(temporary.name) if temporary else state_dir / 'resources'
     creation_state = state_dir if state_dir is not None else resource_root
+    output_dir = resource_root / 'results'
     sync = None
     try:
         root = resource_root
@@ -314,10 +403,9 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
             path.mkdir(mode=0o700)
         config = root / 'match.json'
         config.write_text(match.model_dump_json())
-        output_dir = root / 'results'
         output_dir.mkdir(mode=0o700)
         if preparation is not None:
-            sync = _SynchronizedStart(state_dir, preparation, names, output_dir)
+            sync = _SynchronizedStart(state_dir, preparation, names, output_dir, competition=competition)
             sync.publish()
         uid = os.getuid()
         if uid == 0:
@@ -452,11 +540,15 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
             if sync and remaining <= 0:
                 raise TimeoutError('match wall deadline')
             try:
-                if human_launch or policy.action_seconds is not None:
+                if human_launch or competition or policy.action_seconds is not None:
                     records = json.loads(docker('inspect', *active_names,
                                                 timeout=min(30., remaining) if sync else 30.))
                     state, *agents = records
                     observed_states = {record['Name'].lstrip('/'): record['State'] for record in records}
+                    if (competition and state['State']['Running'] and (output_dir / 'running').exists()
+                            and not (output_dir / 'result.json').exists()):
+                        running_oom_slots.update(slot for slot, name in enumerate(names[1:])
+                            if observed_states[name]['OOMKilled'] and not observed_states[name]['Running'])
                     if policy.action_seconds is not None:
                         for participant, record in zip(container_participants, agents):
                             peak = container_memory_peak(record['State']['Pid'])
@@ -496,13 +588,9 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
 
         while time.monotonic() < agent_deadline and agents_finishing():
             time.sleep(.05)
-        # Only the trusted server has this writable, private output directory.
-        output = output_dir / 'result.json'
-        if human_launch and not output.exists() and state['State']['ExitCode'] != 0:
+        if human_launch and not (output_dir / 'result.json').exists() and state['State']['ExitCode'] != 0:
             raise PreparationError('server_crash')
-        if output.is_symlink() or output.stat().st_size > 1024**2:
-            raise RuntimeError('invalid server result file')
-        result = json.loads(output.read_text())
+        result = read_server_result(output_dir)
         pending_slots = (result.get('competition') or {}).get('pending_action_slots', [])
         finish_failure = result.get('failure') or {}
         # A healthy Agent may still be computing an expired action when the game ends.
@@ -513,9 +601,12 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
             observed_states[name] = state
             if (state['OOMKilled'] or state['ExitCode'] != 0
                     or (state['Running'] and not human_finished(name) and name not in finishing_expired)):
-                result.update(completed=False, winner_slot=None)
-                if result['reason'] in ('time_limit', 'frag_limit', 'episode_end'):
-                    result['reason'] = 'container_error'
+                if not game_completed(result):
+                    result.update(completed=False, winner_slot=None)
+                    if result['reason'] in ('time_limit', 'frag_limit', 'episode_end'):
+                        result['reason'] = 'container_error'
+                else:
+                    result['container_finish_error'] = True
     except PreparationError as exc:
         if exc.slot is not None:
             sync.states[exc.slot] = ParticipantState.FAILED
@@ -524,8 +615,10 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
                               ('prepare' if sync.timeout_reason == 'prepare_timeout' else 'startup'),
                               'slot': exc.slot, 'type': exc.reason}}
         if exc.reason == 'startup_failed' and (output_dir / 'result.json').exists():
-            startup = json.loads((output_dir / 'result.json').read_text())
+            startup = read_server_result(output_dir)
             result['cleanup'] = startup.get('cleanup')
+            if competition:
+                result['execution'] = startup.get('execution')
             if startup.get('reason') == 'cleanup_error':
                 result['reason'] = 'cleanup_error'
             if startup.get('failure'):
@@ -534,13 +627,43 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
                 if slot is not None:
                     sync.states[slot] = ParticipantState.FAILED
     except Exception as exc:
-        result = {'completed': False, 'reason': 'wall_timeout' if isinstance(exc, TimeoutError)
-                  else 'runtime_error', 'error': 'InterruptedError' if isinstance(exc, _MatchInterrupted)
-                  else type(exc).__name__, 'detail': str(exc)[:1000]}
+        diagnostic = {'error': 'InterruptedError' if isinstance(exc, _MatchInterrupted)
+                      else type(exc).__name__, 'detail': str(exc)[:1000]}
+        if not game_completed(result) and competition and (output_dir / 'result.json').exists():
+            try:
+                checkpoint = read_server_result(output_dir)
+            except (OSError, RuntimeError, ValueError):
+                pass
+            else:
+                if game_completed(checkpoint):
+                    result = checkpoint
+        result.update(diagnostic)
+        if game_completed(result):
+            result['container_finish_error'] = True
+        else:
+            result.update(completed=False, winner_slot=None,
+                          reason='wall_timeout' if isinstance(exc, TimeoutError) else 'runtime_error')
     finally:
         # Ignore a second termination signal during bounded cleanup.
         for s in previous:
             signal.signal(s, signal.SIG_IGN)
+        if competition:
+            execution = result.get('execution') or {
+                'match_started': (output_dir / 'running').exists(),
+                'game_completed': False, 'participant_failures': []}
+            if not execution['game_completed']:
+                failures = {failure['slot']: failure for failure in execution['participant_failures']}
+                if sync:
+                    failures.update(sync.failures)
+                for slot in running_oom_slots:
+                    failures[slot] = {'slot': slot, 'phase': 'running', 'reason': 'oom'}
+                # Later Docker state can corroborate the slot that already failed.
+                # A bare exit or OOM after teardown began does not add a second slot.
+                for slot, failure in failures.items():
+                    if observed_states.get(names[slot + 1], {}).get('OOMKilled'):
+                        failure['reason'] = 'oom'
+                execution['participant_failures'] = [failures[slot] for slot in sorted(failures)]
+            result['execution'] = execution
         if sync:
             try:
                 sync.close()
@@ -596,7 +719,7 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
                 history_error = True
                 result.setdefault('recording', {}).update(recovery_error=type(exc).__name__,
                                                           recovery_detail=str(exc)[:1000])
-                result.update(completed=False, reason='recording_error', winner_slot=None)
+                fail_cleanup(result, 'recording_error')
             if remaining or history_error:
                 filesystem_remaining.append(str(resource_root))
                 if temporary:
@@ -631,12 +754,15 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
                              } for r in evidence],
                              'verified_containers': [r['Name'] for r in evidence],
                              'container_ids': [r['Id'] for r in evidence]}
-        result['failure_class'] = classify_failure(result, states or observed_states)
-        if result.get('competition') and result['failure_class'] in ('oom', 'agent_crash', 'server_crash'):
-            if result['completed']:
-                result.update(completed=False, reason='container_error', winner_slot=None)
+        result['failure_class'] = (result.get('failure_class') or classify_failure(result, states or observed_states))
+        if game_completed(result) and not result['failure_class']:
+            engine_cleanup = result.get('cleanup') or {}
+            if any(engine_cleanup.get(key) for key in ('errors', 'workers_alive', 'engines_alive', 'owned_ipc_remaining')):
+                result['failure_class'] = 'cleanup_error'
+            elif result.get('container_finish_error'):
+                result['failure_class'] = 'container_error'
         if remaining or filesystem_remaining:
-            result.update(completed=False, reason='cleanup_error', failure_class='cleanup_error', winner_slot=None)
+            fail_cleanup(result, 'cleanup_error')
     return result
 
 

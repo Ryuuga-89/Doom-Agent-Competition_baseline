@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import Field, model_validator
 from vizdoom_battle.game_io import ActionMessage
 from vizdoom_battle.match_config import MatchConfig, Participant, VersionedRef, resolve_match
-from vizdoom_battle.profiles import StrictModel
+from vizdoom_battle.profiles import COMPETITION_AI_VS_AI, StrictModel
 
 
 class Score(StrictModel):
@@ -76,6 +76,10 @@ def formal_result(match: MatchConfig, raw: dict) -> MatchResult:
     winner = raw.get('winner_slot') if completed else None
     profile = resolve_match(match)
     runtime = raw.get('runtime', {})
+    execution = {}
+    if profile == COMPETITION_AI_VS_AI:
+        execution['execution'] = raw.get('execution') or {
+            'match_started': False, 'game_completed': False, 'participant_failures': []}
     recovery = raw.get('recovery') or {}
     if not raw.get('recording') and recovery.get('recording'):
         raw = {**raw, 'recording': {**recovery['recording'], 'partial': True}}
@@ -92,7 +96,7 @@ def formal_result(match: MatchConfig, raw: dict) -> MatchResult:
             'invalid_actions', 'elapsed_seconds', 'pacing', 'failure_class', 'recording', 'reproducibility',
             'agent_profiles', 'competition') if k in raw},
         failure=raw.get('failure') or ({'phase': 'runtime', 'type': raw['error']} if raw.get('error') else None),
-        resources={'controller': raw.get('resources'), 'human': raw.get('human'),
+        resources={**execution, 'controller': raw.get('resources'), 'human': raw.get('human'),
                    'runtime_elapsed_seconds': runtime.get('elapsed_seconds'),
                    'docker_limits': runtime.get('policy'), 'container_usage': runtime.get('agent_memory_peak_bytes') or None,
                    'container_usage_note': 'Agent cgroup v2 memory.peak in bytes by slot when available.',
@@ -104,8 +108,10 @@ def formal_result(match: MatchConfig, raw: dict) -> MatchResult:
                         'oom_killed': state.get('OOMKilled'), 'exit_code': state.get('ExitCode'),
                         'running': state.get('Running'), 'measured_at': 'before_container_removal'}
                        for name, state in runtime.get('states', {}).items()]},
-        cleanup={'engine': raw.get('cleanup'), 'runtime': {k: runtime.get(k) for k in
-                 ('containers_remaining', 'filesystem_remaining')}, 'recovery': recovery_summary if recovery else None,
+        cleanup={'engine': raw.get('cleanup'), 'runtime': {
+                 **{k: runtime.get(k) for k in ('containers_remaining', 'filesystem_remaining')},
+                 **{k: raw[k] for k in ('cleanup_detail', 'container_finish_error', 'participant_state_error') if k in raw}},
+                 'recovery': recovery_summary if recovery else None,
                  'measured_at': 'after_runtime_cleanup_and_orchestrator_recovery'},
         provenance={'resolved_images': runtime.get('resolved_images', []),
                     'profile_id': match.game_profile.id, 'profile_version': match.game_profile.version,

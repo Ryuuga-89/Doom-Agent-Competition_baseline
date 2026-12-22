@@ -20,8 +20,8 @@ from vizdoom_battle.match_config import MatchConfig, resolve_match
 from vizdoom_battle.ownership import StateLock, atomic_json, process_identity, recover_job
 from vizdoom_battle.ownership import RUNTIME, RecoveryUnverified, job_ownership, recovery_jobs, sync_directory
 from vizdoom_battle.participant_control import ParticipantState, PreparationPolicy
-from vizdoom_battle.profiles import StrictModel
-from vizdoom_battle.sandbox import SandboxPolicy, run_match, validate_web_human_socket
+from vizdoom_battle.profiles import COMPETITION_AI_VS_AI, StrictModel
+from vizdoom_battle.sandbox import SandboxPolicy, fail_cleanup, run_match, validate_web_human_socket
 
 
 class Job(StrictModel):
@@ -310,6 +310,8 @@ def run_batch(jobs, assets, server_image, state_dir, *, limits=None, prepared_im
                                 value['ingress_error'] = True
                             else:
                                 value['prepared'] = True
+                                if resolve_match(job.match) == COMPETITION_AI_VS_AI:
+                                    value['deadline'] = time.monotonic() + preparation.seconds + 60
                                 event(job, 'prepared')
                         if human_routes is not None:
                             if human_routes.ingress.failed:
@@ -364,7 +366,7 @@ def run_batch(jobs, assets, server_image, state_dir, *, limits=None, prepared_im
                                 result.setdefault('recording', {}).update(
                                     **recovery['recording'], partial=not result['completed'])
                         if recovery['containers_remaining'] or recovery['filesystem_remaining']:
-                            result.update(completed=False, reason='cleanup_error', failure_class='cleanup_error')
+                            fail_cleanup(result, 'cleanup_error')
                             # Do not release an unaccounted reservation or launch queued work.
                             admission_blocked = True
                         result['match_id'] = job.match.match_id

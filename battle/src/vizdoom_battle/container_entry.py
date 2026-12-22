@@ -12,6 +12,7 @@ from vizdoom_battle.engine_workers import EngineWorkers
 from vizdoom_battle.match_config import MatchConfig, resolve_match
 from vizdoom_battle.match_controller import MatchController
 from vizdoom_battle.ownership import atomic_json
+from vizdoom_battle.profiles import COMPETITION_AI_VS_AI
 from vizdoom_battle.transport import AgentListener, checked_timeout
 from vizdoom_battle.recording import Recorder
 
@@ -39,6 +40,8 @@ def main():
         parser.error(str(exc))
     match = MatchConfig.model_validate_json(Path('/config/match.json').read_text())
     profile = resolve_match(match)
+    competition = profile == COMPETITION_AI_VS_AI
+    result_path = Path('/results/result.json')
     engines = EngineWorkers(profile, Path('/assets'), match.seed, 20.)
     sessions = []
     action_options = {} if args.action_timeout is None else {"action_timeout": args.action_timeout}
@@ -69,14 +72,27 @@ def main():
                 match, profile, tuple(sessions), engines,
                 recorder=Recorder(match.recording, '/results/recordings'),
                 on_reset=(lambda: wait_for_start(args.startup_timeout)) if args.synchronized_start else None,
+                on_start=(lambda: Path('/results/running').touch()) if competition else None,
+                checkpoint=(lambda result: atomic_json(result_path, result.to_payload())) if competition else None,
             ).run().to_payload()
     except Exception as exc:
         result = {'completed': False, 'reason': 'setup_error', 'error': type(exc).__name__}
     finally:
+        cleanup_errors = {}
         for session in sessions:
-            session.close()
-        engines.close()
-    result['cleanup'] = engines.cleanup
+            try:
+                session.close()
+            except Exception as exc:
+                cleanup_errors[f'session_{session.slot}'] = type(exc).__name__
+        try:
+            engines.close()
+        except Exception as exc:
+            cleanup_errors['engine'] = type(exc).__name__
+    result.setdefault('cleanup', {}).update(engines.cleanup)
+    if cleanup_errors:
+        result['cleanup'].setdefault('errors', {}).update(cleanup_errors)
+        if not result.get('execution', {}).get('game_completed'):
+            result.update(completed=False, reason='cleanup_error', winner_slot=None)
     if args.action_timeout is not None:
         action_wait = []
         for session in sessions:
@@ -87,7 +103,7 @@ def main():
                     summary[f'p{pct}'] = round(values[math.ceil(pct * len(values) / 100) - 1], 6)
             action_wait.append(summary)
         result.setdefault('pacing', {})['action_wait_seconds'] = action_wait
-    atomic_json(Path('/results/result.json'), result)
+    atomic_json(result_path, result)
 
 
 if __name__ == '__main__':
