@@ -2,6 +2,7 @@
 
 from contextlib import ExitStack
 import argparse
+import math
 import os
 from pathlib import Path
 import time
@@ -27,16 +28,20 @@ def wait_for_start(timeout):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--startup-timeout', type=float, default=60.)
+    parser.add_argument('--action-timeout', type=float)
     parser.add_argument('--synchronized-start', action='store_true')
     args = parser.parse_args()
     try:
         checked_timeout(args.startup_timeout)
+        if args.action_timeout is not None:
+            checked_timeout(args.action_timeout)
     except ValueError as exc:
         parser.error(str(exc))
     match = MatchConfig.model_validate_json(Path('/config/match.json').read_text())
     profile = resolve_match(match)
     engines = EngineWorkers(profile, Path('/assets'), match.seed, 20.)
     sessions = []
+    action_options = {} if args.action_timeout is None else {"action_timeout": args.action_timeout}
     try:
         with ExitStack() as stack:
             listeners = []
@@ -58,7 +63,8 @@ def main():
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     raise TimeoutError('agent startup deadline')
-                sessions.append(ServerSession(listener.accept(timeout=remaining), match.match_id, profile, slot))
+                sessions.append(ServerSession(listener.accept(timeout=remaining), match.match_id, profile, slot,
+                                              **action_options))
             result = MatchController(
                 match, profile, tuple(sessions), engines,
                 recorder=Recorder(match.recording, '/results/recordings'),
@@ -71,6 +77,16 @@ def main():
             session.close()
         engines.close()
     result['cleanup'] = engines.cleanup
+    if args.action_timeout is not None:
+        action_wait = []
+        for session in sessions:
+            values = sorted(session.action_wait_seconds)
+            summary = {'slot': session.slot, 'samples': len(values)}
+            if values:
+                for pct in (50, 95, 99, 100):
+                    summary[f'p{pct}'] = round(values[math.ceil(pct * len(values) / 100) - 1], 6)
+            action_wait.append(summary)
+        result.setdefault('pacing', {})['action_wait_seconds'] = action_wait
     atomic_json(Path('/results/result.json'), result)
 
 

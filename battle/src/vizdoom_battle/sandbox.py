@@ -35,6 +35,21 @@ class SandboxPolicy(StrictModel):
     pids: int = Field(default=32, ge=16, le=1024)
     wall_seconds: float = Field(default=360., gt=0, le=3600, allow_inf_nan=False)
     startup_seconds: float = Field(default=60., gt=0, le=300, allow_inf_nan=False)
+    action_seconds: float | None = Field(default=None, gt=0, le=60, allow_inf_nan=False)
+    wall_buffer_seconds: float | None = Field(default=None, ge=0, le=3600, allow_inf_nan=False)
+
+    def wall_limit(self, profile) -> float:
+        if self.wall_buffer_seconds is None:
+            return self.wall_seconds
+        if self.action_seconds is None:
+            raise ValueError('a calculated wall limit requires an action deadline')
+        ticks = profile.rules.episode_timeout
+        interval = profile.decision_interval
+        steps = (ticks + interval - 1) // interval
+        seconds = steps * self.action_seconds + self.wall_buffer_seconds
+        if seconds > 3600:
+            raise ValueError('calculated wall limit exceeds 3600 seconds')
+        return seconds
 
     def flags(self, uid, gid, *, server=False):
         return ['--network', 'none', '--ipc', 'private', '--read-only', '--init',
@@ -214,6 +229,19 @@ class _SynchronizedStart:
         self.publish()
 
 
+def container_memory_peak(pid: int) -> int | None:
+    if pid <= 0:
+        return None
+    try:
+        cgroups = Path(f'/proc/{pid}/cgroup').read_text().splitlines()
+        group = next(line[3:] for line in cgroups if line.startswith('0::'))
+        if group == '/':
+            return None
+        return int((Path('/sys/fs/cgroup') / group.lstrip('/') / 'memory.peak').read_text())
+    except (OSError, StopIteration, ValueError):
+        return None
+
+
 def run_match(match, assets, server_image, *, policy=None, agent_commands=None, on_started=None,
               state_dir=None, web_human_socket=None, prepared_images=None, preparation: PreparationPolicy | None = None,
               human_launch: HumanLaunch | None = None):
@@ -222,7 +250,10 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
     profile = resolve_match(match)
     if (match.sandbox_policy.id, match.sandbox_policy.version) != (policy.id, policy.version):
         raise ValueError('unknown SandboxPolicy reference')
-    if profile.pacing == 'realtime' and policy.wall_seconds < profile.rules.episode_timeout / profile.rules.ticrate + 60:
+    wall_limit = policy.wall_limit(profile)
+    if policy.wall_buffer_seconds is not None and preparation is None:
+        raise ValueError('a calculated wall limit requires separate preparation')
+    if profile.pacing == 'realtime' and wall_limit < profile.rules.episode_timeout / profile.rules.ticrate + 60:
         raise ValueError('Realtime wall_seconds requires nominal match duration plus 60 seconds')
     if human_launch is None:
         validate_web_human_socket(match, web_human_socket)
@@ -265,6 +296,8 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
     result = {'completed': False, 'reason': 'runtime_error'}
     evidence = []
     observed_states = {}
+    agent_memory_peaks = {}
+    prepared_at = running_at = None
     started = time.monotonic()
     def interrupted(signum, frame):
         raise _MatchInterrupted(f'signal {signum}')
@@ -318,7 +351,9 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
                    (str(output_dir), '/results', True)]
         def create_server():
             command = ['-m', 'vizdoom_battle.container_entry', '--startup-timeout',
-                       str(policy.startup_seconds if sync else min(policy.startup_seconds, policy.wall_seconds))]
+                       str(policy.startup_seconds if sync else min(policy.startup_seconds, wall_limit))]
+            if policy.action_seconds is not None:
+                command.extend(['--action-timeout', str(policy.action_seconds)])
             if sync:
                 command.append('--synchronized-start')
             return create(0, policy.flags(uid, os.getgid(), server=True) +
@@ -333,7 +368,7 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
                 '--match-id', match.match_id, '--slot', str(slot), '--seed', str(match.seed + slot),
                 '--profile', match.game_profile.id, '--profile-version', match.game_profile.version,
                 # Clientの受信待ちは相手の準備とEngine起動も含む。
-                # Serverが課すINIT/RESET/Actionの10秒期限は変更しない。
+                # Serverの接続と行動の期限はそれぞれ独立している。
                 '--timeout', str(policy.startup_seconds + 40)])
             return policy, command, []
 
@@ -375,13 +410,14 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
                 sync.wait(lambda: sockets_ready(state_dir, human_slots))
                 prepared_endpoints = {'human_containers': {slot: container_ids[slot] for slot in human_slots}}
             sync.await_run(policy.startup_seconds, prepared_endpoints)
+            prepared_at = time.monotonic()
             server_id = create_server()
             sync.check()
             sync.docker('start', server_id)
             sync.await_reset(container_ids)
         else:
             docker('start', server_id)
-            deadline = started + policy.wall_seconds
+            deadline = started + wall_limit
             while not docker('exec', names[0], 'python', '-c',
                              "from pathlib import Path; print(Path('/tmp/ready').exists())") == 'True':
                 if time.monotonic() >= deadline:
@@ -397,7 +433,7 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
             human = subprocess.Popen([
                 sys.executable, '-m', 'vizdoom_battle.web_human_agent',
                 '--parent-pid', str(os.getpid()), '--gateway-socket', str(web_human_socket),
-                '--gateway-timeout', str(min(policy.startup_seconds, policy.wall_seconds)),
+                '--gateway-timeout', str(min(policy.startup_seconds, wall_limit)),
                 '--socket', str(roots[1] / 'uds/agent.sock'),
                 '--match-id', match.match_id, '--profile', profile.id,
                 '--profile-version', profile.version, '--slot', '1',
@@ -408,17 +444,25 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
         if on_started:
             on_started(active_names)
         if sync:
-            deadline = time.monotonic() + policy.wall_seconds
+            running_at = time.monotonic()
+            deadline = running_at + wall_limit
             (output_dir / 'start').touch()
         while True:
             remaining = deadline - time.monotonic()
             if sync and remaining <= 0:
                 raise TimeoutError('match wall deadline')
             try:
-                if human_launch:
-                    records = json.loads(docker('inspect', *active_names, timeout=min(30., remaining)))
+                if human_launch or policy.action_seconds is not None:
+                    records = json.loads(docker('inspect', *active_names,
+                                                timeout=min(30., remaining) if sync else 30.))
                     state, *agents = records
                     observed_states = {record['Name'].lstrip('/'): record['State'] for record in records}
+                    if policy.action_seconds is not None:
+                        for participant, record in zip(container_participants, agents):
+                            peak = container_memory_peak(record['State']['Pid'])
+                            if peak is not None:
+                                slot = str(participant.slot)
+                                agent_memory_peaks[slot] = max(peak, agent_memory_peaks.get(slot, 0))
                 else:
                     state = inspect(names[0], timeout=min(30., remaining)) if sync else inspect(names[0])
             except subprocess.TimeoutExpired as exc:
@@ -563,6 +607,10 @@ def run_match(match, assets, server_image, *, policy=None, agent_commands=None, 
             signal.signal(s, handler)
         result['runtime'] = {'elapsed_seconds': round(time.monotonic() - started, 3),
                              'policy': policy.model_dump(), 'states': states,
+                             'wall_limit_seconds': wall_limit,
+                             'preparation_seconds': round(prepared_at - started, 3) if prepared_at else None,
+                             'startup_seconds': round(running_at - prepared_at, 3) if running_at and prepared_at else None,
+                             'agent_memory_peak_bytes': agent_memory_peaks,
                              'resolved_images': images,
                              'logs': logs,
                              'containers_remaining': remaining,

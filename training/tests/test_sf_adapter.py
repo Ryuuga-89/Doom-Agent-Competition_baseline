@@ -163,3 +163,28 @@ def test_original_scenario_and_rules(monkeypatch):
     assert game.timeout == rules['episode_timeout'] == 8400
     # Fake game is not a DoomGame; do not call VizdoomEnv.close().
     env.game = None
+
+
+def test_competition_profile_infers_at_every_four_tic_observation():
+    competition = requirements(competition=True)
+    game = json.loads((ROOT / 'docs/examples/competition-ai-vs-ai-1.0.0.json').read_text())
+    assert competition['required_io']['decision_interval'] == game['decision_interval'] == 4
+
+    class Policy:
+        def reset(self):
+            self.calls = 0
+
+        def __call__(self, observation):
+            self.calls += 1
+            return [0, 0, 0, 0, 0, 0, 10]
+
+    policy = Policy()
+    adapter = RepeatedPolicy(policy, frameskip=4, decision_interval=4)
+    measurements = {field['name']: 0 for field in competition['required_io']['observation']['measurements']}
+    for tic in (1, 5, 9, 13):
+        adapter.act(tic, bytes(57600), measurements)
+    assert policy.calls == 4
+    with pytest.raises(ValueError, match='consecutive K=4'):
+        adapter.act(14, bytes(57600), measurements)
+    with pytest.raises(ValueError, match='multiple'):
+        RepeatedPolicy(policy, frameskip=2, decision_interval=4)

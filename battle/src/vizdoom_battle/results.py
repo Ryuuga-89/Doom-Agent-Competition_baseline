@@ -74,8 +74,11 @@ def formal_result(match: MatchConfig, raw: dict) -> MatchResult:
         failure=raw.get('failure') or ({'phase': 'runtime', 'type': raw['error']} if raw.get('error') else None),
         resources={'controller': raw.get('resources'), 'human': raw.get('human'),
                    'runtime_elapsed_seconds': runtime.get('elapsed_seconds'),
-                   'docker_limits': runtime.get('policy'), 'container_usage': None,
-                   'container_usage_note': 'No live cgroup usage sampling; limits are not measurements.',
+                   'docker_limits': runtime.get('policy'), 'container_usage': runtime.get('agent_memory_peak_bytes') or None,
+                   'container_usage_note': 'Agent cgroup v2 memory.peak in bytes by slot when available.',
+                   'wall_limit_seconds': runtime.get('wall_limit_seconds'),
+                   'preparation_seconds': runtime.get('preparation_seconds'),
+                   'startup_seconds': runtime.get('startup_seconds'),
                    'container_exit_states': [
                        {'role': 'server' if name.endswith('-server') else ('agent-0' if name.endswith('-a') else 'agent-1'),
                         'oom_killed': state.get('OOMKilled'), 'exit_code': state.get('ExitCode'),

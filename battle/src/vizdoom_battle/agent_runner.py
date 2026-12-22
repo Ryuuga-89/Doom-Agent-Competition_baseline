@@ -2,6 +2,7 @@
 
 import argparse
 from pathlib import Path
+from importlib import import_module
 import random
 from typing import Protocol
 
@@ -127,11 +128,16 @@ def main() -> None:
     parser.add_argument("--slot", required=True, type=int, choices=(0, 1))
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--timeout", type=float, default=5.)
+    parser.add_argument("--agent-module", help="Python module in the Agent image exposing create_agent(seed)")
     args = parser.parse_args()
     with agent_preparation() as ready:
         io = STANDARD_PROFILES.resolve(args.profile, args.profile_version).io_for(args.slot)
-        requirements = AgentRequirements(agent_profile_id="random", agent_profile_version="1.0.0", required_io=io)
-        agent = RandomAgent(args.seed)
+        if args.agent_module:
+            agent = import_module(args.agent_module).create_agent(args.seed)
+        else:
+            agent = RandomAgent(args.seed)
+        profile_id = "submission" if args.agent_module else "random"
+        requirements = AgentRequirements(agent_profile_id=profile_id, agent_profile_version="1.0.0", required_io=io)
         ready()
         AgentRunner(connect(args.socket, args.timeout), args.match_id, requirements, agent).run()
 

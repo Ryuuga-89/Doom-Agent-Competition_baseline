@@ -1,6 +1,7 @@
 """公開I/Oの接続状態。Match ControllerやEngineの進行は含まない。"""
 
 from functools import wraps
+import time
 
 from vizdoom_battle.game_io import ActionResult, PublicObservation, validate_action
 from vizdoom_battle.profiles import AgentRequirements, GameProfile, require_compatible
@@ -53,8 +54,8 @@ class Session:
     def send(self, kind: Kind, value: object) -> None:
         self.connection.send(Message(kind, self.key, self.step, encode_control(value)))
 
-    def receive(self, kind: Kind) -> object:
-        message = self.connection.receive()
+    def receive(self, kind: Kind, *, timeout: float | None = None) -> object:
+        message = self.connection.receive() if timeout is None else self.connection.receive(timeout=timeout)
         if message.match != self.key or message.step != self.step:
             raise ProtocolError("match/step mismatch")
         if message.kind == Kind.ERROR:
@@ -65,8 +66,11 @@ class Session:
 
 
 class ServerSession(Session):
-    def __init__(self, connection: Connection, match_id: str, profile: GameProfile, slot: int):
+    def __init__(self, connection: Connection, match_id: str, profile: GameProfile, slot: int,
+                 *, action_timeout: float | None = None):
         super().__init__(connection, match_id)
+        self.action_timeout = action_timeout
+        self.action_wait_seconds: list[float] = []
         try:
             self.io = profile.io_for(slot)
             validate_wire_io(self.io)
@@ -103,7 +107,13 @@ class ServerSession(Session):
             raise ProtocolError("observation tic sequence mismatch")
         self.connection.send(Message(Kind.OBSERVATION, self.key, self.step,
                                      encode_observation(self.io, observation)))
-        result = validate_action(self.io.action, self.receive(Kind.ACTION))
+        if self.action_timeout is None:
+            value = self.receive(Kind.ACTION)
+        else:
+            started = time.monotonic()
+            value = self.receive(Kind.ACTION, timeout=self.action_timeout)
+            self.action_wait_seconds.append(time.monotonic() - started)
+        result = validate_action(self.io.action, value)
         self.last_tic = observation.tic
         self.step += 1
         return result

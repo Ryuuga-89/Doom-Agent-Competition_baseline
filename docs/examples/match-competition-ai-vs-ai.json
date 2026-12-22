@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "match_id": "example-competition-ai-vs-ai",
+  "game_profile": {
+    "id": "competition-ai-vs-ai",
+    "version": "1.0.0"
+  },
+  "seed": 42,
+  "participants": [
+    {
+      "slot": 0,
+      "id": "participant-0",
+      "kind": "ai",
+      "image": "prepared/example-agent:1"
+    },
+    {
+      "slot": 1,
+      "id": "participant-1",
+      "kind": "ai",
+      "image": "prepared/example-agent:1"
+    }
+  ],
+  "recording": {
+    "actions": false,
+    "observations": false,
+    "events": false,
+    "referee": false,
+    "demos": false,
+    "video": false,
+    "max_bytes": 16777216,
+    "directory": "artifacts/matches"
+  },
+  "sandbox_policy": {
+    "id": "competition-cpu",
+    "version": "1.0.0"
+  }
+}
