@@ -8,31 +8,14 @@ import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-import gymnasium as gym
 import numpy as np
 from sample_factory.algo.utils.rl_utils import make_dones
 from sf_examples.vizdoom.doom.multiplayer.doom_multiagent_wrapper import MultiAgentEnv
 
-from vizdoom_training.duel_env import duel_timelimit
+from vizdoom_training.duel_env import MAX_GAME_SEED, duel_timelimit
 from vizdoom_training.sf_adapter import ACTION_SIZES, validate_sf_action
 from vizdoom_training.sf_policy import CheckpointPolicy
-from vizdoom_training.teacher import NO_OP, make_teacher_duel
-
-
-MAX_GAME_SEED = 2**32 - 2  # Slot 1 also needs to fit in an unsigned 32-bit seed.
-
-
-class _SeededPlayer(gym.Wrapper):
-    def __init__(self, env: gym.Env, game_seed: int):
-        super().__init__(env)
-        self.game_seed = game_seed
-
-    def reset(self, **kwargs):
-        # SF seeds the worker before reset, but Gymnasium's wrappers otherwise pass seed=None
-        # into the first reset, which replaces that seed just before SF creates DoomGame.
-        if not self.unwrapped.initialized:
-            kwargs["seed"] = self.game_seed
-        return self.env.reset(**kwargs)
+from vizdoom_training.teacher import NO_OP, duel_player_seeds, make_teacher_duel
 
 
 def _checkpoint_path(model_dir: Path, explicit: Path | None) -> Path:
@@ -143,24 +126,15 @@ def main() -> None:
         parser.error(str(exc))
 
     try:
-        env = make_teacher_duel(timelimit=timelimit)
+        env = make_teacher_duel(timelimit=timelimit, game_seed=args.game_seed)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
-    make_player = env.make_env_func
-    players = {}
-
-    def make_seeded_player(player_id: int) -> _SeededPlayer:
-        player = _SeededPlayer(make_player(player_id), args.game_seed + player_id)
-        players[player_id] = player.unwrapped
-        return player
-
-    env.make_env_func = make_seeded_player
     try:
         episodes = play_episodes(
             env, policy, slot=args.slot, opponent=args.opponent, opponent_seed=args.opponent_seed,
             episodes=args.episodes, max_decisions=args.max_decisions,
         )
-        player_seeds = [players[slot].game.get_seed() for slot in range(env.num_agents)]
+        player_seeds = duel_player_seeds(env)
     finally:
         env.close()
 

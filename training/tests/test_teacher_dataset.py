@@ -11,6 +11,7 @@ pytest.importorskip("sample_factory")
 from vizdoom_training import collect_teacher
 from vizdoom_training.duel_dataset import DuelDataset
 from vizdoom_training.teacher import HeadingTeacher, NO_OP, make_teacher_duel
+from sf_examples.vizdoom.doom.multiplayer.doom_multiagent import VizdoomEnvMultiplayer
 
 
 ARRAY_NAMES = {
@@ -82,6 +83,7 @@ def test_collection_copies_reused_buffers_and_tracks_joint_episode_end(monkeypat
     dataset = collect_teacher.collect_teacher_dataset(HeadingTeacher(), slot=0, steps=3)
     arrays = dataset.arrays
     assert env.closed
+    assert dataset.metadata["player_seeds"] == [None, None]
     np.testing.assert_array_equal(arrays["obs"][:, 0, 0, 0], [0, 1, 2])
     np.testing.assert_array_equal(arrays["measurements"][:, 0], [0.0, 1.0, 2.0])
     np.testing.assert_array_equal(arrays["actions"], [(*NO_OP[:-1], 0)] * 3)
@@ -100,6 +102,14 @@ def test_collection_copies_reused_buffers_and_tracks_joint_episode_end(monkeypat
 def test_real_duel_dataset_round_trip(slot, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     executed = []
+    engine_seeds = {}
+    initialize = VizdoomEnvMultiplayer._game_init
+
+    def record_engine_seed(player, **kwargs):
+        initialize(player, **kwargs)
+        engine_seeds[player.player_id] = player.game.get_seed()
+
+    monkeypatch.setattr(VizdoomEnvMultiplayer, "_game_init", record_engine_seed)
 
     def observe_actions(**options):
         env = make_teacher_duel(**options)
@@ -139,13 +149,13 @@ def test_real_duel_dataset_round_trip(slot, tmp_path, monkeypatch):
             return opponent_action
 
     dataset = collect_teacher.collect_teacher_dataset(
-        AuditedTeacher(), slot=slot, steps=16, opponent=MovingOpponent(), timelimit=0.02
+        AuditedTeacher(), slot=slot, steps=16, opponent=MovingOpponent(), timelimit=0.02, game_seed=42
     )
     path = tmp_path / "demonstrations.npz"
     dataset.save(path)
     reloaded = DuelDataset.load(path)
     assert reloaded.metadata == dataset.metadata
-    assert reloaded.metadata["player_seeds"] == [0, 1]
+    assert reloaded.metadata["player_seeds"] == [engine_seeds[0], engine_seeds[1]] == [42, 43]
     assert reloaded.metadata["frame_skip"] == 4
     with np.load(path, allow_pickle=False) as archive:
         assert set(archive.files) == ARRAY_NAMES | {"metadata"}

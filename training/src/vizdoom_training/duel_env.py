@@ -11,13 +11,31 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
+import gymnasium as gym
+from numpy.random import SeedSequence
 import vizdoom
 from sample_factory.utils.utils import log
 from sf_examples.vizdoom.doom import doom_utils
+from sf_examples.vizdoom.doom.multiplayer.doom_multiagent_wrapper import MultiAgentEnv
 
 
 DUEL = "doom_duel"
 MAX_EPISODE_TICS = 2**30 - 1  # Limit of the patched engine's multiplayer episode clock.
+_SEED_MODULUS = 2**32
+MAX_GAME_SEED = _SEED_MODULUS - 2  # Leave room for slot 1 in Teacher and basic evaluation.
+
+
+class _SeededPlayer(gym.Wrapper):
+    def __init__(self, env: gym.Env, game_seed: int):
+        super().__init__(env)
+        self.game_seed = game_seed
+
+    def reset(self, **kwargs):
+        # SF's seed() precedes the wrappers' first reset(seed=None). Set the
+        # seed here before DoomGame is created, then leave new_episode to SF.
+        if not self.unwrapped.initialized:
+            kwargs["seed"] = self.game_seed
+        return self.env.reset(**kwargs)
 
 
 def duel_timelimit(minutes: float | None) -> float:
@@ -89,7 +107,30 @@ def prepare_duel():
         yield partial(_make_duel, spec), record
 
 
-def _make_duel(spec, env_name, cfg, env_config, render_mode=None, **kwargs):
+def _make_duel(spec, env_name, cfg, env_config, render_mode=None, *, game_seed=None, players=None, **kwargs):
     # Sample Factory can replace cfg with values from a checkpoint before creating the env.
     duel_timelimit(cfg.timelimit)
-    return doom_utils.make_doom_env_from_spec(spec, env_name, cfg, env_config, render_mode, **kwargs)
+    if game_seed is None and cfg.get("seed") is not None:
+        coordinates = env_config or {}
+        entropy = [cfg.seed, coordinates.get("worker_index", 0), coordinates.get("vector_index", 0)]
+        game_seed = int(SeedSequence(entropy).generate_state(1)[0])
+    env = doom_utils.make_doom_env_from_spec(spec, env_name, cfg, env_config, render_mode, **kwargs)
+    if game_seed is None and players is None:
+        return env
+
+    def prepare_player(player, slot):
+        if players is not None:
+            players[slot] = player.unwrapped
+        if game_seed is not None:
+            player = _SeededPlayer(player, (game_seed + slot) % _SEED_MODULUS)
+        return player
+
+    if isinstance(env, MultiAgentEnv):
+        make_player = env.make_env_func
+
+        def make_seeded_player(player_id):
+            return prepare_player(make_player(player_id), player_id)
+
+        env.make_env_func = make_seeded_player
+        return env
+    return prepare_player(env, 0)

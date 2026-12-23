@@ -134,6 +134,8 @@ uv run --project "$TRAINING_DIR" --locked --no-sync python -m vizdoom_training.t
 
 [Sample Factory のパラメーター一覧](https://www.samplefactory.dev/02-configuration/cfg-params/) · [実測記録](../docs/validation/issue40/README.md)
 
+`--seed` を指定すると、各 worker・vector・slot の初回 ViZDoom seed を実効設定から導出します。再開時は Sample Factory がチェックポイントと CLI から決めた seed を使います。省略時は Sample Factory の既定動作に従います。
+
 ## Teacher の試作例を実行する
 
 この例は Teacher が自分の向き（`ANGLE`）を使って旋回し、もう一方が無操作で進む短い対戦です。Student の観測は標準の `obs` と `measurements` です。各プレイヤーの内部情報は、同じ意思決定時点で Teacher の `act` に別引数として渡します。
@@ -198,7 +200,7 @@ PY
 | `terminated`、`truncated` | 行動後の、収集スロットの Sample Factory 終了フラグ |
 | `episode_end` | 両スロットが終了し、環境が自動リセットした境界 |
 
-最終エピソードは途中で終わることがあります。時系列学習では `episode_id` が変わる箇所とファイル境界で系列を分けます。メタデータには環境・依存のバージョン・frame skip・各スロットのエンジン seed・試合時間を収録します。
+最終エピソードは途中で終わることがあります。時系列学習では `episode_id` が変わる箇所とファイル境界で系列を分けます。Teacher と収集の `--game-seed` は slot 0 の初回 seed を指定し、slot 1 はその値に1を加えます。既定値は0です。`player_seeds` には初回リセット後に ViZDoom から取得した値をスロット順に記録します。取得できなかった値は `null` です。
 
 `collect_teacher_dataset(teacher, slot=1, steps=16, opponent=opponent)` を Python から呼び出して、Teacher と対戦相手を差し替えられます。`opponent` は `reset()` と `__call__(observation)` を持ち、標準7成分の整数行動を返します。省略時の対戦相手は無操作です。 [Collector の実装](src/vizdoom_training/collect_teacher.py) · [検証記録](../docs/validation/issue42/README.md)
 

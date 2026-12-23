@@ -4,11 +4,44 @@ from pathlib import Path
 import pytest
 
 pytest.importorskip("sample_factory")
+import gymnasium as gym
 import vizdoom
 from sample_factory.utils.attr_dict import AttrDict
+from sf_examples.vizdoom.doom.multiplayer.doom_multiagent_wrapper import MultiAgentEnv
 
 from vizdoom_training import train_duel
 from vizdoom_training.duel_env import MAX_EPISODE_TICS, _make_duel, duel_timelimit, prepare_duel
+
+
+def test_factory_seeds_only_the_first_reset_for_each_worker_vector_and_slot(monkeypatch):
+    class Player(gym.Env):
+        initialized = False
+
+        def reset(self, *, seed=None, options=None):
+            self.initialized = True
+            return seed
+
+    def make_env(*args, **kwargs):
+        env = object.__new__(MultiAgentEnv)
+        env.make_env_func = lambda player_id: Player()
+        return env
+
+    monkeypatch.setattr("vizdoom_training.duel_env.doom_utils.make_doom_env_from_spec", make_env)
+
+    def initial_seeds(base, worker=0, vector=0):
+        cfg = AttrDict(timelimit=None, seed=base)
+        env = _make_duel(None, "doom_duel", cfg, AttrDict(worker_index=worker, vector_index=vector))
+        players = [env.make_env_func(slot) for slot in (0, 1)]
+        seeds = [player.reset(seed=None) for player in players]
+        assert [player.reset(seed=None) for player in players] == [None, None]
+        return seeds
+
+    initial = initial_seeds(42)
+    assert initial_seeds(42) == initial
+    streams = initial + initial_seeds(43) + initial_seeds(42, worker=1) + initial_seeds(42, vector=1)
+    assert len(set(streams)) == len(streams)
+    assert all(type(seed) is int and 0 <= seed < 2**32 for seed in streams)
+    assert initial_seeds(None) == [None, None]
 
 
 @pytest.mark.parametrize(("minutes", "expected"), [

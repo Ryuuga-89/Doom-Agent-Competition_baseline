@@ -28,13 +28,15 @@ def collect_teacher_dataset(
     steps: int,
     opponent: Opponent | None = None,
     timelimit: float | None = None,
+    game_seed: int = 0,
 ) -> DuelDataset:
     """Record one row per decision for slot 0 or 1, including incomplete episodes."""
     if slot not in (0, 1) or steps < 1:
         raise ValueError("expected slot 0 or 1 and a positive number of steps")
     timelimit = duel_timelimit(timelimit)
-    env = make_teacher_duel(timelimit=timelimit)
+    env = make_teacher_duel(timelimit=timelimit, game_seed=game_seed)
     try:
+        observations, _ = env.reset()
         dataset = DuelDataset.allocate(steps, {
             "environment": "doom_duel",
             "scenario": "ssl2.cfg",
@@ -50,7 +52,6 @@ def collect_teacher_dataset(
         arrays = dataset.arrays
         arrays["slot"].fill(slot)
         opponent_slot = 1 - slot
-        observations, _ = env.reset()
         episode_id = step = 0
 
         for index in range(steps):
@@ -93,6 +94,7 @@ def main() -> None:
     parser.add_argument("--slot", type=int, choices=(0, 1), default=0)
     parser.add_argument("--steps", type=int, default=16)
     parser.add_argument("--timelimit", type=float, help="match time limit in minutes")
+    parser.add_argument("--game-seed", type=int, default=0, help="initial Doom seed for slot 0 (slot 1 uses seed + 1)")
     args = parser.parse_args()
     if args.steps < 1:
         parser.error("--steps must be positive")
@@ -101,7 +103,7 @@ def main() -> None:
 
     try:
         dataset = collect_teacher_dataset(
-            HeadingTeacher(), slot=args.slot, steps=args.steps, timelimit=args.timelimit
+            HeadingTeacher(), slot=args.slot, steps=args.steps, timelimit=args.timelimit, game_seed=args.game_seed,
         )
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
