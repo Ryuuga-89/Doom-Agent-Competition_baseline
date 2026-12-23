@@ -8,12 +8,9 @@ import pytest
 np = pytest.importorskip("numpy")
 pytest.importorskip("sample_factory")
 import vizdoom
-from sample_factory.utils.attr_dict import AttrDict
-from sf_examples.vizdoom.doom.doom_params import default_doom_cfg
-from sf_examples.vizdoom.doom.doom_utils import make_doom_env
 
 from vizdoom_training.sf_adapter import ACTION_SIZES, policy_observation, requirements
-from vizdoom_training.teacher import HeadingTeacher, NO_OP, run_teacher_demo
+from vizdoom_training.teacher import HeadingTeacher, NO_OP, make_teacher_duel, run_teacher_demo
 
 
 def test_heading_uses_privileged_info_of_selected_slot():
@@ -38,9 +35,7 @@ def test_invalid_teacher_action_is_rejected_before_engine_step():
 @pytest.mark.parametrize("slot", (0, 1))
 def test_replacement_teacher_in_real_duel(slot, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    cfg = default_doom_cfg(env="doom_duel")
-    cfg.timelimit = 0.02  # 42 tics, so this test crosses an automatic episode reset.
-    env = make_doom_env("doom_duel", cfg, AttrDict(worker_index=0, vector_index=0))
+    env = make_teacher_duel(timelimit=0.02)  # 42 tics, including an automatic reset in 16 decisions.
     players = {}
     make_player = env.make_env_func
 

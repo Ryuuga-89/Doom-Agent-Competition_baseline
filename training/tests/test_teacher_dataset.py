@@ -43,6 +43,7 @@ def test_collection_copies_reused_buffers_and_tracks_joint_episode_end(monkeypat
     class ReusingDuel:
         skip_frames = 4
         env_config = SimpleNamespace(worker_index=0, vector_index=0)
+        doom_duel_engine = {"path": "/engine/vizdoom-battle", "sha256": "a" * 64}
 
         def __init__(self):
             self.observations = [

@@ -2,14 +2,15 @@
 
 import argparse
 from collections.abc import Iterable, Mapping, Sequence
+from contextlib import ExitStack
 from typing import Any, Protocol
 
 import numpy as np
 from sample_factory.utils.attr_dict import AttrDict
 from sf_examples.vizdoom.doom.doom_params import default_doom_cfg
-from sf_examples.vizdoom.doom.doom_utils import make_doom_env
 from sf_examples.vizdoom.doom.multiplayer.doom_multiagent_wrapper import MultiAgentEnv
 
+from vizdoom_training.duel_env import DUEL, duel_timelimit, prepare_duel
 from vizdoom_training.sf_adapter import validate_sf_action
 
 
@@ -50,9 +51,17 @@ class HeadingTeacher:
 
 def make_teacher_duel(*, timelimit: float | None = None) -> MultiAgentEnv:
     """Create the standard two-player training environment."""
-    cfg = default_doom_cfg(env="doom_duel")
+    duel_timelimit(timelimit)
+    cfg = default_doom_cfg(env=DUEL)
     cfg.timelimit = timelimit
-    return make_doom_env("doom_duel", cfg, AttrDict(worker_index=0, vector_index=0))
+    with ExitStack() as resources:
+        make_env, engine = resources.enter_context(prepare_duel())
+        env = make_env(DUEL, cfg, AttrDict(worker_index=0, vector_index=0))
+        env.doom_duel_engine = engine
+        # Let SF stop both workers before removing the scenario they use at reset.
+        resources.callback(env.close)
+        env.close = resources.pop_all().close
+    return env
 
 
 def duel_player_seeds(env: MultiAgentEnv) -> list[int]:
@@ -96,7 +105,10 @@ def main() -> None:
     if args.steps < 1:
         parser.error("--steps must be positive")
 
-    env = make_teacher_duel()
+    try:
+        env = make_teacher_duel()
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     try:
         episodes = run_teacher_demo(env, HeadingTeacher(), slot=args.slot, steps=args.steps)
     finally:
