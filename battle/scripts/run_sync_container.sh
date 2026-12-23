@@ -11,7 +11,7 @@ if [[ "$python_root" == / || "$python_root" == /usr ]]; then
   echo 'Use a uv-managed Python interpreter for this PoC container probe.' >&2
   exit 2
 fi
-read -r run_id < /proc/sys/kernel/random/uuid
+run_id=$(uv run --locked python -c 'from uuid import uuid4; print(uuid4())')
 container_name="vizdoom-sync-poc-$run_id"
 image=ubuntu:24.04
 environment=()
