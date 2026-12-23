@@ -410,8 +410,9 @@ def test_competition_rounds_yaw_symmetrically(assets, patched_workers, interval)
         engines.close()
 
 
-def test_competition_applies_fixed_turns_through_full_match(assets, patched_workers):
-    profile = COMPETITION_AI_VS_AI
+@pytest.mark.parametrize("interval", [1, 4])
+def test_competition_applies_fixed_turns_through_full_match(assets, patched_workers, interval):
+    profile = COMPETITION_AI_VS_AI.model_copy(update={"decision_interval": interval})
     series = []
     for _ in range(2):
         engines = patched_workers(profile, assets, 42)
@@ -420,22 +421,23 @@ def test_competition_applies_fixed_turns_through_full_match(assets, patched_work
             start = frames[0].tic
             angles = []
             for tick in range(profile.rules.episode_timeout):
-                decision, offset = divmod(tick, profile.decision_interval)
+                decision, offset = divmod(tick, interval)
                 turns = (3., -7.) if decision % 2 == 0 else (-11., 5.)
                 actions = tuple(SafeAction((0,) * 7, turn, 0) for turn in turns)
-                update = offset == profile.decision_interval - 1
+                update = offset == interval - 1
                 frames = engines.advance(actions, update)
                 assert all(f.tic == start + tick + 1 and not f.dead for f in frames)
                 if update:
                     current = tuple(f.diagnostic[2] for f in frames)
                     # The engine has a level-start movement freeze. Check each
-                    # subsequent decision against the four actual angle increments.
-                    if decision >= 2:
+                    # subsequent decision against the angle increments for that block.
+                    if tick + 1 >= 12:
                         for before, after, turn in zip(angles[-1], current, turns, strict=True):
                             change = (after - before + 180) % 360 - 180
-                            assert change == pytest.approx(-4 * turn, abs=.03), (tick, before, after, turn)
+                            assert change == pytest.approx(-interval * turn, abs=.0075 * interval), (
+                                tick, before, after, turn)
                     angles.append(current)
-            assert len(angles) == 1050
+            assert len(angles) == profile.rules.episode_timeout // interval
             assert all(f.finished and f.timeout for f in frames)
             series.append(angles)
         finally:
