@@ -7,15 +7,49 @@
 +	if (!resendOnly && (!*viz_controlled || *viz_async))
 --- a/src/vizdoom/src/g_game.cpp
 +++ b/src/vizdoom/src/g_game.cpp
-@@ -1534 +1534 @@
+@@ -1475 +1475,2 @@
+-	z += P_PointInSector (x, y)->floorplane.ZatPoint (x, y);
++	const sector_t *sector = P_PointInSector (x, y);
++	z += sector->floorplane.ZatPoint (x, y);
+@@ -1478,0 +1480,12 @@
++		const PClass *cls = players[playernum].cls;
++		if (cls == NULL && PlayerClasses.Size() == 1)
++			cls = PlayerClasses[0].Type;
++		const AActor *pawn = deathmatch && cls != NULL ? GetDefaultByType(cls) : NULL;
++		// The ordinary floor spawn lets us predict the same box used by
++		// P_PlayerStartStomp without spawning an actor or choosing a random class.
++		const bool ordinaryFloor = pawn != NULL && !(level.flags & LEVEL_USEPLAYERSTARTZ) &&
++			!(pawn->flags & MF_SPAWNCEILING) && !(pawn->flags2 & MF2_SPAWNFLOAT) &&
++			sector->e->XFloor.ffloors.Size() == 0 &&
++			sector->floorplane.a == 0 && sector->floorplane.b == 0 &&
++			sector->ceilingplane.a == 0 && sector->ceilingplane.b == 0 &&
++			z + pawn->height <= sector->ceilingplane.ZatPoint(x, y);
+@@ -1480 +1493,5 @@
+-			if (players[i].mo && players[i].mo->X() == x && players[i].mo->Y() == y)
++		{
++			const AActor *other = players[i].mo;
++			if (other == NULL)
++				continue;
++			if (other->X() == x && other->Y() == y)
+@@ -1481,0 +1499,9 @@
++			if (ordinaryFloor && other->Sector == sector && (other->flags & MF_SHOOTABLE) &&
++				z <= other->Top() && z + pawn->height >= other->Z() &&
++				z + pawn->height <= other->ceilingz)
++			{
++				const fixed_t blockdist = pawn->radius + other->radius;
++				if (abs(other->X() - x) < blockdist && abs(other->Y() - y) < blockdist)
++					return false;
++			}
++		}
+@@ -1534 +1560 @@
 -static FPlayerStart *SelectFarthestDeathmatchSpot (size_t selections)
 +static FPlayerStart *SelectFarthestDeathmatchSpot (int playernum, size_t selections)
-@@ -1544 +1544,3 @@
+@@ -1544 +1570,3 @@
 -		if (distance > bestdistance)
 +		// Distance alone is not a collision check. A diagonally overlapping
 +		// start can rank above a clear one, including during simultaneous reborns.
 +		if (distance > bestdistance && G_CheckSpot(playernum, &deathmatchstarts[i]))
-@@ -1586 +1588 @@
+@@ -1586 +1614 @@
 -		spot = SelectFarthestDeathmatchSpot (selections);
 +		spot = SelectFarthestDeathmatchSpot (playernum, selections);
 --- a/src/vizdoom/src/p_mobj.cpp

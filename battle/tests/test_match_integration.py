@@ -334,6 +334,27 @@ def test_competition_initial_spawns_are_clear(assets, patched_workers, seed):
         engines.close()
 
 
+def nearby_spawns(assets, destination):
+    # The diagonal spot overlaps the slot at (-1248, -608), while the
+    # spot 36 units along X does not.
+    starts = ((-1248, -608, 45), (-1217, -577, 225), (-1212, -608, 225))
+    config = COMPETITION_AI_VS_AI.model_dump(mode="json")
+    config["scenario"]["wad_sha256"] = combat_assets(assets, destination, starts)
+    return config
+
+
+def test_initial_spawn_avoids_overlapping_start(assets, patched_workers, tmp_path):
+    directory = tmp_path / "nearby-starts"
+    profile = GameProfile.model_validate(nearby_spawns(assets, directory))
+    engines = patched_workers(profile, directory, 49)
+    try:
+        frames = engines.start()
+        assert all(not f.dead and f.diagnostic[3] == 100 for f in frames)
+        assert [f.diagnostic[:2] for f in frames] == [(-1248, -608), (-1212, -608)]
+    finally:
+        engines.close()
+
+
 def test_competition_applies_fixed_turns_through_full_match(assets, patched_workers):
     profile = COMPETITION_AI_VS_AI
     series = []
@@ -371,15 +392,15 @@ def test_competition_applies_fixed_turns_through_full_match(assets, patched_work
 
 @pytest.mark.parametrize("overlapping_starts", [False, True])
 def test_simultaneous_respawn_prefers_clear_start(assets, patched_workers, tmp_path, overlapping_starts):
-    config = COMPETITION_AI_VS_AI.model_dump(mode="json")
-    config.update(id="test-simultaneous-respawn", decision_interval=1)
     if overlapping_starts:
         # From (-1248, -608), the diagonal start is farther on the engine's
         # distance metric but the two player collision boxes still overlap.
-        starts = ((-1248, -608, 45), (-1217, -577, 225), (-1212, -608, 225))
         directory = tmp_path / "close-starts"
-        config["scenario"]["wad_sha256"] = combat_assets(assets, directory, starts)
+        config = nearby_spawns(assets, directory)
         assets = directory
+    else:
+        config = COMPETITION_AI_VS_AI.model_dump(mode="json")
+    config.update(id="test-simultaneous-respawn", decision_interval=1)
     profile = GameProfile.model_validate(config)
     engines = patched_workers(profile, assets, 44)
     noop = SafeAction((0,) * 7, 0., 0)
