@@ -1,6 +1,7 @@
 from contextlib import nullcontext
-from hashlib import sha256
+from hashlib import file_digest
 from pathlib import Path
+import sys
 
 import pytest
 
@@ -96,10 +97,10 @@ def test_pruned_wheel_rejects_stock_copy(tmp_path, monkeypatch):
     stock = tmp_path / "vizdoom"
     monkeypatch.setattr(vizdoom, "exe_path", str(stock))
     stock_copy = tmp_path / "vizdoom-battle"
-    payload = b"\x7fELFstock"
-    stock_copy.write_bytes(payload)
-    stock_copy.chmod(0o755)
-    stock.with_name("vizdoom-stock.sha256").write_text(sha256(payload).hexdigest() + "\n")
+    stock_copy.symlink_to(sys.executable)
+    with stock_copy.open("rb") as stream:
+        stock_sha256 = file_digest(stream, "sha256").hexdigest()
+    stock.with_name("vizdoom-stock.sha256").write_text(stock_sha256 + "\n")
     monkeypatch.setenv("BATTLE_VIZDOOM_PATH", str(stock_copy))
     with pytest.raises(ValueError, match="matches stock ViZDoom"), prepare_duel():
         pytest.fail("started with stock ViZDoom")

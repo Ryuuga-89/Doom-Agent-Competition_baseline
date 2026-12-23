@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import shutil
 import struct
+import sys
 import time
 import pytest
 
@@ -311,8 +312,7 @@ def test_pruned_wheel_checks_stock_fingerprint(tmp_path, monkeypatch):
     stock.with_name("vizdoom-stock.sha256").write_text(hashlib.sha256(b"stock").hexdigest() + "\n")
 
     patched = tmp_path / "vizdoom-battle"
-    patched.write_bytes(b"patched")
-    patched.chmod(0o755)
+    patched.symlink_to(sys.executable)
     monkeypatch.delenv("BATTLE_VIZDOOM_PATH", raising=False)
     assert _battle_engine_path() == patched
 
