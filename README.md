@@ -2,12 +2,13 @@
 
 ViZDoomを題材に、独立した**対戦・評価基盤（Battle Platform）**と**ゲームAI学習基盤（Training Platform）**を開発するプロジェクト。
 
+このリポジトリはDoom Agent Competitionの参加者配布用です。初めて提出する場合は、[提出形式とZIPの作り方](docs/competition.md)を参照してください。
+
 Battleは準備済みAI同士、人間とAI、人間同士の対戦を実行できます。人間はブラウザで操作します。
 
 - **AI 同士の対戦・評価**は、準備済み Agent イメージを指定して実行できます。 [評価 CLI・Python API](docs/evaluation.md)
 - **人間が参加する対戦**では、信頼済みホストが試合を起動し、ブラウザは試合・参加枠専用の URL と招待で参加します。 [Web Human Quickstart](web/README.md#quickstart)
 - **AI の学習・基本評価**は、Training の標準 `doom_duel` 環境で実行できます。 [Training Quickstart](training/README.md#quickstart)
-- **大会提出 ZIP**は、学習済み Sample Factory チェックポイントまたは独自 Python Agent から作成できます。 [提出形式と作成手順](docs/competition.md)
 
 ## アーキテクチャと責務
 
