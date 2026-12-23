@@ -1,19 +1,206 @@
 --- a/src/vizdoom/src/d_net.cpp
 +++ b/src/vizdoom/src/d_net.cpp
-@@ -1305 +1305,3 @@
+@@ -63,0 +64 @@
++#include <chrono>
+@@ -117,0 +119,14 @@
++using NetRetryClock = std::chrono::steady_clock;
++static const auto syncRequestInterval = std::chrono::milliseconds(50);
++static const auto syncReplyInterval = std::chrono::milliseconds(40);
++static NetRetryClock::time_point syncNextRequest;
++static NetRetryClock::time_point syncNextReply[MAXNETNODES];
++
++static void Net_SendTics(bool resendOnly, int retryNode = 0, int retryFrom = 0, bool request = false);
++
++bool Net_UsesSyncResends()
++{
++	return *viz_controlled && !*viz_async && netgame && !demoplayback && !singletics &&
++		ticdup > 0 && doomcom.numnodes > 1;
++}
++
+@@ -336,0 +352,3 @@
++	syncNextRequest = {};
++	for (auto &next : syncNextReply)
++		next = {};
+@@ -765,0 +784,2 @@
++	unsigned int retryNodes = 0;
++	int retryFrom[MAXNETNODES];
+@@ -878 +898,15 @@
+-		if (resendcount[netnode] <= 0 && (netbuffer[0] & NCMD_RETRANSMIT))
++		if ((netbuffer[0] & NCMD_RETRANSMIT) && Net_UsesSyncResends())
++		{
++			// Use the existing low-byte expansion and keep the current, possibly
++			// incomplete special-command slot out of the retained window.
++			const int from = ExpandTics(retransmitfrom);
++			const int age = maketic / ticdup - from;
++			if (netnode != 0 && nodeingame[netnode] && from >= 0 && age > 0 && age < BACKUPTICS)
++			{
++				const unsigned int bit = 1u << netnode;
++				if (!(retryNodes & bit) || from < retryFrom[netnode])
++					retryFrom[netnode] = from;
++				retryNodes |= bit;
++			}
++		}
++		else if (resendcount[netnode] <= 0 && (netbuffer[0] & NCMD_RETRANSMIT))
+@@ -936,0 +971,14 @@
++
++	// Wait until parsing has finished before reusing the shared packet buffer.
++	if (retryNodes != 0)
++	{
++		const auto now = NetRetryClock::now();
++		for (int i = 1; i < doomcom.numnodes; ++i)
++		{
++			if ((retryNodes & (1u << i)) && nodeingame[i] && now >= syncNextReply[i])
++			{
++				syncNextReply[i] = now + syncReplyInterval;
++				Net_SendTics(true, i, retryFrom[i]);
++			}
++		}
++	}
+@@ -940,3 +988 @@
+-// NetUpdate
+-// Builds ticcmds for console player,
+-// sends out a packet
++// Build ticcmds for the console player when the game clock has advanced.
+@@ -947 +993 @@
+-void NetUpdate (void)
++static bool Net_BuildTics (bool &resendOnly)
+@@ -952 +997,0 @@
+-	int		lowtic;
+@@ -955,4 +1000 @@
+-	int 	i,j;
+-	int 	realstart;
+-	BYTE	*cmddata;
+-	bool	resendOnly;
++	int 	i;
+@@ -963 +1005 @@
+-		return;
++		return false;
+@@ -975 +1017 @@
+-		return;
++		return false;
+@@ -1078 +1120 @@
+-		return; 		// singletic update is synchronous
++		return false; 		// singletic update is synchronous
+@@ -1083 +1125 @@
+-		return;			// Don't touch netcmd data while playing a demo, as it'll already exist.
++		return false;			// Don't touch netcmd data while playing a demo, as it'll already exist.
+@@ -1088,0 +1131,7 @@
++	return true;
++}
++
++static void Net_SendTics(bool resendOnly, int retryNode, int retryFrom, bool request)
++{
++	int i, j, lowtic, realstart;
++	BYTE *cmddata;
+@@ -1112 +1161 @@
+-				if (nodejustleft[j])
++				if (retryNode == 0 && nodejustleft[j])
+@@ -1136 +1185 @@
+-		if (!nodeingame[i])
++		if (!nodeingame[i] || (retryNode != 0 && i != retryNode))
+@@ -1147 +1196,2 @@
+-		if (resendOnly && resendcount[i] <= 0 && !remoteresend[i] && nettics[i])
++		const bool requestResend = retryNode != 0 ? request : remoteresend[i] && !Net_UsesSyncResends();
++		if (retryNode == 0 && resendOnly && resendcount[i] <= 0 && !requestResend && nettics[i])
+@@ -1158 +1207,0 @@
+-		netbuffer[1] = realstart = resendto[i];
+@@ -1174,0 +1224,4 @@
++		realstart = resendto[i];
++		if (retryNode != 0)
++			realstart = request ? lowtic : retryFrom;
++		netbuffer[1] = realstart;
+@@ -1179 +1232 @@
+-		switch (net_extratic)
++		if (retryNode == 0)
+@@ -1181,5 +1234,8 @@
+-		case 0:
+-		default:
+-			resendto[i] = lowtic; break;
+-		case 1: resendto[i] = MAX(0, lowtic - 1); break;
+-		case 2: resendto[i] = nettics[i]; break;
++			switch (net_extratic)
++			{
++			case 0:
++			default:
++				resendto[i] = lowtic; break;
++			case 1: resendto[i] = MAX(0, lowtic - 1); break;
++			case 2: resendto[i] = nettics[i]; break;
++			}
+@@ -1188,2 +1244 @@
+-		if (numtics == 0 && resendOnly && !remoteresend[i] && nettics[i])
+-		{
++		if (numtics == 0 && !requestResend && (retryNode != 0 || (resendOnly && nettics[i])))
+@@ -1191 +1245,0 @@
+-		}
+@@ -1193 +1247 @@
+-		if (remoteresend[i])
++		if (requestResend)
+@@ -1300,0 +1355,9 @@
++}
++
++void NetUpdate (void)
++{
++	bool resendOnly;
++	if (!Net_BuildTics(resendOnly))
++		return;
++
++	Net_SendTics(resendOnly);
+@@ -1305 +1368,3 @@
 -	if (!resendOnly)
 +	// Synchronous ViZDoom advances its clock only on API steps. Adapting this
 +	// clock builds extra commands for a step or skips its input altogether.
 +	if (!resendOnly && (!*viz_controlled || *viz_async))
-@@ -1959,0 +1962,8 @@
+@@ -1336 +1401 @@
+-					for (j = 0; j < BACKUPTICS; j++)
++					for (int j = 0; j < BACKUPTICS; j++)
+@@ -1815,0 +1881,27 @@
++// A no-input wait may need to request an already-built command from a peer.
++static void Net_WaitForSyncTics(int target)
++{
++	if (nettics[0] * ticdup < target)
++		return;
 +
-+		// Synchronous API time does not advance while waiting for our peer.
-+		// Wait only after sending our own commands and draining queued packets.
-+		if (*viz_controlled && !*viz_async && netgame && !demoplayback &&
-+			lowtic < gametic + counts && nettics[0] * ticdup >= gametic + counts)
++	bool missing = false;
++	for (int i = 1; i < doomcom.numnodes; ++i)
++		missing |= nodeingame[i] && nettics[i] * ticdup < target;
++	if (!missing)
++		return;
++
++	const auto now = NetRetryClock::now();
++	if (syncNextRequest == NetRetryClock::time_point{})
++		syncNextRequest = now + syncRequestInterval;
++	else if (now >= syncNextRequest)
++	{
++		syncNextRequest = now + syncRequestInterval;
++		for (int i = 1; i < doomcom.numnodes; ++i)
 +		{
-+			I_WaitForNetPacket(1);
++			if (nodeingame[i] && nettics[i] * ticdup < target)
++				Net_SendTics(true, i, 0, true);
 +		}
++	}
++	I_WaitForNetPacket(1);
++}
++
+@@ -1927,0 +2020,2 @@
++			if (lowRecv == lowtic && Net_UsesSyncResends())
++				Net_WaitForSyncTics(gametic + counts);
+@@ -1948 +2042,2 @@
+-		Net_CheckLastReceived (counts);
++		if (!Net_UsesSyncResends())
++			Net_CheckLastReceived (counts);
+@@ -1959,0 +2055,3 @@
++
++		if (lowtic < gametic + counts && Net_UsesSyncResends())
++			Net_WaitForSyncTics(gametic + counts);
+@@ -1962,0 +2061 @@
++	syncNextRequest = {};
+--- a/src/vizdoom/src/d_net.h
++++ b/src/vizdoom/src/d_net.h
+@@ -109,0 +110,4 @@
++// Receive network traffic while the synchronous API waits for its next message.
++bool Net_UsesSyncResends();
++void GetPackets (void);
++
 --- a/src/vizdoom/src/g_game.cpp
 +++ b/src/vizdoom/src/g_game.cpp
 @@ -1475 +1475,2 @@
@@ -126,3 +313,27 @@
 +++ b/src/vizdoom/src/i_net.h
 @@ -28,0 +29 @@
 +void I_WaitForNetPacket (int timeoutMs);
+--- a/src/vizdoom/src/viz_message_queue.cpp
++++ b/src/vizdoom/src/viz_message_queue.cpp
+@@ -23,0 +24,2 @@
++#include <boost/date_time/posix_time/posix_time_types.hpp>
++
+@@ -24,0 +27 @@
++#include "d_net.h"
+@@ -76 +79,15 @@
+-            vizMQDoom->receive(msg, sizeof(VIZMessage), size, priority);
++            // A peer can still need our last tic after we have signalled
++            // DOOM_DONE. Keep the receive in the normal API loop and service
++            // UDP only when the queue has been idle for a bounded interval.
++            bool received = false;
++            while (Net_UsesSyncResends()) {
++                const auto deadline = boost::posix_time::microsec_clock::universal_time()
++                    + boost::posix_time::milliseconds(20);
++                if (vizMQDoom->timed_receive(msg, sizeof(VIZMessage), size, priority, deadline)) {
++                    received = true;
++                    break;
++                }
++                GetPackets();
++            }
++            if (!received)
++                vizMQDoom->receive(msg, sizeof(VIZMessage), size, priority);
