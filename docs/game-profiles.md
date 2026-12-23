@@ -21,6 +21,7 @@ slotは参加者の席を指定するもので、I/Oを自由に選び直すた�
 | 公開Action | ボタンの順序、整数0/1、同時押し禁止組、旋回量・武器選択の値域 |
 
 固定cfgを基礎とし、Profileに明記したルール・描画・時間設定を優先する。
+`rules.episode_timeout` は1〜1,073,741,823 tic。ViZDoom 1.3.2 は開始時刻に0を設定すると1を使い、符号なし32-bitで終了ticを計算する。終了ticを2³⁰以下に制限して、Engineの符号付き32-bitの時計に起動処理や復活予定時刻の計算に使う余裕を確保する。
 `verify_scenario_assets(profile, directory)`で実ファイルを検証する。素材の配置先は実行環境が決めるが、内容はProfileのハッシュで固定する。
 Engine側への設定適用は[Match Controller](match-controller.md)が担当する。
 外部WADは本リポジトリに同梱しない。取得方法は[同期PoCの記録](validation/issue-3-sync.md)を参照。

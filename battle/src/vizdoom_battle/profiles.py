@@ -15,6 +15,10 @@ Identifier = Annotated[str, Field(min_length=1, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9
 Version = Annotated[str, Field(pattern=r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")]
 PositiveInt = Annotated[int, Field(gt=0)]
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+# ViZDoom's unsigned timeout adds one starting tic. Limit the resulting end
+# tic to 2**30, leaving headroom in the engine's signed 32-bit clocks for
+# startup tics and future-tic calculations (such as respawn deadlines).
+MAX_EPISODE_TIMEOUT = 2**30 - 1
 Button = Literal["move_forward", "move_backward", "move_left", "move_right", "attack", "speed", "use"]
 Measurement = Literal[
     "health", "armor", "ammo", "dead", "selected_weapon", "user2", "attack_ready", "player_count",
@@ -143,7 +147,7 @@ class Scenario(StrictModel):
 class Rules(StrictModel):
     mode: Literal["deathmatch"] = "deathmatch"
     ticrate: Literal[35] = 35
-    episode_timeout: PositiveInt
+    episode_timeout: PositiveInt = Field(le=MAX_EPISODE_TIMEOUT)
     frag_limit: Annotated[int, Field(ge=0)] = 0
     respawn_delay_tics: Annotated[int, Field(ge=0)] = 70
     force_respawn: bool = True
