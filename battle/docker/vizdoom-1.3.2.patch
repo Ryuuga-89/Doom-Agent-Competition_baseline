@@ -135,7 +135,12 @@
 @@ -1193 +1247 @@
 -		if (remoteresend[i])
 +		if (requestResend)
-@@ -1300,0 +1355,9 @@
+@@ -1224 +1278,3 @@
+-		netbuffer[k++] = ((maketic - numtics - gametic) / ticdup);
++		// A synchronous retry can resend a tic already consumed by this engine.
++		const int delay = (maketic - numtics - gametic) / ticdup;
++		netbuffer[k++] = retryNode != 0 && !request && delay < 0 ? 0 : delay;
+@@ -1300,0 +1357,9 @@
 +}
 +
 +void NetUpdate (void)
@@ -145,15 +150,15 @@
 +		return;
 +
 +	Net_SendTics(resendOnly);
-@@ -1305 +1368,3 @@
+@@ -1305 +1370,3 @@
 -	if (!resendOnly)
 +	// Synchronous ViZDoom advances its clock only on API steps. Adapting this
 +	// clock builds extra commands for a step or skips its input altogether.
 +	if (!resendOnly && (!*viz_controlled || *viz_async))
-@@ -1336 +1401 @@
+@@ -1336 +1403 @@
 -					for (j = 0; j < BACKUPTICS; j++)
 +					for (int j = 0; j < BACKUPTICS; j++)
-@@ -1815,0 +1881,27 @@
+@@ -1815,0 +1883,27 @@
 +// A no-input wait may need to request an already-built command from a peer.
 +static void Net_WaitForSyncTics(int target)
 +{
@@ -181,18 +186,18 @@
 +	I_WaitForNetPacket(1);
 +}
 +
-@@ -1927,0 +2020,2 @@
+@@ -1927,0 +2022,2 @@
 +			if (lowRecv == lowtic && Net_UsesSyncResends())
 +				Net_WaitForSyncTics(gametic + counts);
-@@ -1948 +2042,2 @@
+@@ -1948 +2044,2 @@
 -		Net_CheckLastReceived (counts);
 +		if (!Net_UsesSyncResends())
 +			Net_CheckLastReceived (counts);
-@@ -1959,0 +2055,3 @@
+@@ -1959,0 +2057,3 @@
 +
 +		if (lowtic < gametic + counts && Net_UsesSyncResends())
 +			Net_WaitForSyncTics(gametic + counts);
-@@ -1962,0 +2061 @@
+@@ -1962,0 +2063 @@
 +	syncNextRequest = {};
 --- a/src/vizdoom/src/d_net.h
 +++ b/src/vizdoom/src/d_net.h
