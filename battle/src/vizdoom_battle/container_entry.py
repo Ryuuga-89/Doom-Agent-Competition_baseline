@@ -47,7 +47,10 @@ def main():
     profile = resolve_match(match)
     competition = profile == COMPETITION_AI_VS_AI
     result_path = Path('/results/result.json')
-    engines = EngineWorkers(profile, Path('/assets'), match.seed, 20.)
+    try:
+        engines = EngineWorkers(profile, Path('/assets'), match.seed, 20.)
+    except ValueError as exc:
+        parser.error(str(exc))
     sessions = []
     action_options = {} if args.action_timeout is None else {"action_timeout": args.action_timeout}
     checkpoint_written = False

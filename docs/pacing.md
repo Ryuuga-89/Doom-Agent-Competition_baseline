@@ -59,7 +59,7 @@ Fastの遅れは0。Realtimeの待機超過はlagに含み、処理が間に合�
 
 ## 再測定
 
-[Worktreeの入出力](agent-workflow.md#worktreeの入出力)を設定し、`battle/`でlocked環境を同期する。各測定に専用のrunを使う。
+[Worktreeの入出力](agent-workflow.md#worktreeの入出力)を設定し、`battle/`でlocked環境を同期する。各測定に専用のrunを使う。修正版を同梱したローカル runtime イメージを `BATTLE_TEST_IMAGE` に指定する。 [イメージのビルド](../battle/README.md#match-controller)
 
 ```bash
 uv sync --locked

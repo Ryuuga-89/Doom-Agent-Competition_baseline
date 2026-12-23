@@ -10,12 +10,12 @@ from torch import Tensor
 from sample_factory.algo.utils.context import global_model_factory
 from sample_factory.cfg.arguments import parse_full_cfg, parse_sf_args
 from sample_factory.model.actor_critic import ActorCritic, default_make_actor_critic_func
-from sample_factory.train import run_rl
 from sample_factory.utils.utils import log
 from sf_examples.vizdoom.doom.doom_params import add_doom_env_args, doom_override_defaults
-from sf_examples.vizdoom.train_vizdoom import register_vizdoom_components
+from sf_examples.vizdoom.train_vizdoom import register_vizdoom_models
 
 from vizdoom_training.sf_policy import policy_spaces
+from vizdoom_training.train_duel import run_duel_rl, validate_duel_cfg
 
 
 _DUEL_CONTRACT = {
@@ -112,8 +112,9 @@ def main(argv: list[str] | None = None) -> int:
     if experiment_dir.exists():
         parser.error(f"BC initialization requires a new experiment directory: {experiment_dir}")
     cfg.bc_model_dir = str(model_dir)
-    register_vizdoom_components()
+    register_vizdoom_models()
     try:
+        validate_duel_cfg(cfg)
         weights = read_bc_weights(model_dir, cfg)
         # Reserve the experiment before Sample Factory starts its usual checkpoint search.
         experiment_dir.mkdir(parents=True, exist_ok=False)
@@ -126,7 +127,9 @@ def main(argv: list[str] | None = None) -> int:
     original = factory.make_actor_critic_func
     factory.register_actor_critic_factory(partial(make_bc_initialized_model, weights=weights))
     try:
-        return run_rl(cfg)
+        return run_duel_rl(cfg)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     finally:
         factory.register_actor_critic_factory(original)
         try:

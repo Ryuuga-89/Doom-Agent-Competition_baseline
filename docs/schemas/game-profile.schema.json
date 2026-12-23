@@ -209,6 +209,7 @@
         },
         "episode_timeout": {
           "exclusiveMinimum": 0,
+          "maximum": 1073741823,
           "title": "Episode Timeout",
           "type": "integer"
         },

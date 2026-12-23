@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from vizdoom_battle.match_config import MatchConfig, resolve_match, validate_connection
 from vizdoom_battle.profiles import (
-    AI_VS_AI, HUMAN_VS_AI, STANDARD_PROFILES, AgentRequirements, GameProfile,
+    AI_VS_AI, COMPETITION_AI_VS_AI, HUMAN_VS_AI, STANDARD_PROFILES, AgentRequirements, GameProfile,
     ProfileRegistry, verify_scenario_assets,
 )
 
@@ -73,6 +73,25 @@ def test_invalid_profile_fields(field: str, value: object) -> None:
     data = AI_VS_AI.model_dump(mode="json")
     data[field] = value
     with pytest.raises(ValidationError):
+        GameProfile.model_validate_json(json.dumps(data))
+
+
+@pytest.mark.parametrize("ticks", [1, 4200, 8400, 2**30 - 1])
+def test_supported_episode_timeout(ticks: int) -> None:
+    data = AI_VS_AI.model_dump(mode="json")
+    data["rules"]["episode_timeout"] = ticks
+    profile = GameProfile.model_validate_json(json.dumps(data))
+    assert profile.rules.episode_timeout == ticks
+    assert profile.io_for(0).fingerprint == AI_VS_AI.io_for(0).fingerprint
+    assert COMPETITION_AI_VS_AI.rules.episode_timeout == 4200
+    assert AI_VS_AI.rules.episode_timeout == 8400
+
+
+@pytest.mark.parametrize("ticks", [2**30, 2**32 - 1])
+def test_rejects_episode_timeout_outside_safe_clock_range(ticks: int) -> None:
+    data = AI_VS_AI.model_dump(mode="json")
+    data["rules"]["episode_timeout"] = ticks
+    with pytest.raises(ValidationError, match=r"rules\.episode_timeout\n.*1073741823"):
         GameProfile.model_validate_json(json.dumps(data))
 
 

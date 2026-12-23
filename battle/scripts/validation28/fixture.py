@@ -28,9 +28,9 @@ def configure(game, profile, slot, assets, seed, port):
         game.add_game_args(f'+name P{slot}')
 
 
-def frame(game, profile, slot, update):
+def frame(game, io, update):
     started = time.monotonic()
-    result = _original_frame(game, profile, slot, update)
+    result = _original_frame(game, io, update)
     if os.environ.get('V28_MODE') == 'hash-only':
         return result
     values = {name: game.get_game_variable(getattr(ew.vzd.GameVariable, name))

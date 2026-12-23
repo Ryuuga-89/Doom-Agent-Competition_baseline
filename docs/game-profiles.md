@@ -21,6 +21,7 @@ slotは参加者の席を指定するもので、I/Oを自由に選び直すた�
 | 公開Action | ボタンの順序、整数0/1、同時押し禁止組、旋回量・武器選択の値域 |
 
 固定cfgを基礎とし、Profileに明記したルール・描画・時間設定を優先する。
+`rules.episode_timeout` は1〜1,073,741,823 tic。ViZDoom 1.3.2 は開始時刻に0を設定すると1を使い、符号なし32-bitで終了ticを計算する。終了ticを2³⁰以下に制限して、Engineの符号付き32-bitの時計に起動処理や復活予定時刻の計算に使う余裕を確保する。
 `verify_scenario_assets(profile, directory)`で実ファイルを検証する。素材の配置先は実行環境が決めるが、内容はProfileのハッシュで固定する。
 Engine側への設定適用は[Match Controller](match-controller.md)が担当する。
 外部WADは本リポジトリに同梱しない。取得方法は[同期PoCの記録](validation/issue-3-sync.md)を参照。
@@ -149,6 +150,7 @@ ViZDoomがfloatで返す整数値は、有限かつ整数値であることを�
 - buttonsは整数0/1のみ。bool・float・文字列を代用しない。
 - 前後同時、左右同時は禁止。移動＋攻撃＋speed等の組合せは許可。
 - turn_deltaは有限のnumberで-15〜15（度/tic）。weaponは整数0〜7、0は切替なし、1〜7は対応する武器選択。
+- 生存中、同じ非ゼロのweaponを保持すると、選択は押下時の1回だけ発行される。死亡中の選択は保留せず、復活後の最初の入力処理でそのticのweaponが非ゼロなら1回発行する。0なら復活時の武器を維持する。切替アニメーションが完了するまで、観測の`selected_weapon`には切替前の武器が現れることがある。
 - 欠損・余分なキー、配列長、型、範囲、NaN/Inf、禁止同時押しを検証する。
 
 `validate_action(io.action, payload)`は`ActionResult`を返す。

@@ -103,6 +103,8 @@ cd battle
 uv sync --locked
 # Controller単体・UDS回帰・依存分離（実Engine試験はskip）
 uv run --locked pytest
+docker build --target runtime -t vizdoom-battle:local -f docker/Dockerfile .
+export BATTLE_TEST_IMAGE=vizdoom-battle:local
 # 新しい実Engine統合試験だけ。必要に応じ末尾へ -k attack_death 等を付ける
 bash scripts/run_sync_container.sh "$ASSET_DIR" "$RUN_DIR/controller-tests" match-tests
 # 標準Profile、独立RandomAgent 2プロセス、8400 ticsの1試合
@@ -111,7 +113,8 @@ bash scripts/run_sync_container.sh "$ASSET_DIR" "$RUN_DIR/controller" controller
 bash scripts/run_sync_container.sh "$ASSET_DIR" "$RUN_DIR/poc-tests" tests
 ```
 
-loopback専用namespace内からの直接実行:
+loopback専用namespace内からの直接実行では、同梱の修正版を使うか、修正版の絶対パスを
+`BATTLE_VIZDOOM_PATH` に指定する。 [Engine の選択と起動手順](../battle/README.md#match-controller)
 
 ```bash
 uv run --locked python -m vizdoom_battle.local_match \

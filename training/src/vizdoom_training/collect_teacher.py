@@ -3,15 +3,14 @@
 import argparse
 from collections.abc import Iterable, Mapping
 from importlib.metadata import version
-import math
 from pathlib import Path
 from typing import Protocol
 
 import numpy as np
 from sample_factory.algo.utils.rl_utils import make_dones
-from sf_examples.vizdoom.doom.doom_utils import doom_env_by_name
 
 from vizdoom_training.duel_dataset import DuelDataset
+from vizdoom_training.duel_env import duel_timelimit
 from vizdoom_training.sf_adapter import validate_sf_action
 from vizdoom_training.teacher import HeadingTeacher, NO_OP, Teacher, duel_player_seeds, make_teacher_duel
 
@@ -29,30 +28,30 @@ def collect_teacher_dataset(
     steps: int,
     opponent: Opponent | None = None,
     timelimit: float | None = None,
+    game_seed: int = 0,
 ) -> DuelDataset:
     """Record one row per decision for slot 0 or 1, including incomplete episodes."""
     if slot not in (0, 1) or steps < 1:
         raise ValueError("expected slot 0 or 1 and a positive number of steps")
-    if timelimit is not None and (not math.isfinite(timelimit) or timelimit <= 0):
-        raise ValueError("timelimit must be positive and finite")
-
-    env = make_teacher_duel(timelimit=timelimit)
+    timelimit = duel_timelimit(timelimit)
+    env = make_teacher_duel(timelimit=timelimit, game_seed=game_seed)
     try:
+        observations, _ = env.reset()
         dataset = DuelDataset.allocate(steps, {
             "environment": "doom_duel",
             "scenario": "ssl2.cfg",
             "sample_factory": version("sample-factory"),
             "vizdoom": version("vizdoom"),
+            "doom_duel_engine": env.doom_duel_engine,
             "frame_skip": env.skip_frames,
             "player_seeds": duel_player_seeds(env),
-            "timelimit_minutes": doom_env_by_name("doom_duel").timelimit if timelimit is None else timelimit,
+            "timelimit_minutes": timelimit,
             "teacher": type(teacher).__qualname__,
             "opponent": "no_op" if opponent is None else type(opponent).__qualname__,
         })
         arrays = dataset.arrays
         arrays["slot"].fill(slot)
         opponent_slot = 1 - slot
-        observations, _ = env.reset()
         episode_id = step = 0
 
         for index in range(steps):
@@ -95,17 +94,19 @@ def main() -> None:
     parser.add_argument("--slot", type=int, choices=(0, 1), default=0)
     parser.add_argument("--steps", type=int, default=16)
     parser.add_argument("--timelimit", type=float, help="match time limit in minutes")
+    parser.add_argument("--game-seed", type=int, default=0, help="initial Doom seed for slot 0 (slot 1 uses seed + 1)")
     args = parser.parse_args()
     if args.steps < 1:
         parser.error("--steps must be positive")
-    if args.timelimit is not None and (not math.isfinite(args.timelimit) or args.timelimit <= 0):
-        parser.error("--timelimit must be positive and finite")
     if args.output.exists():
         parser.error(f"output already exists: {args.output}")
 
-    dataset = collect_teacher_dataset(
-        HeadingTeacher(), slot=args.slot, steps=args.steps, timelimit=args.timelimit
-    )
+    try:
+        dataset = collect_teacher_dataset(
+            HeadingTeacher(), slot=args.slot, steps=args.steps, timelimit=args.timelimit, game_seed=args.game_seed,
+        )
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     try:
         dataset.save(args.output)
     except FileExistsError:

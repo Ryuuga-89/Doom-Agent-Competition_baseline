@@ -2,9 +2,12 @@
 
 from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
 from dataclasses import dataclass
+from filecmp import cmp
+from hashlib import file_digest
 import multiprocessing as mp
 import os
 from pathlib import Path
+import re
 import signal
 import socket
 import tempfile
@@ -13,7 +16,7 @@ import time
 import vizdoom as vzd
 
 from vizdoom_battle.game_io import PUBLIC_VARIABLES, PublicObservation, RefereeFrame, SafeAction, project_observation
-from vizdoom_battle.profiles import GameProfile, verify_scenario_assets
+from vizdoom_battle.profiles import GameIO, GameProfile, verify_scenario_assets
 from vizdoom_battle.process_utils import group_engines, terminate_worker, wait_for_engines
 from vizdoom_battle.transport import checked_timeout
 
@@ -37,6 +40,32 @@ def engine_buttons(profile: GameProfile) -> list:
 
 def engine_action(action: SafeAction) -> list[int | float]:
     return [*action.buttons, action.turn_delta, *(int(action.weapon == i) for i in range(1, 8))]
+
+
+def _battle_engine_path() -> Path:
+    stock = Path(vzd.exe_path)
+    engine = Path(os.environ.get("BATTLE_VIZDOOM_PATH", str(stock.with_name("vizdoom-battle"))))
+    help_text = ("Use the Battle Docker runtime or set BATTLE_VIZDOOM_PATH to the absolute path "
+                 "of a patched ViZDoom executable.")
+    if not engine.is_absolute() or not engine.is_file():
+        raise ValueError(f"Battle Engine path {engine} must be an absolute path to an existing file. {help_text}")
+    try:
+        if stock.is_file():
+            is_stock = cmp(engine, stock, shallow=False)
+        else:
+            fingerprint = stock.with_name("vizdoom-stock.sha256")
+            stock_sha256 = fingerprint.read_text(encoding="ascii").strip()
+            if re.fullmatch(r"[0-9a-f]{64}", stock_sha256) is None:
+                raise ValueError(f"Invalid stock ViZDoom SHA-256 at {fingerprint}. {help_text}")
+            with engine.open("rb") as stream:
+                is_stock = file_digest(stream, "sha256").hexdigest() == stock_sha256
+    except (OSError, UnicodeError) as exc:
+        raise ValueError(f"Cannot verify Battle Engine at {engine} against stock ViZDoom. {help_text}") from exc
+    if is_stock:
+        raise ValueError(f"Battle Engine at {engine} matches the stock ViZDoom executable. {help_text}")
+    if not os.access(engine, os.X_OK):
+        raise ValueError(f"Battle Engine at {engine} cannot be executed. {help_text}")
+    return engine
 
 
 def configure_game(game, profile: GameProfile, slot: int, assets: Path, seed: int, port: int) -> None:
@@ -85,14 +114,13 @@ def configure_game(game, profile: GameProfile, slot: int, assets: Path, seed: in
     game.add_game_args(f"+name P{slot} +viz_connect_timeout 10")
 
 
-def _frame(game, profile: GameProfile, slot: int, update: bool) -> EngineFrame:
+def _frame(game, io: GameIO, update: bool) -> EngineFrame:
     finished = game.is_episode_finished()
     observation = None
     if update and not finished:
         state = game.get_state()
         if state is None:
             raise RuntimeError("missing nonterminal Engine state")
-        io = profile.io_for(slot)
         variables = {PUBLIC_VARIABLES[f.name]: game.get_game_variable(
             getattr(vzd.GameVariable, PUBLIC_VARIABLES[f.name])) for f in io.observation.measurements}
         observation = project_observation(io, RefereeFrame(
@@ -102,16 +130,18 @@ def _frame(game, profile: GameProfile, slot: int, update: bool) -> EngineFrame:
                        int(game.get_game_variable(vzd.GameVariable.DEATHCOUNT)), observation)
 
 
-def _worker(connection, profile, slot, assets, seed, port, directory):
+def _worker(connection, profile, slot, assets, seed, port, directory, engine_path):
     os.setsid()
     os.chdir(directory)
     os.environ.update(SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", ALSOFT_DRIVERS="null")
     signal.signal(signal.SIGTERM, terminate_worker)
     game = vzd.DoomGame()
     try:
+        io = profile.io_for(slot)
         configure_game(game, profile, slot, assets, seed, port)
+        game.set_vizdoom_path(str(engine_path))
         game.init()
-        connection.send((True, game.get_instance_id(), _frame(game, profile, slot, True)))
+        connection.send((True, game.get_instance_id(), _frame(game, io, True)))
         while True:
             command = connection.recv()
             if command == "close":
@@ -119,7 +149,7 @@ def _worker(connection, profile, slot, assets, seed, port, directory):
             action, update = command
             game.set_action(engine_action(action))
             game.advance_action(1, update_state=update)
-            connection.send((True, game.get_instance_id(), _frame(game, profile, slot, update)))
+            connection.send((True, game.get_instance_id(), _frame(game, io, update)))
     except BaseException as exc:
         try:
             connection.send((False, type(exc).__name__, None))
@@ -134,6 +164,7 @@ class EngineWorkers:
     def __init__(self, profile: GameProfile, assets: Path, seed: int, timeout: float = 20.):
         self.timeout = checked_timeout(timeout)
         self.profile, self.assets, self.seed = profile, Path(assets).resolve(), seed
+        self.engine_path = _battle_engine_path()
         self.processes, self.connections = [], []
         self.instance_ids = set()
         self.executor = ThreadPoolExecutor(max_workers=2)
@@ -177,7 +208,7 @@ class EngineWorkers:
             directory.mkdir()
             parent, child = context.Pipe()
             process = context.Process(target=_worker, args=(child, self.profile, slot, self.assets,
-                                                            self.seed, port, directory))
+                                                            self.seed, port, directory, self.engine_path))
             try:
                 process.start()
             except BaseException:

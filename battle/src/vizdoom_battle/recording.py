@@ -61,7 +61,7 @@ class Recorder:
                 self.error = type(exc).__name__
         return {'format': 'jsonl-v1', 'bytes': self.bytes, 'records': self.records,
                 'max_bytes': self.config.max_bytes, 'truncated': self.truncated, 'error': self.error,
-                'sha256': hashlib.sha256(self.path.read_bytes()).hexdigest() if self.stream else None,
+                'sha256': _file_sha256(self.path) if self.stream else None,
                 'measured_at': 'controller_exit', 'partial': True}
 
 

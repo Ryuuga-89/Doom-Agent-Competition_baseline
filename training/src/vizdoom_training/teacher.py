@@ -2,14 +2,15 @@
 
 import argparse
 from collections.abc import Iterable, Mapping, Sequence
+from contextlib import ExitStack
 from typing import Any, Protocol
 
 import numpy as np
 from sample_factory.utils.attr_dict import AttrDict
 from sf_examples.vizdoom.doom.doom_params import default_doom_cfg
-from sf_examples.vizdoom.doom.doom_utils import make_doom_env
 from sf_examples.vizdoom.doom.multiplayer.doom_multiagent_wrapper import MultiAgentEnv
 
+from vizdoom_training.duel_env import DUEL, MAX_GAME_SEED, duel_timelimit, prepare_duel
 from vizdoom_training.sf_adapter import validate_sf_action
 
 
@@ -48,18 +49,29 @@ class HeadingTeacher:
         return (*NO_OP[:-1], turn)
 
 
-def make_teacher_duel(*, timelimit: float | None = None) -> MultiAgentEnv:
+def make_teacher_duel(*, timelimit: float | None = None, game_seed: int = 0) -> MultiAgentEnv:
     """Create the standard two-player training environment."""
-    cfg = default_doom_cfg(env="doom_duel")
+    duel_timelimit(timelimit)
+    if type(game_seed) is not int or not 0 <= game_seed <= MAX_GAME_SEED:
+        raise ValueError(f"--game-seed must be between 0 and {MAX_GAME_SEED}")
+    cfg = default_doom_cfg(env=DUEL)
     cfg.timelimit = timelimit
-    return make_doom_env("doom_duel", cfg, AttrDict(worker_index=0, vector_index=0))
+    with ExitStack() as resources:
+        make_env, engine = resources.enter_context(prepare_duel())
+        players = {}
+        env = make_env(DUEL, cfg, AttrDict(worker_index=0, vector_index=0), game_seed=game_seed, players=players)
+        env.doom_duel_engine = engine
+        env.doom_duel_players = players
+        # Let SF stop both workers before removing the scenario they use at reset.
+        resources.callback(env.close)
+        env.close = resources.pop_all().close
+    return env
 
 
-def duel_player_seeds(env: MultiAgentEnv) -> list[int]:
-    # SF seeds each worker as worker_index * 1000 + vector_index * 10 + player_id.
-    config = env.env_config
-    base = config.worker_index * 1000 + config.vector_index * 10
-    return [base, base + 1]
+def duel_player_seeds(env: MultiAgentEnv) -> list[int | None]:
+    players = getattr(env, "doom_duel_players", {})
+    games = [getattr(players.get(slot), "game", None) for slot in (0, 1)]
+    return [game.get_seed() if game is not None else None for game in games]
 
 
 def run_teacher_demo(env: MultiAgentEnv, teacher: Teacher, *, slot: int, steps: int) -> int:
@@ -92,11 +104,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--slot", type=int, choices=(0, 1), default=0)
     parser.add_argument("--steps", type=int, default=16)
+    parser.add_argument("--game-seed", type=int, default=0, help="initial Doom seed for slot 0 (slot 1 uses seed + 1)")
     args = parser.parse_args()
     if args.steps < 1:
         parser.error("--steps must be positive")
 
-    env = make_teacher_duel()
+    try:
+        env = make_teacher_duel(game_seed=args.game_seed)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     try:
         episodes = run_teacher_demo(env, HeadingTeacher(), slot=args.slot, steps=args.steps)
     finally:

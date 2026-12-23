@@ -38,6 +38,39 @@ uv run --locked python -c "import cv2, sample_factory, vizdoom, torch; print('Tr
 
 試合には同じホスト内で通信する ViZDoom の UDP ポートを使います。作業用ホストで実行し、ポートを外部に公開する必要はありません。
 
+### 対戦を起動するための ViZDoom を用意する
+
+PPO/APPO、Teacher と教師データ収集、BC→RL、基本評価は、Battle イメージでビルド済みの `vizdoom-battle` を使います。学習済みモデルの読み込み、Agent イメージの作成、収集済みデータからの BC は上の Python 環境で実行できます。
+
+以下は Linux amd64 の例です。既存の Battle runtime イメージのタグまたは ID を `BATTLE_IMAGE` に設定します。作業用 worktree では、その回の `RUN_DIR` 配下に Engine を置きます。 [Battle イメージの準備](../battle/README.md) · [Worktree の入出力](../docs/agent-workflow.md#worktreeの入出力)
+
+```bash
+mkdir -p "$TRAINING_DIR/train_dir"
+ENGINE_DIR=$(mktemp -d "${RUN_DIR:-$TRAINING_DIR/train_dir}/engine.XXXXXXXX")
+(
+  set -e
+  container=$(docker create --network none "${BATTLE_IMAGE:?set the existing Battle runtime image}")
+  trap 'docker rm "$container" >/dev/null' EXIT
+  package=/app/.venv/lib/python3.12/site-packages/vizdoom
+  docker image inspect "$BATTLE_IMAGE" --format '{{.Id}}' > "$ENGINE_DIR/battle-image.txt"
+  docker cp "$container:$package/vizdoom-battle" "$ENGINE_DIR/"
+  docker cp "$container:$package/vizdoom.pk3" "$ENGINE_DIR/"
+  mkdir "$ENGINE_DIR/lib"
+  docker cp -L "$container:/lib/x86_64-linux-gnu/libboost_thread.so.1.74.0" "$ENGINE_DIR/lib/"
+  cd "$ENGINE_DIR"
+  sha256sum vizdoom-battle vizdoom.pk3 lib/libboost_thread.so.1.74.0 > SHA256SUMS
+)
+export BATTLE_VIZDOOM_PATH="$ENGINE_DIR/vizdoom-battle"
+export LD_LIBRARY_PATH="$ENGINE_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+ldd "$BATTLE_VIZDOOM_PATH"
+```
+
+実行環境は抽出元イメージと同じ CPU アーキテクチャおよび互換のシステムライブラリを用意します。Debian Bookworm では `libboost-thread1.74.0` を OS パッケージで入れる方法もあります。Training の既存 Bookworm Agent イメージには Boost 以外の実行時ライブラリが入っています。コンテナで学習する場合は Engine ディレクトリを読み取り専用でマウントし、2つの環境変数の値にはコンテナ内のパスを使います。起動には `ldd` で表示されるライブラリがすべて必要です。
+
+推論用 Agent イメージには wheel の Python bindings とゲームデータを同梱します。元の wheel 実行ファイルは SHA-256 を記録して削除します。このイメージを学習に流用する場合は、上の手順で取得した Engine をマウントしてください。元の実行ファイルと同一のコピーは、イメージ内に保存した SHA-256 で検出して拒否します。
+
+以下の対戦コマンドは、書き込み可能な専用 run をカレントディレクトリにします。実行ファイルのパスと SHA-256 は起動ログ、run の `doom-duel.*.engine.json` と各出力の `doom_duel_engine` に記録されます。再開時もその回の `BATTLE_VIZDOOM_PATH` を使います。シナリオには Sample Factory 同梱の `ssl2.cfg` と `ssl2.wad` を使い、一時ファイルは終了時に片付けます。
+
 同じシェルで、試したい方式の手順に進みます。それぞれの評価コマンドは [学習済みモデルを同じ条件で評価する](#学習済みモデルを同じ条件で評価する) にあります。下の学習例と評価はローカルのログ・チェックポイント・JSON で完結します。
 
 | 方式 | 学習手順 | 評価に渡すモデルディレクトリ |
@@ -50,6 +83,8 @@ uv run --locked python -c "import cv2, sample_factory, vizdoom, torch; print('Tr
 
 この手順では、標準 `doom_duel` の `ssl2` シナリオで、同じ方策を使う AI 2 体が対戦します。Student の観測は RGB 画像（`uint8[3,72,128]`）と補助入力（`float32[23]`）です。行動は 7 成分の離散値（各選択肢数 `3, 3, 8, 2, 2, 2, 21`）で、4 tic ごとに選びます。シナリオは Sample Factory に同梱されています。
 
+試合時間は既定で4分です。`--timelimit` に分単位で指定した値は `int(timelimit * 60 * 35)` で 1〜1,073,741,823 tic に収まる必要があります。
+
 ### 短い PPO 学習を開始する
 
 同じシェルで実行してください。以下は学習更新と保存を確認する小さな設定例です。毎回新しい実行先を用意し、ViZDoom がカレントディレクトリに作るファイルもそこに置きます。開発用 worktree では、[Worktree の入出力](../docs/agent-workflow.md#worktreeの入出力) に従って作った `RUN_DIR` を `TRAIN_DIR` に指定してください。
@@ -61,7 +96,7 @@ printf '%s\n' "$TRAIN_DIR"
 cd "$TRAIN_DIR"
 
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-  uv run --project "$TRAINING_DIR" --locked --no-sync python -m sf_examples.vizdoom.train_vizdoom \
+  uv run --project "$TRAINING_DIR" --locked --no-sync python -m vizdoom_training.train_duel \
     --env=doom_duel --device=cpu --train_dir="$TRAIN_DIR" --experiment=smoke \
     --seed=42 --with_wandb=False --serial_mode=True --async_rl=False \
     --num_workers=1 --num_envs_per_worker=1 --worker_num_splits=1 \
@@ -84,7 +119,7 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 ```bash
 cd "$TRAIN_DIR"
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-  uv run --project "$TRAINING_DIR" --locked --no-sync python -m sf_examples.vizdoom.train_vizdoom \
+  uv run --project "$TRAINING_DIR" --locked --no-sync python -m vizdoom_training.train_duel \
     --env=doom_duel --train_dir="$TRAIN_DIR" --experiment=smoke \
     --restart_behavior=resume --train_for_env_steps=640
 ```
@@ -96,16 +131,18 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
 非同期の APPO を試す場合は、新しい `TRAIN_DIR` を作り、開始コマンドの `--serial_mode=True --async_rl=False` を `--serial_mode=False --async_rl=True` に変更します。ワーカー数、RNN、報酬、Self-play、W&B などの設定は標準 CLI に渡せます。
 
 ```bash
-uv run --project "$TRAINING_DIR" --locked --no-sync python -m sf_examples.vizdoom.train_vizdoom --env=doom_duel --help
+uv run --project "$TRAINING_DIR" --locked --no-sync python -m vizdoom_training.train_duel --env=doom_duel --help
 ```
 
 [Sample Factory のパラメーター一覧](https://www.samplefactory.dev/02-configuration/cfg-params/) · [実測記録](../docs/validation/issue40/README.md)
+
+`--seed` を指定すると、各 worker・vector・slot の初回 ViZDoom seed を実効設定から導出します。再開時は Sample Factory がチェックポイントと CLI から決めた seed を使います。省略時は Sample Factory の既定動作に従います。
 
 ## Teacher の試作例を実行する
 
 この例は Teacher が自分の向き（`ANGLE`）を使って旋回し、もう一方が無操作で進む短い対戦です。Student の観測は標準の `obs` と `measurements` です。各プレイヤーの内部情報は、同じ意思決定時点で Teacher の `act` に別引数として渡します。
 
-リポジトリ直下から実行します。作業用ホストか、ループバックだけを持つコンテナを使用してください。開発用 worktree では [Worktree の入出力](../docs/agent-workflow.md#worktreeの入出力) に従って作った `RUN_DIR` を `TEACHER_RUN` に指定します。
+リポジトリ直下から、[ViZDoom を準備](#対戦を起動するための-vizdoom-を用意する)したシェルで実行します。作業用ホストか、ループバックだけを持つコンテナを使用してください。開発用 worktree では [Worktree の入出力](../docs/agent-workflow.md#worktreeの入出力) に従って作った `RUN_DIR` を `TEACHER_RUN` に指定します。
 
 ```bash
 cd training
@@ -165,7 +202,7 @@ PY
 | `terminated`、`truncated` | 行動後の、収集スロットの Sample Factory 終了フラグ |
 | `episode_end` | 両スロットが終了し、環境が自動リセットした境界 |
 
-最終エピソードは途中で終わることがあります。時系列学習では `episode_id` が変わる箇所とファイル境界で系列を分けます。メタデータには環境・依存のバージョン・frame skip・各スロットのエンジン seed・試合時間を収録します。
+最終エピソードは途中で終わることがあります。時系列学習では `episode_id` が変わる箇所とファイル境界で系列を分けます。Teacher と収集の `--game-seed` は slot 0 の初回 seed を指定し、slot 1 はその値に1を加えます。既定値は0です。`player_seeds` には初回リセット後に ViZDoom から取得した値をスロット順に記録します。取得できなかった値は `null` です。
 
 `collect_teacher_dataset(teacher, slot=1, steps=16, opponent=opponent)` を Python から呼び出して、Teacher と対戦相手を差し替えられます。`opponent` は `reset()` と `__call__(observation)` を持ち、標準7成分の整数行動を返します。省略時の対戦相手は無操作です。 [Collector の実装](src/vizdoom_training/collect_teacher.py) · [検証記録](../docs/validation/issue42/README.md)
 
@@ -272,7 +309,7 @@ FINETUNE_RUN=$(mktemp -d "$TRAINING_DIR/train_dir/finetune.XXXXXXXX")
 (
   cd "$FINETUNE_RUN"
   OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-    uv run --project "$TRAINING_DIR" --locked --no-sync python -m sf_examples.vizdoom.train_vizdoom \
+    uv run --project "$TRAINING_DIR" --locked --no-sync python -m vizdoom_training.train_duel \
       --env=doom_duel --train_dir="$FINETUNE_RUN" --experiment=finetune \
       --restart_behavior=resume --train_for_env_steps=640
 )
@@ -329,6 +366,8 @@ uv run --locked --only-group dev pytest -q
 uv sync --locked
 uv run --locked pytest -q
 ```
+
+実 Engine のテストは Linux のループバック専用コンテナで実行します。上と同じ Engine 設定を渡し、`VIZDOOM_TEST_MULTIPLAYER=1` を付けて pytest を実行します。通常のフルテストではこの設定を必要とするテストがスキップされます。
 
 依存変更時はこのディレクトリで`uv lock`し、`uv.lock`もコミットする。
 学習方針は[training-guidelines.md](../docs/training-guidelines.md)を参照。
