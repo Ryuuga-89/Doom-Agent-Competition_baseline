@@ -55,6 +55,7 @@ def test_recording_defaults_and_limit(tmp_path):
         recorder.write('actions', tic=i, action={'buttons': [0] * 7})
     summary = recorder.close()
     assert summary['truncated'] and summary['bytes'] <= 1024
+    assert summary['sha256'] == hashlib.sha256(recorder.path.read_bytes()).hexdigest()
     rows = [json.loads(line) for line in recorder.path.read_text().splitlines()]
     assert len(rows) == summary['records'] > 0
     assert not (tmp_path / 'off').exists()
