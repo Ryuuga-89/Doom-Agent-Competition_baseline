@@ -14,7 +14,7 @@ import time
 import vizdoom as vzd
 
 from vizdoom_battle.game_io import PUBLIC_VARIABLES, PublicObservation, RefereeFrame, SafeAction, project_observation
-from vizdoom_battle.profiles import GameProfile, verify_scenario_assets
+from vizdoom_battle.profiles import GameIO, GameProfile, verify_scenario_assets
 from vizdoom_battle.process_utils import group_engines, terminate_worker, wait_for_engines
 from vizdoom_battle.transport import checked_timeout
 
@@ -104,14 +104,13 @@ def configure_game(game, profile: GameProfile, slot: int, assets: Path, seed: in
     game.add_game_args(f"+name P{slot} +viz_connect_timeout 10")
 
 
-def _frame(game, profile: GameProfile, slot: int, update: bool) -> EngineFrame:
+def _frame(game, io: GameIO, update: bool) -> EngineFrame:
     finished = game.is_episode_finished()
     observation = None
     if update and not finished:
         state = game.get_state()
         if state is None:
             raise RuntimeError("missing nonterminal Engine state")
-        io = profile.io_for(slot)
         variables = {PUBLIC_VARIABLES[f.name]: game.get_game_variable(
             getattr(vzd.GameVariable, PUBLIC_VARIABLES[f.name])) for f in io.observation.measurements}
         observation = project_observation(io, RefereeFrame(
@@ -128,10 +127,11 @@ def _worker(connection, profile, slot, assets, seed, port, directory, engine_pat
     signal.signal(signal.SIGTERM, terminate_worker)
     game = vzd.DoomGame()
     try:
+        io = profile.io_for(slot)
         configure_game(game, profile, slot, assets, seed, port)
         game.set_vizdoom_path(str(engine_path))
         game.init()
-        connection.send((True, game.get_instance_id(), _frame(game, profile, slot, True)))
+        connection.send((True, game.get_instance_id(), _frame(game, io, True)))
         while True:
             command = connection.recv()
             if command == "close":
@@ -139,7 +139,7 @@ def _worker(connection, profile, slot, assets, seed, port, directory, engine_pat
             action, update = command
             game.set_action(engine_action(action))
             game.advance_action(1, update_state=update)
-            connection.send((True, game.get_instance_id(), _frame(game, profile, slot, update)))
+            connection.send((True, game.get_instance_id(), _frame(game, io, update)))
     except BaseException as exc:
         try:
             connection.send((False, type(exc).__name__, None))

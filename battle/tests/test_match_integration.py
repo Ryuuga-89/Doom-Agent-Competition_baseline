@@ -320,8 +320,8 @@ def observe_engine_worker(connection, profile, slot, *args):
         configure(game, *config)
         game.add_game_args("+cl_noprediction 1")
 
-    def sample(game, profile, slot, update):
-        result = frame(game, profile, slot, update)
+    def sample(game, io, update):
+        result = frame(game, io, update)
         values = tuple(game.get_game_variable(getattr(engine_workers.vzd.GameVariable, name))
                        for name in ("POSITION_X", "POSITION_Y", "ANGLE", "HEALTH", "SELECTED_WEAPON"))
         object.__setattr__(result, "diagnostic", values)
