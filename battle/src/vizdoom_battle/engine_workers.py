@@ -41,6 +41,11 @@ def engine_action(action: SafeAction) -> list[int | float]:
 
 def configure_game(game, profile: GameProfile, slot: int, assets: Path, seed: int, port: int) -> None:
     """固定cfgを読み、Profileに明記された全設定を上書きする。"""
+    if "BATTLE_VIZDOOM_PATH" in os.environ:
+        engine = Path(os.environ["BATTLE_VIZDOOM_PATH"])
+        if not engine.is_absolute() or not engine.is_file() or not os.access(engine, os.X_OK):
+            raise ValueError("BATTLE_VIZDOOM_PATH must name an absolute executable file")
+        game.set_vizdoom_path(str(engine))
     game.load_config(str(assets / profile.scenario.config))
     game.clear_game_args()
     game.set_doom_scenario_path(str(assets / profile.scenario.wad))

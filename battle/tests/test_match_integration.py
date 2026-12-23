@@ -12,7 +12,7 @@ import pytest
 
 from vizdoom_battle.local_match import run_local_match
 from vizdoom_battle.match_config import MatchConfig
-from vizdoom_battle.profiles import AI_VS_AI, GameProfile, ProfileRegistry
+from vizdoom_battle.profiles import AI_VS_AI, COMPETITION_AI_VS_AI, GameProfile, ProfileRegistry
 from vizdoom_battle.agent_runner import RandomAgent
 from vizdoom_battle.game_io import SafeAction
 
@@ -97,7 +97,7 @@ class CombatFactory:
         return CombatAgent(seed, self.reports)
 
 
-def combat_assets(source, destination):
+def combat_assets(source, destination, starts=((-1248, -608, 45), (-1200, -560, 225))):
     """取得済みWADのspawnだけを向かい合う2地点へ変更。派生素材は一時領域のみ。"""
     destination.mkdir()
     shutil.copyfile(source / "ssl2.cfg", destination / "ssl2.cfg")
@@ -110,7 +110,8 @@ def combat_assets(source, destination):
         if name.rstrip(b'\0') == b'THINGS':
             things = [struct.unpack_from('<hhhhh', data, i) for i in range(0, size, 10)]
             things = [t for t in things if t[3] not in (1, 11)]
-            things += [(-1248, -608, 45, 1, 7), (-1248, -608, 45, 11, 7), (-1200, -560, 225, 11, 7)]
+            things.append((*starts[0], 1, 7))
+            things.extend((*start, 11, 7) for start in starts)
             data = b''.join(struct.pack('<hhhhh', *t) for t in things)
         lumps.append((name, data))
     payload, entries = bytearray(), []
@@ -276,3 +277,129 @@ def test_mouse_right_delta_matches_engine_turn_right(assets, monkeypatch, tmp_pa
         assert signed(delta_angle, right_angle) < 0
     finally:
         game.close()
+
+
+def test_missing_selected_engine_does_not_fall_back(tmp_path, monkeypatch):
+    from vizdoom_battle.engine_workers import configure_game, vzd
+
+    monkeypatch.setenv("BATTLE_VIZDOOM_PATH", str(tmp_path / "missing-vizdoom"))
+    with pytest.raises(ValueError, match="BATTLE_VIZDOOM_PATH"):
+        configure_game(vzd.DoomGame(), COMPETITION_AI_VS_AI, 0, tmp_path, 42, 5029)
+
+
+def observe_engine_worker(connection, profile, slot, *args):
+    from vizdoom_battle import engine_workers
+
+    configure = engine_workers.configure_game
+    frame = engine_workers._frame
+
+    def without_prediction(game, *config):
+        configure(game, *config)
+        game.add_game_args("+cl_noprediction 1")
+
+    def sample(game, profile, slot, update):
+        result = frame(game, profile, slot, update)
+        values = tuple(game.get_game_variable(getattr(engine_workers.vzd.GameVariable, name))
+                       for name in ("POSITION_X", "POSITION_Y", "ANGLE", "HEALTH"))
+        object.__setattr__(result, "diagnostic", values)
+        if profile.id == "test-simultaneous-respawn" and result.tic == 17:
+            game.send_game_command("kill")
+        return result
+
+    engine_workers.configure_game = without_prediction
+    engine_workers._frame = sample
+    engine_workers._worker(connection, profile, slot, *args)
+
+
+@pytest.fixture
+def patched_workers(assets, monkeypatch):
+    from vizdoom_battle import engine_workers
+
+    if os.environ.get("BATTLE_TEST_ENGINE_PATCH") != "1":
+        pytest.skip("run match-engine-patch-tests with the patched runtime image")
+    assert os.environ.get("BATTLE_VIZDOOM_PATH"), "patched runtime must explicitly select its engine"
+    monkeypatch.setattr(engine_workers, "_worker", observe_engine_worker)
+    return engine_workers.EngineWorkers
+
+
+@pytest.mark.parametrize("seed", [43, 44])
+def test_competition_initial_spawns_are_clear(assets, patched_workers, seed):
+    engines = patched_workers(COMPETITION_AI_VS_AI, assets, seed)
+    try:
+        frames = engines.start()
+        assert all(f.tic == 1 and not f.dead and f.diagnostic[3] == 100 for f in frames)
+        assert frames[0].diagnostic[:2] != frames[1].diagnostic[:2]
+        assert [(f.frags, f.deaths) for f in frames] == [(0, 0), (0, 0)]
+    finally:
+        engines.close()
+
+
+def test_competition_applies_fixed_turns_through_full_match(assets, patched_workers):
+    profile = COMPETITION_AI_VS_AI
+    series = []
+    for _ in range(2):
+        engines = patched_workers(profile, assets, 42)
+        try:
+            frames = engines.start()
+            start = frames[0].tic
+            angles = []
+            for tick in range(profile.rules.episode_timeout):
+                decision, offset = divmod(tick, profile.decision_interval)
+                turns = (3., -7.) if decision % 2 == 0 else (-11., 5.)
+                actions = tuple(SafeAction((0,) * 7, turn, 0) for turn in turns)
+                update = offset == profile.decision_interval - 1
+                frames = engines.advance(actions, update)
+                assert all(f.tic == start + tick + 1 and not f.dead for f in frames)
+                if update:
+                    current = tuple(f.diagnostic[2] for f in frames)
+                    # The engine has a level-start movement freeze. Check each
+                    # subsequent decision against the four actual angle increments.
+                    if decision >= 2:
+                        for before, after, turn in zip(angles[-1], current, turns, strict=True):
+                            change = (after - before + 180) % 360 - 180
+                            assert change == pytest.approx(-4 * turn, abs=.03), (tick, before, after, turn)
+                    angles.append(current)
+            assert len(angles) == 1050
+            assert all(f.finished and f.timeout for f in frames)
+            series.append(angles)
+        finally:
+            engines.close()
+        assert engines.cleanup["engines_alive"] == {}
+        assert engines.cleanup["owned_ipc_remaining"] == []
+    assert series[0] == series[1]
+
+
+@pytest.mark.parametrize("overlapping_starts", [False, True])
+def test_simultaneous_respawn_prefers_clear_start(assets, patched_workers, tmp_path, overlapping_starts):
+    config = COMPETITION_AI_VS_AI.model_dump(mode="json")
+    config.update(id="test-simultaneous-respawn", decision_interval=1)
+    if overlapping_starts:
+        # From (-1248, -608), the diagonal start is farther on the engine's
+        # distance metric but the two player collision boxes still overlap.
+        starts = ((-1248, -608, 45), (-1217, -577, 225), (-1212, -608, 225))
+        directory = tmp_path / "close-starts"
+        config["scenario"]["wad_sha256"] = combat_assets(assets, directory, starts)
+        assets = directory
+    profile = GameProfile.model_validate(config)
+    engines = patched_workers(profile, assets, 44)
+    noop = SafeAction((0,) * 7, 0., 0)
+    try:
+        frames = engines.start()
+        assert all(not f.dead for f in frames)
+        death_tic = None
+        for _ in range(110):
+            frames = engines.advance((noop, noop), True)
+            assert frames[0].tic == frames[1].tic
+            assert frames[0].dead == frames[1].dead, frames
+            if frames[0].dead and death_tic is None:
+                death_tic = frames[0].tic
+            if death_tic is not None and not frames[0].dead:
+                # Reborn runs in the following game tick after the 70-tic delay.
+                assert frames[0].tic - death_tic == profile.rules.respawn_delay_tics + 1
+                assert all(f.diagnostic[3] == 100 for f in frames)
+                assert [(f.frags, f.deaths) for f in frames] == [(-1, 1), (-1, 1)]
+                break
+        else:
+            pytest.fail("both players did not respawn")
+    finally:
+        engines.close()

@@ -1,0 +1,27 @@
+--- a/src/vizdoom/src/d_net.cpp
++++ b/src/vizdoom/src/d_net.cpp
+@@ -1305 +1305,3 @@
+-	if (!resendOnly)
++	// Synchronous ViZDoom advances its clock only on API steps. Adapting this
++	// clock builds extra commands for a step or skips its input altogether.
++	if (!resendOnly && (!*viz_controlled || *viz_async))
+--- a/src/vizdoom/src/g_game.cpp
++++ b/src/vizdoom/src/g_game.cpp
+@@ -1534 +1534 @@
+-static FPlayerStart *SelectFarthestDeathmatchSpot (size_t selections)
++static FPlayerStart *SelectFarthestDeathmatchSpot (int playernum, size_t selections)
+@@ -1544 +1544,3 @@
+-		if (distance > bestdistance)
++		// Distance alone is not a collision check. A diagonally overlapping
++		// start can rank above a clear one, including during simultaneous reborns.
++		if (distance > bestdistance && G_CheckSpot(playernum, &deathmatchstarts[i]))
+@@ -1586 +1588 @@
+-		spot = SelectFarthestDeathmatchSpot (selections);
++		spot = SelectFarthestDeathmatchSpot (playernum, selections);
+--- a/src/vizdoom/src/p_mobj.cpp
++++ b/src/vizdoom/src/p_mobj.cpp
+@@ -4721,2 +4721,2 @@
+-			// count deathmatch start positions
+-			FPlayerStart start(mthing, 0);
++			// G_CheckSpot reserves type 0 for an absent player start.
++			FPlayerStart start(mthing, mthing->EdNum);

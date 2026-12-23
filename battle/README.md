@@ -72,6 +72,20 @@ bash scripts/run_sync_container.sh "$ASSET_DIR" "$RUN_DIR/controller" controller
 設計・制約・直接CLIは[Match Controller](../docs/match-controller.md)、
 戦闘とcleanupの実測は[検証記録](../docs/validation/issue-6-match.md)を参照。
 
+Battle Server の Docker `runtime` は ViZDoom 1.3.2 の固定ソースから同期入力と
+デスマッチ開始点の修正を適用した Engine 実行ファイルをビルドする。
+同じ Engine で固定入力・初期スポーン・自動復活の実機回帰を実行するには、`battle/` で以下を実行する。
+
+```bash
+docker build --target runtime -t vizdoom-battle:local -f docker/Dockerfile .
+BATTLE_TEST_IMAGE=vizdoom-battle:local \
+  bash scripts/run_sync_container.sh "$ASSET_DIR" "$RUN_DIR/engine-patch-tests" match-engine-patch-tests
+```
+
+ループバック専用名前空間でローカルハーネスを直接使う場合は、同版の `vizdoom.pk3` と
+実行時ライブラリを利用できる修正済みバイナリの絶対パスを `BATTLE_VIZDOOM_PATH` に指定できる。
+指定した実行ファイルが存在しないか実行できないときは起動を拒否する。
+
 ## 2 Engine同期の技術検証
 
 通常の`uv run pytest`は、シナリオ未指定なら実Engineテストをskipする。

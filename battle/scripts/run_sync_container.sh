@@ -12,16 +12,22 @@ if [[ "$python_root" == / || "$python_root" == /usr ]]; then
   exit 2
 fi
 container_name="vizdoom-sync-poc-$$"
+image=ubuntu:24.04
+environment=()
 case "${3:-match}" in
   match) probe=(-m vizdoom_battle.sync_poc --scenario /scenario/ssl2.cfg
     --resolutions 160x120 640x480 --ticks 2100 --output /results/mixed.json) ;;
   measure) probe=(scripts/measure_sync.py --scenario /scenario/ssl2.cfg --output /results) ;;
   tests) probe=(-m pytest -q -p no:cacheprovider --ignore=tests/test_match_integration.py) ;;
   match-tests) probe=(-m pytest -q -s -p no:cacheprovider tests/test_match_integration.py "${@:4}") ;;
+  match-engine-patch-tests)
+    image=${BATTLE_TEST_IMAGE:?set BATTLE_TEST_IMAGE to the patched Battle runtime image}
+    environment=(-e BATTLE_TEST_ENGINE_PATCH=1)
+    probe=(-m pytest -q -s -p no:cacheprovider tests/test_match_integration.py "${@:4}") ;;
   controller) probe=(-m vizdoom_battle.local_match --match ../docs/examples/match-duel-ai-vs-ai.json
     --assets /scenario --output /results/match.json) ;;
   pacing) probe=(scripts/measure_pacing.py --assets /scenario --output /results "${@:4}") ;;
-  *) echo 'mode must be match, measure, tests, match-tests, controller, or pacing' >&2; exit 2 ;;
+  *) echo 'mode must be match, measure, tests, match-tests, match-engine-patch-tests, controller, or pacing' >&2; exit 2 ;;
 esac
 trap 'docker rm -f "$container_name" >/dev/null 2>&1 || true' EXIT
 timeout "${POC_TIMEOUT:-180}" docker run --rm --init --name "$container_name" --network none --ipc private \
@@ -29,7 +35,8 @@ timeout "${POC_TIMEOUT:-180}" docker run --rm --init --name "$container_name" --
   --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges \
   --pids-limit 64 --memory 1g --cpus 2 --ulimit core=0:0 \
   -e VIZDOOM_SSL2_CONFIG=/scenario/ssl2.cfg \
+  "${environment[@]}" \
   -v "$battle_dir:$battle_dir:ro" -v "$(realpath "$battle_dir/../docs"):$(realpath "$battle_dir/../docs"):ro" \
   -v "$python_root:$python_root:ro" \
   -v "$scenario_dir:/scenario:ro" -v "$output_dir:/results:rw" \
-  -w "$battle_dir" ubuntu:24.04 "$battle_dir/.venv/bin/python" "${probe[@]}"
+  -w "$battle_dir" --entrypoint "$battle_dir/.venv/bin/python" "$image" "${probe[@]}"
