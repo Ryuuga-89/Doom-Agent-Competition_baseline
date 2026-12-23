@@ -59,3 +59,17 @@
 -			FPlayerStart start(mthing, 0);
 +			// G_CheckSpot reserves type 0 for an absent player start.
 +			FPlayerStart start(mthing, mthing->EdNum);
+--- a/src/vizdoom/src/viz_input.cpp
++++ b/src/vizdoom/src/viz_input.cpp
+@@ -23,0 +24,2 @@
++#include <cmath>
++
+@@ -43,0 +46,2 @@
++EXTERN_CVAR (Bool, viz_controlled)
++EXTERN_CVAR (Bool, viz_async)
+@@ -152,0 +157,5 @@
++    // Synchronous API yaw is already scaled to command units. Round both
++    // signs to the nearest unit so opposite turns cancel.
++    if(button == VIZ_BT_VIEW_ANGLE_AXIS && *viz_controlled && !*viz_async && !*viz_allow_input)
++        return static_cast<int>(std::round(value));
++

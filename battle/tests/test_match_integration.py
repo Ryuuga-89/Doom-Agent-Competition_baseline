@@ -2,6 +2,7 @@
 
 import json
 import hashlib
+import math
 import multiprocessing as mp
 import os
 from pathlib import Path
@@ -372,6 +373,37 @@ def test_initial_spawn_avoids_overlapping_start(assets, patched_workers, tmp_pat
         frames = engines.start()
         assert all(not f.dead and f.diagnostic[3] == 100 for f in frames)
         assert [f.diagnostic[:2] for f in frames] == [(-1248, -608), (-1212, -608)]
+    finally:
+        engines.close()
+
+
+@pytest.mark.parametrize("interval", [1, 4])
+def test_competition_rounds_yaw_symmetrically(assets, patched_workers, interval):
+    _, profile = match_profile(ticks=2100, interval=interval)
+    engines = patched_workers(profile, assets, 42)
+    noop = SafeAction((0,) * 7, 0., 0)
+    angle_unit = 360 / 65536
+    try:
+        frames = engines.start()
+        # Wait through the initial movement freeze and run each phase on a decision boundary.
+        for tick in range(48):
+            frames = engines.advance((noop, noop), (tick + 1) % interval == 0)
+        for turns, alternate, expected_units in (
+            ((1., -1.), False, (-182 * 400, 182 * 400)),
+            ((.001, -.001), False, (0, 0)),
+            ((angle_unit / 2, -angle_unit / 2), False, (-400, 400)),
+            ((1., -1.), True, (0, 0)),
+            ((0., 0.), False, (0, 0)),
+        ):
+            before = tuple(f.diagnostic[2] for f in frames)
+            for tick in range(400):
+                decision, offset = divmod(tick, interval)
+                sign = -1 if alternate and decision % 2 else 1
+                actions = tuple(SafeAction((0,) * 7, sign * turn, 0) for turn in turns)
+                frames = engines.advance(actions, offset == interval - 1)
+            for start, frame, units in zip(before, frames, expected_units, strict=True):
+                change = math.remainder(frame.diagnostic[2] - start, 360.)
+                assert change == pytest.approx(math.remainder(units * angle_unit, 360.), abs=1e-8)
     finally:
         engines.close()
 
