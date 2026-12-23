@@ -300,6 +300,27 @@ def test_explicit_stock_engine_is_rejected(tmp_path, monkeypatch, copy_stock):
         EngineWorkers(COMPETITION_AI_VS_AI, tmp_path, 43)
 
 
+def test_pruned_wheel_checks_stock_fingerprint(tmp_path, monkeypatch):
+    from vizdoom_battle.engine_workers import _battle_engine_path, vzd
+
+    stock = tmp_path / "vizdoom"
+    monkeypatch.setattr(vzd, "exe_path", str(stock))
+    stock_copy = tmp_path / "renamed-vizdoom"
+    stock_copy.write_bytes(b"stock")
+    stock_copy.chmod(0o755)
+    stock.with_name("vizdoom-stock.sha256").write_text(hashlib.sha256(b"stock").hexdigest() + "\n")
+
+    patched = tmp_path / "vizdoom-battle"
+    patched.write_bytes(b"patched")
+    patched.chmod(0o755)
+    monkeypatch.delenv("BATTLE_VIZDOOM_PATH", raising=False)
+    assert _battle_engine_path() == patched
+
+    monkeypatch.setenv("BATTLE_VIZDOOM_PATH", str(stock_copy))
+    with pytest.raises(ValueError, match="matches the stock ViZDoom executable"):
+        _battle_engine_path()
+
+
 def test_local_match_fails_when_patched_engine_is_missing(tmp_path, monkeypatch):
     from vizdoom_battle.engine_workers import vzd
 

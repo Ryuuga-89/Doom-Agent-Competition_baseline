@@ -7,6 +7,7 @@ from hashlib import file_digest
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
@@ -69,7 +70,17 @@ def prepare_duel():
             raise ValueError(f"Battle engine at {engine} is not a Linux ELF executable. {setup}")
     digest = _sha256(engine)
     stock = Path(vizdoom.exe_path)
-    if digest == _sha256(stock):
+    try:
+        if stock.is_file():
+            stock_sha256 = _sha256(stock)
+        else:
+            fingerprint = stock.with_name("vizdoom-stock.sha256")
+            stock_sha256 = fingerprint.read_text(encoding="ascii").strip()
+            if re.fullmatch(r"[0-9a-f]{64}", stock_sha256) is None:
+                raise ValueError(f"Invalid stock ViZDoom SHA-256 at {fingerprint}. {setup}")
+    except (OSError, UnicodeError) as exc:
+        raise ValueError(f"Cannot verify Battle engine at {engine} against stock ViZDoom. {setup}") from exc
+    if digest == stock_sha256:
         raise ValueError(f"Battle engine at {engine} matches stock ViZDoom. {setup}")
     pk3 = engine.with_name("vizdoom.pk3")
     if not pk3.is_file() or _sha256(pk3) != _sha256(stock.with_name("vizdoom.pk3")):

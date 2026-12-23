@@ -73,6 +73,8 @@ bash scripts/run_sync_container.sh "$ASSET_DIR" "$RUN_DIR/engine-patch-tests" ma
 bash scripts/run_sync_container.sh "$ASSET_DIR" "$RUN_DIR/controller" controller
 ```
 
+配布用の `runtime` と派生イメージには、修正版の実行ファイル `vizdoom-battle`、wheel の Python bindings とゲームデータを同梱する。元の wheel 実行ファイルはインストール時に SHA-256 を記録して削除するため、`vizdoom.exe_path` が示すファイルはイメージ内に存在しない。Battle は `BATTLE_VIZDOOM_PATH` または既定の隣接 `vizdoom-battle` を使い、元の実行ファイルと同一のコピーを拒否する。
+
 `match-engine-patch-tests` は実Engine統合と異常系テストを、`controller` は標準Profileの8400 tics試合を実行する。
 素材の準備は下記PoCと共通。Agentは同じ検証container内の別プロセスで動く。
 設計・制約・直接CLIは[Match Controller](../docs/match-controller.md)、

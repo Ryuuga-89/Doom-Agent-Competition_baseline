@@ -23,7 +23,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
-RUN uv sync --locked --no-dev --no-editable
+RUN uv sync --locked --no-dev --no-editable --no-cache \
+    && stock=$(/app/.venv/bin/python -B -c 'import vizdoom; print(vizdoom.exe_path)') \
+    && digest=$(sha256sum "$stock") \
+    && printf '%s\n' "${digest%% *}" > "${stock%/*}/vizdoom-stock.sha256" \
+    && rm "$stock"
 COPY --from=engine /build/bin/vizdoom /app/.venv/lib/python3.12/site-packages/vizdoom/vizdoom-battle
 ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
     BATTLE_VIZDOOM_PATH=/app/.venv/lib/python3.12/site-packages/vizdoom/vizdoom-battle

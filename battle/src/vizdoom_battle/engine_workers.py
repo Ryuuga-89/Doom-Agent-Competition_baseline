@@ -3,9 +3,11 @@
 from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from filecmp import cmp
+from hashlib import file_digest
 import multiprocessing as mp
 import os
 from pathlib import Path
+import re
 import signal
 import socket
 import tempfile
@@ -48,9 +50,17 @@ def _battle_engine_path() -> Path:
     if not engine.is_absolute() or not engine.is_file():
         raise ValueError(f"Battle Engine path {engine} must be an absolute path to an existing file. {help_text}")
     try:
-        is_stock = stock.is_file() and cmp(engine, stock, shallow=False)
-    except OSError as exc:
-        raise ValueError(f"Cannot compare Battle Engine at {engine} with {stock}. {help_text}") from exc
+        if stock.is_file():
+            is_stock = cmp(engine, stock, shallow=False)
+        else:
+            fingerprint = stock.with_name("vizdoom-stock.sha256")
+            stock_sha256 = fingerprint.read_text(encoding="ascii").strip()
+            if re.fullmatch(r"[0-9a-f]{64}", stock_sha256) is None:
+                raise ValueError(f"Invalid stock ViZDoom SHA-256 at {fingerprint}. {help_text}")
+            with engine.open("rb") as stream:
+                is_stock = file_digest(stream, "sha256").hexdigest() == stock_sha256
+    except (OSError, UnicodeError) as exc:
+        raise ValueError(f"Cannot verify Battle Engine at {engine} against stock ViZDoom. {help_text}") from exc
     if is_stock:
         raise ValueError(f"Battle Engine at {engine} matches the stock ViZDoom executable. {help_text}")
     if not os.access(engine, os.X_OK):

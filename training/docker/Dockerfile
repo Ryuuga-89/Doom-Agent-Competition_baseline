@@ -9,7 +9,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
-RUN uv sync --locked --no-dev --no-editable
+RUN uv sync --locked --no-dev --no-editable --no-cache \
+    && stock=$(/app/.venv/bin/python -B -c 'import vizdoom; print(vizdoom.exe_path)') \
+    && digest=$(sha256sum "$stock") \
+    && printf '%s\n' "${digest%% *}" > "${stock%/*}/vizdoom-stock.sha256" \
+    && rm "$stock"
 ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 HOME=/tmp
 USER 21001:22001
 ENTRYPOINT ["python", "-m", "vizdoom_training.sf_agent"]

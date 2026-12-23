@@ -1,4 +1,5 @@
 from contextlib import nullcontext
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -87,6 +88,19 @@ def test_rejects_stock_executable_under_battle_name(tmp_path, monkeypatch):
     engine.write_bytes(Path(vizdoom.exe_path).read_bytes())
     engine.chmod(0o755)
     monkeypatch.setenv("BATTLE_VIZDOOM_PATH", str(engine))
+    with pytest.raises(ValueError, match="matches stock ViZDoom"), prepare_duel():
+        pytest.fail("started with stock ViZDoom")
+
+
+def test_pruned_wheel_rejects_stock_copy(tmp_path, monkeypatch):
+    stock = tmp_path / "vizdoom"
+    monkeypatch.setattr(vizdoom, "exe_path", str(stock))
+    stock_copy = tmp_path / "vizdoom-battle"
+    payload = b"\x7fELFstock"
+    stock_copy.write_bytes(payload)
+    stock_copy.chmod(0o755)
+    stock.with_name("vizdoom-stock.sha256").write_text(sha256(payload).hexdigest() + "\n")
+    monkeypatch.setenv("BATTLE_VIZDOOM_PATH", str(stock_copy))
     with pytest.raises(ValueError, match="matches stock ViZDoom"), prepare_duel():
         pytest.fail("started with stock ViZDoom")
 
