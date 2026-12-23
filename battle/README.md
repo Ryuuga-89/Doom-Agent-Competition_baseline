@@ -60,31 +60,29 @@ Game Profileの設定をEngineへ適用し、独立Agentの両Actionが揃って
 終了理由・seed・進行tic数・frag/deathと異常をMatchResultで返す。
 
 各例は[Worktreeの入出力](../docs/agent-workflow.md#worktreeの入出力)で設定した`ASSET_DIR`と、その実行用の`RUN_DIR`を使う。
+Battle Server の Docker `runtime` は ViZDoom 1.3.2 の固定ソースに同期入力とデスマッチ開始点の修正を適用し、
+wheel の実行ファイルと同じディレクトリへ `vizdoom-battle` を配置する。通常の Battle はこの修正版を既定で選ぶ。
+
+`battle/` でイメージをビルドしてから、実 Engine 統合と固定入力・初期スポーン・自動復活の回帰を実行する。
 
 ```bash
-bash scripts/run_sync_container.sh "$ASSET_DIR" "$RUN_DIR/controller-tests" match-tests
+docker build --target runtime -t vizdoom-battle:local -f docker/Dockerfile .
+export BATTLE_TEST_IMAGE=vizdoom-battle:local
+bash scripts/run_sync_container.sh "$ASSET_DIR" "$RUN_DIR/engine-patch-tests" match-engine-patch-tests
 # 新しいrunを作成してRUN_DIRを更新してから実行
 bash scripts/run_sync_container.sh "$ASSET_DIR" "$RUN_DIR/controller" controller
 ```
 
-最初のコマンドは実Engine統合・異常系テスト、次は標準Profileの8400 tics試合。
+`match-engine-patch-tests` は実Engine統合と異常系テストを、`controller` は標準Profileの8400 tics試合を実行する。
 素材の準備は下記PoCと共通。Agentは同じ検証container内の別プロセスで動く。
 設計・制約・直接CLIは[Match Controller](../docs/match-controller.md)、
 戦闘とcleanupの実測は[検証記録](../docs/validation/issue-6-match.md)を参照。
 
-Battle Server の Docker `runtime` は ViZDoom 1.3.2 の固定ソースから同期入力と
-デスマッチ開始点の修正を適用した Engine 実行ファイルをビルドする。
-同じ Engine で固定入力・初期スポーン・自動復活の実機回帰を実行するには、`battle/` で以下を実行する。
-
-```bash
-docker build --target runtime -t vizdoom-battle:local -f docker/Dockerfile .
-BATTLE_TEST_IMAGE=vizdoom-battle:local \
-  bash scripts/run_sync_container.sh "$ASSET_DIR" "$RUN_DIR/engine-patch-tests" match-engine-patch-tests
-```
-
 ループバック専用名前空間でローカルハーネスを直接使う場合は、同版の `vizdoom.pk3` と
 実行時ライブラリを利用できる修正済みバイナリの絶対パスを `BATTLE_VIZDOOM_PATH` に指定できる。
-指定した実行ファイルが存在しないか実行できないときは起動を拒否する。
+この指定は同梱の修正版より優先する。修正版が見つからないとき、指定先を実行できないとき、
+または実行ファイルの内容が wheel 同梱の上流版と一致するときは、対象パスと利用手順を示して試合開始前に停止する。
+正式評価では起動失敗の詳細を `state-dir/jobs/<id>/result.json` の `runtime.logs` にある Server ログで確認できる。 [評価の結果ファイル](../docs/evaluation.md#matchconfigと呼び出し)
 
 ## 2 Engine同期の技術検証
 
@@ -109,6 +107,7 @@ bash scripts/run_sync_container.sh "$ASSET_DIR" "$RUN_DIR/container"
 外部WADはGitに含めず、素材取得元・SHA-256は検証記録を参照。
 シナリオは信頼された入力として扱う。Battleへ学習用依存を入れる必要はない。
 
+比較用の同期 PoC は wheel 同梱の上流版を明示して起動する。
 コンテナはUbuntu 24.04、非root、read-only、private IPC、loopbackのみ、
 64 MiB共有メモリを使う。PoC用にホストのuv PythonとBattle環境をread-onlyで参照する。
 移植可能な製品用イメージの実装ではなく、Linuxのuv管理Python配置を前提とする。

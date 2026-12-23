@@ -55,6 +55,7 @@ def _worker(connection: Connection, config: dict[str, Any], player: int) -> None
     game = vzd.DoomGame()
     try:
         game.load_config(config["scenario"])
+        game.set_vizdoom_path(vzd.exe_path)
         game.set_window_visible(False)
         game.set_sound_enabled(False)
         game.set_mode(vzd.Mode.PLAYER)

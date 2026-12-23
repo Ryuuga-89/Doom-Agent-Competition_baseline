@@ -280,11 +280,33 @@ def test_mouse_right_delta_matches_engine_turn_right(assets, monkeypatch, tmp_pa
 
 
 def test_missing_selected_engine_does_not_fall_back(tmp_path, monkeypatch):
-    from vizdoom_battle.engine_workers import configure_game, vzd
+    from vizdoom_battle.engine_workers import EngineWorkers
 
     monkeypatch.setenv("BATTLE_VIZDOOM_PATH", str(tmp_path / "missing-vizdoom"))
     with pytest.raises(ValueError, match="BATTLE_VIZDOOM_PATH"):
-        configure_game(vzd.DoomGame(), COMPETITION_AI_VS_AI, 0, tmp_path, 42, 5029)
+        EngineWorkers(COMPETITION_AI_VS_AI, tmp_path, 42)
+
+
+@pytest.mark.parametrize("copy_stock", [False, True])
+def test_explicit_stock_engine_is_rejected(tmp_path, monkeypatch, copy_stock):
+    from vizdoom_battle.engine_workers import EngineWorkers, vzd
+
+    engine = Path(vzd.exe_path)
+    if copy_stock:
+        engine = Path(shutil.copy2(engine, tmp_path / "renamed-vizdoom"))
+    monkeypatch.setenv("BATTLE_VIZDOOM_PATH", str(engine))
+    with pytest.raises(ValueError, match="matches the stock ViZDoom executable"):
+        EngineWorkers(COMPETITION_AI_VS_AI, tmp_path, 43)
+
+
+def test_local_match_fails_when_patched_engine_is_missing(tmp_path, monkeypatch):
+    from vizdoom_battle.engine_workers import vzd
+
+    monkeypatch.delenv("BATTLE_VIZDOOM_PATH", raising=False)
+    monkeypatch.setattr(vzd, "exe_path", str(tmp_path / "vizdoom" / "vizdoom"))
+    match, profile = match_profile()
+    with pytest.raises(ValueError, match="vizdoom-battle.*BATTLE_VIZDOOM_PATH"):
+        run_local_match(match, tmp_path, registry=ProfileRegistry((profile,)))
 
 
 def observe_engine_worker(connection, profile, slot, *args):
@@ -317,7 +339,6 @@ def patched_workers(assets, monkeypatch):
 
     if os.environ.get("BATTLE_TEST_ENGINE_PATCH") != "1":
         pytest.skip("run match-engine-patch-tests with the patched runtime image")
-    assert os.environ.get("BATTLE_VIZDOOM_PATH"), "patched runtime must explicitly select its engine"
     monkeypatch.setattr(engine_workers, "_worker", observe_engine_worker)
     return engine_workers.EngineWorkers
 

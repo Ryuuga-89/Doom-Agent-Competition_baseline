@@ -2,6 +2,7 @@
 
 from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
 from dataclasses import dataclass
+from filecmp import cmp
 import multiprocessing as mp
 import os
 from pathlib import Path
@@ -39,13 +40,26 @@ def engine_action(action: SafeAction) -> list[int | float]:
     return [*action.buttons, action.turn_delta, *(int(action.weapon == i) for i in range(1, 8))]
 
 
+def _battle_engine_path() -> Path:
+    stock = Path(vzd.exe_path)
+    engine = Path(os.environ.get("BATTLE_VIZDOOM_PATH", str(stock.with_name("vizdoom-battle"))))
+    help_text = ("Use the Battle Docker runtime or set BATTLE_VIZDOOM_PATH to the absolute path "
+                 "of a patched ViZDoom executable.")
+    if not engine.is_absolute() or not engine.is_file():
+        raise ValueError(f"Battle Engine path {engine} must be an absolute path to an existing file. {help_text}")
+    try:
+        is_stock = stock.is_file() and cmp(engine, stock, shallow=False)
+    except OSError as exc:
+        raise ValueError(f"Cannot compare Battle Engine at {engine} with {stock}. {help_text}") from exc
+    if is_stock:
+        raise ValueError(f"Battle Engine at {engine} matches the stock ViZDoom executable. {help_text}")
+    if not os.access(engine, os.X_OK):
+        raise ValueError(f"Battle Engine at {engine} cannot be executed. {help_text}")
+    return engine
+
+
 def configure_game(game, profile: GameProfile, slot: int, assets: Path, seed: int, port: int) -> None:
     """固定cfgを読み、Profileに明記された全設定を上書きする。"""
-    if "BATTLE_VIZDOOM_PATH" in os.environ:
-        engine = Path(os.environ["BATTLE_VIZDOOM_PATH"])
-        if not engine.is_absolute() or not engine.is_file() or not os.access(engine, os.X_OK):
-            raise ValueError("BATTLE_VIZDOOM_PATH must name an absolute executable file")
-        game.set_vizdoom_path(str(engine))
     game.load_config(str(assets / profile.scenario.config))
     game.clear_game_args()
     game.set_doom_scenario_path(str(assets / profile.scenario.wad))
@@ -107,7 +121,7 @@ def _frame(game, profile: GameProfile, slot: int, update: bool) -> EngineFrame:
                        int(game.get_game_variable(vzd.GameVariable.DEATHCOUNT)), observation)
 
 
-def _worker(connection, profile, slot, assets, seed, port, directory):
+def _worker(connection, profile, slot, assets, seed, port, directory, engine_path):
     os.setsid()
     os.chdir(directory)
     os.environ.update(SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", ALSOFT_DRIVERS="null")
@@ -115,6 +129,7 @@ def _worker(connection, profile, slot, assets, seed, port, directory):
     game = vzd.DoomGame()
     try:
         configure_game(game, profile, slot, assets, seed, port)
+        game.set_vizdoom_path(str(engine_path))
         game.init()
         connection.send((True, game.get_instance_id(), _frame(game, profile, slot, True)))
         while True:
@@ -139,6 +154,7 @@ class EngineWorkers:
     def __init__(self, profile: GameProfile, assets: Path, seed: int, timeout: float = 20.):
         self.timeout = checked_timeout(timeout)
         self.profile, self.assets, self.seed = profile, Path(assets).resolve(), seed
+        self.engine_path = _battle_engine_path()
         self.processes, self.connections = [], []
         self.instance_ids = set()
         self.executor = ThreadPoolExecutor(max_workers=2)
@@ -182,7 +198,7 @@ class EngineWorkers:
             directory.mkdir()
             parent, child = context.Pipe()
             process = context.Process(target=_worker, args=(child, self.profile, slot, self.assets,
-                                                            self.seed, port, directory))
+                                                            self.seed, port, directory, self.engine_path))
             try:
                 process.start()
             except BaseException:
