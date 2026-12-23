@@ -323,9 +323,11 @@ def observe_engine_worker(connection, profile, slot, *args):
     def sample(game, profile, slot, update):
         result = frame(game, profile, slot, update)
         values = tuple(game.get_game_variable(getattr(engine_workers.vzd.GameVariable, name))
-                       for name in ("POSITION_X", "POSITION_Y", "ANGLE", "HEALTH"))
+                       for name in ("POSITION_X", "POSITION_Y", "ANGLE", "HEALTH", "SELECTED_WEAPON"))
         object.__setattr__(result, "diagnostic", values)
         if profile.id == "test-simultaneous-respawn" and result.tic == 17:
+            game.send_game_command("kill")
+        if profile.id == "test-weapon-respawn" and slot == 0 and result.tic == 65:
             game.send_game_command("kill")
         return result
 
@@ -441,6 +443,45 @@ def test_competition_applies_fixed_turns_through_full_match(assets, patched_work
         assert engines.cleanup["engines_alive"] == {}
         assert engines.cleanup["owned_ipc_remaining"] == []
     assert series[0] == series[1]
+
+
+@pytest.mark.parametrize("interval", [1, 4])
+@pytest.mark.parametrize("selection", ["held", "pressed-while-dead", "released-while-dead"])
+def test_weapon_selection_at_respawn(assets, patched_workers, interval, selection):
+    _, profile = match_profile(ticks=320, interval=interval)
+    profile = profile.model_copy(update={"id": "test-weapon-respawn"})
+    engines = patched_workers(profile, assets, 42)
+    noop = SafeAction((0,) * 7, 0., 0)
+    early_weapon = 0 if selection == "pressed-while-dead" else 1
+    respawn_weapon = 0 if selection == "released-while-dead" else 1
+    samples = {}
+    try:
+        frames = engines.start()
+        for tick in range(profile.rules.episode_timeout):
+            offset = tick % interval
+            if offset == 0:
+                tic = frames[0].tic
+                if tic < 101:
+                    weapon = early_weapon
+                elif tic < 201:
+                    weapon = respawn_weapon
+                else:
+                    weapon = 2 if tic < 261 else 1
+                action = SafeAction((0,) * 7, 0., weapon)
+            frames = engines.advance((action, noop), offset == interval - 1)
+            samples[frames[0].tic] = (frames[0].dead, frames[0].diagnostic[4])
+        dead_tics = [tic for tic, (dead, _) in samples.items() if dead]
+        assert dead_tics and dead_tics[0] < 101 < dead_tics[-1]
+        assert dead_tics == list(range(dead_tics[0], dead_tics[0] + 71))
+        assert samples[65] == (False, early_weapon or 2)
+        assert samples[dead_tics[-1] + 1] == (False, 2)
+        # The respawn tic equips the default Pistol. The next input can
+        # initiate a switch, and the selected weapon settles after animation.
+        assert samples[200] == (False, respawn_weapon or 2)
+        assert samples[260] == (False, 2)
+        assert samples[320] == (False, 1)
+    finally:
+        engines.close()
 
 
 @pytest.mark.parametrize("overlapping_starts", [False, True])

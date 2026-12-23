@@ -73,3 +73,19 @@
 +    if(button == VIZ_BT_VIEW_ANGLE_AXIS && *viz_controlled && !*viz_async && !*viz_allow_input)
 +        return static_cast<int>(std::round(value));
 +
+@@ -356,0 +366 @@
++        const bool canSelectWeapon = *viz_async || VIZ_PLAYER.playerstate == PST_LIVE;
+@@ -358,2 +368,6 @@
+-            if (vizInput->BT_AVAILABLE[i] && vizInput->BT[i] != vizLastInputBT[i]){
+-                VIZ_AddBTCommand((VIZButton)i, vizInput->BT[i]);
++            // Keep numbered slots released while dead. The first live tic
++            // sees the current shared input as a new press if it is still held.
++            const bool weaponSlot = i >= VIZ_BT_SELECT_WEAPON1 && i <= VIZ_BT_SELECT_WEAPON0;
++            const double state = weaponSlot && !canSelectWeapon ? 0 : vizInput->BT[i];
++            if (vizInput->BT_AVAILABLE[i] && state != vizLastInputBT[i]){
++                VIZ_AddBTCommand((VIZButton)i, state);
+@@ -360,0 +375 @@
++            vizLastInputBT[i] = state;
+@@ -374 +389 @@
+-    for (size_t i = 0; i < VIZ_BT_COUNT; ++i) {
++    for (size_t i = *viz_allow_input ? 0 : VIZ_BT_CMD_BT_COUNT; i < VIZ_BT_COUNT; ++i) {
