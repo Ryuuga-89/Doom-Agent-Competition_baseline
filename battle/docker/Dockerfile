@@ -9,7 +9,8 @@ ADD --checksum=sha256:260cc8fcfa5a0aa2e667d255f1124503a0c05b9fe7560ebb434e02af38
     https://codeload.github.com/Farama-Foundation/ViZDoom/tar.gz/53d758a64f113ef3ef8f67bea5b4b717e51e1c0a /vizdoom.tar.gz
 COPY docker/vizdoom-1.3.2.patch /vizdoom.patch
 RUN mkdir /source && tar -xzf /vizdoom.tar.gz -C /source --strip-components=1 \
-    && sed -i 's/\r$//' /source/src/vizdoom/src/g_game.cpp /source/src/vizdoom/src/p_mobj.cpp \
+    && sed -i 's/\r$//' \
+        /source/src/vizdoom/src/g_game.cpp /source/src/vizdoom/src/i_net.h /source/src/vizdoom/src/p_mobj.cpp \
     && patch --batch --forward --fuzz=0 -d /source -p1 < /vizdoom.patch \
     && cmake -G Ninja -S /source -B /build -DBUILD_PYTHON=OFF -DCMAKE_BUILD_TYPE=Release \
     && cmake --build /build --target vizdoom --parallel 4

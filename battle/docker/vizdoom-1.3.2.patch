@@ -5,6 +5,15 @@
 +	// Synchronous ViZDoom advances its clock only on API steps. Adapting this
 +	// clock builds extra commands for a step or skips its input altogether.
 +	if (!resendOnly && (!*viz_controlled || *viz_async))
+@@ -1959,0 +1962,8 @@
++
++		// Synchronous API time does not advance while waiting for our peer.
++		// Wait only after sending our own commands and draining queued packets.
++		if (*viz_controlled && !*viz_async && netgame && !demoplayback &&
++			lowtic < gametic + counts && nettics[0] * ticdup >= gametic + counts)
++		{
++			I_WaitForNetPacket(1);
++		}
 --- a/src/vizdoom/src/g_game.cpp
 +++ b/src/vizdoom/src/g_game.cpp
 @@ -1475 +1475,2 @@
@@ -89,3 +98,31 @@
 @@ -374 +389 @@
 -    for (size_t i = 0; i < VIZ_BT_COUNT; ++i) {
 +    for (size_t i = *viz_allow_input ? 0 : VIZ_BT_CMD_BT_COUNT; i < VIZ_BT_COUNT; ++i) {
+--- a/src/vizdoom/src/i_net.cpp
++++ b/src/vizdoom/src/i_net.cpp
+@@ -42,0 +43 @@
++#	include <poll.h>
+@@ -995,0 +997,19 @@
++
++// Wait for UDP readability without consuming the datagram. A timeout,
++// interruption or socket error returns control to the normal receive loop.
++void I_WaitForNetPacket (int timeoutMs)
++{
++	if (mysocket == INVALID_SOCKET || timeoutMs <= 0)
++		return;
++
++#ifdef __WIN32__
++	fd_set readable;
++	FD_ZERO (&readable);
++	FD_SET (mysocket, &readable);
++	timeval timeout = {timeoutMs / 1000, (timeoutMs % 1000) * 1000};
++	select (0, &readable, NULL, NULL, &timeout);
++#else
++	pollfd fd = {mysocket, POLLIN, 0};
++	poll (&fd, 1, timeoutMs);
++#endif
++}
+--- a/src/vizdoom/src/i_net.h
++++ b/src/vizdoom/src/i_net.h
+@@ -28,0 +29 @@
++void I_WaitForNetPacket (int timeoutMs);
