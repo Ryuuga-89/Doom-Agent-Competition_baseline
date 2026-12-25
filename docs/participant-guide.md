@@ -25,7 +25,7 @@
 
 ### 参加登録
 
-1. 公式 traQ チャンネル（[#team/Kaggle/competition/DAC-2026](https://q.trap.jp/channels/team/Kaggle/competition/DAC-2026)）の運営案内に掲載する参加登録フォームを開きます。
+1. 公式 traQ チャンネル（[#team/Kaggle/competition/DAC-2026](https://q.trap.jp/channels/team/Kaggle/competition/DAC-2026)）の運営案内から参加登録フォームを開きます。大会開始時に、公開した GitHub リポジトリの配布コミットも同じチャンネルで案内します。
 2. 自分の **traQ ユーザー名（traQ ID）** を、先頭の `@` を付けず大文字・小文字を含めて完全一致で入力して送信します（1 分間隔で回答を確認）。
 3. 登録が完了すると、traQ DM で **個別提出フォルダ（Google Drive）の URL** が届き、**別の traQ DM** で結果ページの **Basic 認証情報** が届きます（パスワード更新時は新版を再配布）。
 

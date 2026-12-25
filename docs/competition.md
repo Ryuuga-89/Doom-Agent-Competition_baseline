@@ -89,12 +89,70 @@ python3.12 -m zipfile -l "$OUT/custom-cnn.zip"
 
 補助ファイルを追加する場合は、上の CNN 例と同様にステージング用ディレクトリに保存し、`zipfile -c` に `agent.py` と一緒に含めるファイルやディレクトリを列挙します。
 
+## 手元で提出 ZIP を対戦させる
+
+Linux x86_64 上で、Docker を使える非 root ユーザーとして実行します。Python 3.12 と uv を用意し、自分で作った ZIP を用意し、リポジトリ直下で以下のコマンドを同じ Bash で実行してください。RandomAgent と対戦させます。
+
+### ZIP を展開してイメージを作る
+
+`ZIP` に自分の提出ファイルの絶対パスを指定します。
+
+```bash
+ZIP=/absolute/path/to/your-submission.zip
+mkdir -p data/output
+RUN=$(mktemp -d "$PWD/data/output/local-match.XXXXXXXX")
+uv sync --project battle --locked
+python3.12 battle/scripts/fetch_ssl2.py "$RUN/scenario"
+python3.12 -m zipfile -e "$ZIP" "$RUN/submission"
+test -f "$RUN/submission/agent.py" || { echo "ZIP 直下に agent.py が必要です" >&2; exit 1; }
+touch "$RUN/submission/requirements.txt"
+
+SERVER_IMAGE="dac-local-server:$(basename "$RUN")"
+RANDOM_IMAGE="dac-local-random:$(basename "$RUN")"
+AGENT_IMAGE="dac-local-submission:$(basename "$RUN")"
+
+docker build --target runtime -f battle/docker/Dockerfile -t "$SERVER_IMAGE" battle
+docker build --target random-agent -f battle/docker/Dockerfile -t "$RANDOM_IMAGE" battle
+docker build --target local-zip-agent \
+  --build-arg BATTLE_IMAGE="$SERVER_IMAGE" \
+  -f battle/examples/competition/Dockerfile -t "$AGENT_IMAGE" "$RUN/submission"
+```
+
+手元の試走と公式評価で依存の解決結果が異なる場合があります。公式の検証結果は提出後の traQ DM で確認してください。
+
+### 大会プロファイルで対戦する
+
+`STATE_DIR` は Unix ソケットを作れる短いパスに置きます。対戦結果は `$RUN/evaluation.json` に保存します。
+
+```bash
+STATE_DIR=$(mktemp -d /tmp/dac.XXXXXXXX)
+python3.12 - "$RUN/match.json" "$AGENT_IMAGE" "$RANDOM_IMAGE" <<'PYTHON'
+import json
+from pathlib import Path
+import sys
+
+match = json.loads(Path("docs/examples/match-competition-ai-vs-ai.json").read_text())
+for participant, image in zip(match["participants"], sys.argv[2:], strict=True):
+    participant["image"] = image
+Path(sys.argv[1]).write_text(json.dumps(match))
+PYTHON
+
+uv run --project battle --locked python -m vizdoom_battle.evaluation \
+  --config "$RUN/match.json" --assets "$RUN/scenario" \
+  --server-image "$SERVER_IMAGE" --state-dir "$STATE_DIR" \
+  --policy docs/examples/competition-sandbox.json \
+  --limits docs/examples/competition-limits.json --prepare-seconds 120 \
+  --output "$RUN/evaluation.json"
+```
+
+結果の `completed` が `true` なら完走です。行動の応答時間が気になる場合は `competition.action_timeouts` を確認してください。途中で停止したときは、同じ `STATE_DIR` で [試合の回収手順](evaluation.md#matchconfigと呼び出し) に従ってください。両方を自作 Agent にしたい場合は、もう一方の ZIP からもイメージを作り、`$RANDOM_IMAGE` の代わりに指定します。
+
 ## 対戦条件
 
 大会では `competition-ai-vs-ai@1.0.0`（`fast`、35 tic/秒、4,200 tic、公開観測 160×120、4 tic に 1 回・完走時 1,050 回の意思決定）と `competition-cpu@1.0.0`（Agent 1 体あたり 1 vCPU 相当・RAM 上限 4 GiB）を使います。
 
 - **準備期限**：最初の Agent 起動から接続・INIT・RESET を含む準備全体の上限は **120 秒**、INIT・RESET の各応答は送信から **10 秒以内**（かつ準備全体の期限内）です。事前検証も同じ上限を使い、独自 Agent の `create_agent(seed)` は READY 送信前、`reset(io)` は RESET 応答前に実行されます。
-- **試合の壁時計上限**：開始後 **135 秒**（`ceil(4200 / 4) × 0.1 + 30`）です。手元で同じ条件を試す手順と結果スキーマの詳細は [正式な評価コマンド](evaluation.md#大会の正式条件で実行する) を参照してください。
+- **試合の壁時計上限**：開始後 **135 秒**（`ceil(4200 / 4) × 0.1 + 30`）です。[評価 CLI と結果形式の詳細](evaluation.md#大会の正式条件で実行する)も参照できます。
 - **行動受信期限と無操作**：各 slot の行動受信期限は観測送信完了から **100 ms** です。期限を超えた slot には全成分ゼロの無操作を適用して次の 4 tic を進め、遅延応答が揃うまでその slot の観測送信を省略して無操作で継続します。行動期限超過や観測省略があっても、完走した試合はゲーム内の規則で勝敗を決めます。
 
 日次・最終の対戦形式、勝点、タイブレーク、結果閲覧は [大会ガイド（日次評価と最終評価・試合の勝敗と最終順位）](participant-guide.md#日次評価と最終評価試合の勝敗と最終順位) を参照してください。

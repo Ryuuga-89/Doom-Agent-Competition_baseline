@@ -37,8 +37,8 @@ def test_not_started_cannot_register(owner):
         owner.register('match', 1, Path('/unused'), 'unused')
 
 
-def test_only_real_socket_identity(tmp_path):
-    path = tmp_path / 'web.sock'
+def test_only_real_socket_identity(socket_dir):
+    path = socket_dir / 'web.sock'
     path.touch()
     with pytest.raises(ValueError):
         identity(path)
@@ -46,7 +46,7 @@ def test_only_real_socket_identity(tmp_path):
     with socket.socket(socket.AF_UNIX) as listener:
         listener.bind(str(path))
         assert identity(path) == identity(path)
-        link = tmp_path / 'link'
+        link = socket_dir / 'link'
         link.symlink_to(path)
         with pytest.raises(ValueError):
             identity(link)
@@ -83,24 +83,26 @@ def test_lease_script_is_one_shot_and_expires():
 
 
 @pytest.fixture
-def registered(tmp_path, monkeypatch):
+def registered(socket_dir, monkeypatch):
     from vizdoom_ingress import owner as module
-    cert = tmp_path / 'cert'
+    cert = socket_dir / 'cert'
     cert.touch()
-    state = tmp_path.parent / tmp_path.name[-12:]
+    state = socket_dir / 'ingress'
     state.mkdir()
     for part in ('used', 'routes', 'configs', 'leases'):
         (state / part).mkdir()
     service = Ingress(state, 'https://127.0.0.1:18443', cert, cert)
     service.file = (state / 'owner.lock').open('a')
     service.edge_started = 'start'
-    web = tmp_path / 'web.sock'
+    human = socket_dir / 'human'
+    human.mkdir()
+    web = human / 'web.sock'
     listener = socket.socket(socket.AF_UNIX)
     listener.bind(str(web))
     record = {'Id': 'human-id', 'State': {'Running': True, 'StartedAt': 'start'},
               'Config': {'Cmd': ['--match-id', 'match', '--slot', '1', '--origin', service.origin, '--web-socket', '/web/web.sock']},
               'HostConfig': {'NetworkMode': 'none'},
-              'Mounts': [{'Type': 'bind', 'Source': str(tmp_path), 'Destination': '/web'}]}
+              'Mounts': [{'Type': 'bind', 'Source': str(human), 'Destination': '/web'}]}
     sockets = []
     def fake_docker(*args, lock=None):
         if args[0] == 'create':
@@ -192,14 +194,14 @@ def test_existing_unrelated_directory_is_never_cleaned(tmp_path):
     assert keep.exists()
 
 
-def test_offline_recovery_keeps_other_matches_and_retries(tmp_path, monkeypatch):
+def test_offline_recovery_keeps_other_matches_and_retries(socket_dir, monkeypatch):
     from vizdoom_ingress import recovery
     from vizdoom_ingress.owner import LABEL, owner_names
 
-    state = tmp_path / 'ingress'
+    state = socket_dir / 'ingress'
     state.mkdir(mode=0o700)
     (state / 'ingress-v1').touch()
-    match_state = tmp_path / 'match'
+    match_state = socket_dir / 'match'
     match_state.mkdir()
     web = match_state / 'web.sock'
     listener = socket.socket(socket.AF_UNIX)
@@ -219,7 +221,7 @@ def test_offline_recovery_keeps_other_matches_and_retries(tmp_path, monkeypatch)
         for name, mounts in (
             (edge, [_mount(state / 'routes', '/routes')]),
             ('relay', [_mount(target, '/front', rw=True), _mount(web, '/human.sock')]),
-            ('survivor', [_mount(survivor, '/front', rw=True), _mount(tmp_path / 'other.sock', '/human.sock')]),
+            ('survivor', [_mount(survivor, '/front', rw=True), _mount(socket_dir / 'other.sock', '/human.sock')]),
         )
     }
 

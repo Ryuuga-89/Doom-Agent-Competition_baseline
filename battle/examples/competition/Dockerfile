@@ -2,10 +2,24 @@ ARG BATTLE_IMAGE=doom-competition-server:local
 FROM scratch AS submission
 COPY agent.py /agent.py
 
-FROM ${BATTLE_IMAGE} AS submission-agent
-COPY --from=submission / /submission/
+FROM ${BATTLE_IMAGE} AS competition-runner
 ENV PYTHONPATH=/submission
 ENTRYPOINT ["python", "-m", "vizdoom_battle.agent_runner", "--agent-module", "agent"]
+
+FROM competition-runner AS local-zip-agent
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+COPY requirements.txt /opt/dac-requirements.txt
+RUN uv pip install --python /app/.venv/bin/python --no-build --torch-backend=cpu \
+    --requirement /opt/dac-requirements.txt
+COPY . /submission/
+ENV HOME=/tmp
+USER 10001:10001
+ENTRYPOINT ["python", "-P", "-m", "vizdoom_battle.agent_runner", "--agent-module", "agent"]
+
+FROM competition-runner AS submission-agent
+COPY --from=submission / /submission/
 
 FROM submission-agent AS cnn-agent
 USER root
