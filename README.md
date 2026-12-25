@@ -1,8 +1,27 @@
 # ViZDoom Agent Lab
 
-ViZDoomを題材に、独立した**対戦・評価基盤（Battle Platform）**と**ゲームAI学習基盤（Training Platform）**を開発するプロジェクト。
+**Doom Agent Competition** の参加者配布用リポジトリです。ViZDoom（1 対 1 デスマッチ）向けの独立した **対戦・評価基盤（Battle Platform）** と **ゲーム AI 学習基盤（Training Platform）** を提供します。
 
-このリポジトリはDoom Agent Competitionの参加者配布用です。初めて提出する場合は、[提出形式とZIPの作り方](docs/competition.md)を参照してください。
+## Doom Agent Competition に参加する（まずやること）
+
+初見の方は、まず **[大会ガイド（参加者向け）](docs/participant-guide.md)** と **[提出形式と ZIP の作り方](docs/competition.md)** を確認してください。参加から結果閲覧までの手順は次の 4 ステップです。
+
+1. **参加登録する** — 大会の公式案内に記載された登録用 Google Forms から、自分の **traQ ユーザー名**（`@` なし・完全一致）を送信します（登録締切：**2027-01-09(土) 00:00 JST**、開始時刻・フォーム URL は公式案内を参照）。登録後、traQ DM で **個別提出フォルダ** が届き、**別の traQ DM** で **結果サイトの認証情報** が届きます。
+2. **Agent を作成し、ローカルで確認する**
+   - **Sample Factory で学習して提出する**：[Training Quickstart](training/README.md#quickstart) → [Sample Factory のチェックポイントを提出する](docs/competition.md#sample-factory-のチェックポイントを提出する)
+   - **独自 Python Agent を実装して提出する**：[独自 Python Agent を提出する](docs/competition.md#独自-python-agent-を提出する) · [公開 Game I/O・行動仕様](docs/game-profiles.md)
+   - **手元で AI 同士・人間対 AI を対戦させる**：[評価 CLI・Python API](docs/evaluation.md)（[大会の正式条件](docs/evaluation.md#大会の正式条件で実行する)） · [Web Human Quickstart](web/README.md#quickstart)
+3. **ZIP を提出して 2 段階検証の合格を確認する** — 個別提出フォルダに評価してほしい `.zip` を **1 つだけ** 置きます（毎分確認）。形式検証合格 DM の配送確認から **5 分間の取り下げ猶予** を経て動作検証（1 人 1 評価回あたり最大 5 回）が行われ、受理・不合格の結果が traQ DM で届きます。
+4. **日次評価・最終評価の結果を閲覧する** — 評価完了後に参加者向け traQ チャンネルへ届く速報のリンクから結果ページへアクセスし、別 DM で届いた Basic 認証情報で順位表・リーグ戦表・対戦明細を確認します。
+
+### 日程・ルールの要点（すべて JST）
+
+- **提出受付**：2026-12-25(金) 01:00 〜 2027-01-09(土) 22:00 JST（12/25・12/26・1/9 は評価予定なし）。
+- **日次評価（全 13 回）**：2026-12-27(日) 〜 2027-01-08(金) の毎日 00:00 開始予定（提出締切は前日 22:00 JST、固定 1 seed・席入れ替え各組 2 試合）。
+- **最終評価（1 回）**：2027-01-10(日) 00:00 開始予定（最終 ZIP 締切は **2027-01-09(土) 22:00 JST**、非公開 3 seed・席入れ替え各組 6 試合）。**日次評価の順位・勝点は最終評価に通算されず、最終評価の結果のみで最終順位が決まります。**
+- 動作検証回数を消費しない条件、締切採用と前回採用版の引き継ぎ、障害時の日次見送り／最終再開、勝点・タイブレーク・同順位・順位なし、運営担当 `ryuuga89` への連絡方法は **[大会ガイド（参加者向け）](docs/participant-guide.md)** にまとめています。
+
+---
 
 Battleは準備済みAI同士、人間とAI、人間同士の対戦を実行できます。人間はブラウザで操作します。
 
@@ -69,6 +88,10 @@ uv run pytest
 詳細は [Battle README](battle/README.md) と [Training README](training/README.md) を参照してください。
 
 ## 主なドキュメント
+
+### 大会参加（Doom Agent Competition）
+- [大会ガイド（参加者向け）](docs/participant-guide.md) — 大会日程（JST）、参加登録、traQ DM・チャンネル通知、2 段階検証、日次・最終評価、勝敗・順位・結果閲覧
+- [提出形式と ZIP の作り方](docs/competition.md) — ZIP 形式、Sample Factory / 独自 Python Agent の梱包例、大会の対戦条件、ベンチマーク
 
 ### 対戦基盤（Battle）
 - [Battle README](battle/README.md) — セットアップ、実 Engine 同期検証、テスト実行手順
