@@ -2,17 +2,34 @@
 
 参加登録後に traQ DM で届く個別提出フォルダに、評価してほしい ZIP を 1 つ置きます。版を差し替えるときは、古い ZIP をフォルダから外してください。受付と検証の連絡は traQ DM に届きます。
 
-参加登録、日程（JST）、2 段階検証（5 分間の取り下げ猶予・1 評価回 5 回の動作検証上限）、日次・最終評価、勝敗と順位の決め方、結果サイトの閲覧方法は **[大会ガイド（参加者向け）](participant-guide.md)** を参照してください。
+参加登録、JST 日程、2 段階検証、日次・最終評価、勝敗と順位、結果閲覧は **[大会ガイド（参加者向け）](participant-guide.md)** を参照してください。
 
 ## 提出形式
 
 ZIP 直下に `agent.py` を置きます。補助モジュール、モデル、設定はサブディレクトリに置けます。コードからは `Path(__file__).resolve().parent` を起点に参照してください。
 
 - ZIP の圧縮形式は無圧縮または Deflate です。上限は ZIP が 100 MiB、展開後の合計が 1 GiB、通常ファイル数が 1,000 です。
-- 外部ライブラリを使う場合は、ZIP 直下の `requirements.txt` に直接依存を `numpy==1.26.4` のように 1 行ずつ固定します。依存がなければこのファイルは省略できます。
-- Python 3.12 / Linux x86_64 に対応する wheel が必要です。依存は PyPI から取得し、`torch` と `torchvision` は公式 PyTorch CPU インデックスから取得します。Runner とその依存は運営側が用意します。
+- 外部ライブラリを使う場合は、ZIP 直下の `requirements.txt` に直接依存を `numpy==1.26.4` のように 1 行ずつ `==` で固定します。依存がなければこのファイルは省略できます。
+- Python 3.12 / Linux x86_64 に対応する wheel が必須です。依存は PyPI から取得し、`torch` と `torchvision` は公式 PyTorch CPU インデックスから取得します（後述の `+cpu` 指定は確認済みの例であり、PyTorch CPU インデックスに一致する指定が使えます）。Runner とその依存は運営側が用意します。
+- 実行時はネットワーク無効で、コンテナのファイルシステムは読み取り専用です。一時ファイルの書き込みが必要な場合は `/tmp` を使ってください。
 
-参加者は ZIP を提出します。運営側の Agent Builder が ZIP を検査し、依存を解決して、Runner を含む固定イメージを作ります。大会の評価はそのイメージ ID を `MatchConfig` v1 に渡します。Agent の初期化から終了までネットワークは無効です。 [評価 API](evaluation.md)
+参加者は ZIP を提出します。運営側の Agent Builder が ZIP を検査し、依存を解決して、Runner を含む固定イメージを作ります。大会の評価はそのイメージ ID を `MatchConfig` v1 に渡します。 [評価 API](evaluation.md)
+
+## まず最小の ZIP を作る（RandomAgent）
+
+初めて提出の流れを試す場合は、依存追加なしの最小例（[RandomAgent の例](../battle/examples/competition/agent.py)）から始めるのが最短です。リポジトリ直下で次を実行すると、直下に `agent.py` だけを含む ZIP を作成して中身を確認できます。
+
+```bash
+mkdir -p data/output
+OUT=$(mktemp -d "$PWD/data/output/submission.XXXXXXXX")
+(
+  cd battle/examples/competition
+  python3.12 -m zipfile -c "$OUT/minimal.zip" agent.py
+)
+python3.12 -m zipfile -l "$OUT/minimal.zip"
+```
+
+出力に `agent.py`（パスなし、ZIP 直下）が表示されれば提出できます。
 
 ## Sample Factory のチェックポイントを提出する
 
@@ -72,7 +89,7 @@ cp battle/examples/competition/cnn-requirements.txt "$OUT/custom-cnn/requirement
 python3.12 -m zipfile -l "$OUT/custom-cnn.zip"
 ```
 
-最小例なら `python3.12 -m zipfile -c "$OUT/minimal.zip" battle/examples/competition/agent.py` で梱包できます。補助ファイルを追加する場合は、上の CNN 例と同様にステージング用ディレクトリに保存し、`zipfile -c` に `agent.py` と一緒に含めるファイルやディレクトリを列挙します。
+依存追加なしの最小例は [まず最小の ZIP を作る（RandomAgent）](#まず最小の-zip-を作るrandomagent) を参照してください。補助ファイルを追加する場合は、上の CNN 例と同様にステージング用ディレクトリに保存し、`zipfile -c` に `agent.py` と一緒に含めるファイルやディレクトリを列挙します。
 
 ## 対戦条件
 
