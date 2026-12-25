@@ -65,6 +65,49 @@ export LD_LIBRARY_PATH="$ENGINE_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 ldd "$BATTLE_VIZDOOM_PATH"
 ```
 
+#### Docker が使えない環境（Colab・GPU サーバーなど）でソースからビルドする
+
+Docker を利用できない Linux x86_64 環境では、`battle/docker/Dockerfile` と同じ手順でパッチ済み `vizdoom-battle` をビルドできます（ルート権限がない環境では OS パッケージの導入を管理者に依頼するか、別の Linux マシンで抽出した `ENGINE_DIR` を持ち込んでください）。
+
+```bash
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends \
+  cmake curl g++ libboost-chrono-dev libboost-date-time-dev libboost-filesystem-dev \
+  libboost-iostreams-dev libboost-regex-dev libboost-system-dev libboost-thread-dev \
+  libbz2-dev libopenal-dev libsdl2-dev ninja-build patch pkg-config zlib1g-dev
+
+mkdir -p "$TRAINING_DIR/train_dir"
+ENGINE_DIR=$(mktemp -d "${RUN_DIR:-$TRAINING_DIR/train_dir}/engine.XXXXXXXX")
+BUILD_DIR=$(mktemp -d "${RUN_DIR:-$TRAINING_DIR/train_dir}/vizdoom-build.XXXXXXXX")
+(
+  set -e
+  curl -fsSL \
+    https://codeload.github.com/Farama-Foundation/ViZDoom/tar.gz/53d758a64f113ef3ef8f67bea5b4b717e51e1c0a \
+    -o "$BUILD_DIR/vizdoom.tar.gz"
+  printf '260cc8fcfa5a0aa2e667d255f1124503a0c05b9fe7560ebb434e02af38d8a3d0  %s\n' "$BUILD_DIR/vizdoom.tar.gz" | sha256sum -c -
+  mkdir "$BUILD_DIR/source"
+  tar -xzf "$BUILD_DIR/vizdoom.tar.gz" -C "$BUILD_DIR/source" --strip-components=1
+  sed -i 's/\r$//' \
+    "$BUILD_DIR/source/src/vizdoom/src/d_net.h" \
+    "$BUILD_DIR/source/src/vizdoom/src/g_game.cpp" \
+    "$BUILD_DIR/source/src/vizdoom/src/i_net.h" \
+    "$BUILD_DIR/source/src/vizdoom/src/p_mobj.cpp"
+  patch --batch --forward --fuzz=0 -d "$BUILD_DIR/source" -p1 < "$TRAINING_DIR/../battle/docker/vizdoom-1.3.2.patch"
+  cmake -G Ninja -S "$BUILD_DIR/source" -B "$BUILD_DIR/build" -DBUILD_PYTHON=OFF -DCMAKE_BUILD_TYPE=Release
+  cmake --build "$BUILD_DIR/build" --target vizdoom --parallel 4
+  cp "$BUILD_DIR/build/bin/vizdoom" "$ENGINE_DIR/vizdoom-battle"
+  pk3=$(uv run --project "$TRAINING_DIR" --locked --no-sync python -c \
+    'from pathlib import Path; import vizdoom; print(Path(vizdoom.exe_path).with_name("vizdoom.pk3"))')
+  cp "$pk3" "$ENGINE_DIR/vizdoom.pk3"
+  cd "$ENGINE_DIR"
+  sha256sum vizdoom-battle vizdoom.pk3 > SHA256SUMS
+)
+export BATTLE_VIZDOOM_PATH="$ENGINE_DIR/vizdoom-battle"
+ldd "$BATTLE_VIZDOOM_PATH"
+```
+
+ビルド完了後に一時ディレクトリ `"$BUILD_DIR"` を削除して構いません。`vizdoom.pk3` は `vizdoom-battle` と同じディレクトリに置く必要があります。
+
 実行環境は抽出元イメージと同じ CPU アーキテクチャおよび互換のシステムライブラリを用意します。Debian Bookworm では `libboost-thread1.74.0` を OS パッケージで入れる方法もあります。Training の既存 Bookworm Agent イメージには Boost 以外の実行時ライブラリが入っています。コンテナで学習する場合は Engine ディレクトリを読み取り専用でマウントし、2つの環境変数の値にはコンテナ内のパスを使います。起動には `ldd` で表示されるライブラリがすべて必要です。
 
 推論用 Agent イメージには wheel の Python bindings とゲームデータを同梱します。元の wheel 実行ファイルは SHA-256 を記録して削除します。このイメージを学習に流用する場合は、上の手順で取得した Engine をマウントしてください。元の実行ファイルと同一のコピーは、イメージ内に保存した SHA-256 で検出して拒否します。
@@ -83,7 +126,7 @@ ldd "$BATTLE_VIZDOOM_PATH"
 
 この手順では、標準 `doom_duel` の `ssl2` シナリオで、同じ方策を使う AI 2 体が対戦します。Student の観測は RGB 画像（`uint8[3,72,128]`）と補助入力（`float32[23]`）です。行動は 7 成分の離散値（各選択肢数 `3, 3, 8, 2, 2, 2, 21`）で、4 tic ごとに選びます。シナリオは Sample Factory に同梱されています。
 
-試合時間は既定で4分です。`--timelimit` に分単位で指定した値は `int(timelimit * 60 * 35)` で 1〜1,073,741,823 tic に収まる必要があります。
+試合時間は既定で **4 分**（8,400 tic・2,100 判断）です。大会本番（`competition-ai-vs-ai@1.0.0`）は **2 分**（4,200 tic・1,050 判断）のため、大会と試合時間を合わせたい場合は `--timelimit=2.0` を指定します。どちらの設定で学習したチェックポイントも、観測・行動契約（`env_frameskip=4` など）が一致していれば `make_submission.py` で提出 ZIP に梱包できます。`--timelimit` に分単位で指定した値は `int(timelimit * 60 * 35)` で 1〜1,073,741,823 tic に収まる必要があります。 [大会の対戦条件](../docs/competition.md#対戦条件)
 
 ### 短い PPO 学習を開始する
 
@@ -137,6 +180,25 @@ uv run --project "$TRAINING_DIR" --locked --no-sync python -m vizdoom_training.t
 [Sample Factory のパラメーター一覧](https://www.samplefactory.dev/02-configuration/cfg-params/) · [実測記録](../docs/validation/issue40/README.md)
 
 `--seed` を指定すると、各 worker・vector・slot の初回 ViZDoom seed を実効設定から導出します。再開時は Sample Factory がチェックポイントと CLI から決めた seed を使います。省略時は Sample Factory の既定動作に従います。
+
+#### GPU（CUDA）で学習する
+
+`training/pyproject.toml` は CPU 互換のため `torch==2.5.1+cpu` を固定しています。公式評価環境も CPU 専用のため、**`training/pyproject.toml`・`training/uv.lock`・提出 ZIP の `requirements.txt` は CPU 版のまま変更しないでください。**
+
+CUDA GPU がある Linux 学習環境だけで GPU 版 PyTorch を使う場合は、`training/.venv` 内の `torch` だけを差し替えて、`--no-sync` と `--device=gpu` を付けて実行します（`uv run` で `--no-sync` を省略すると `uv.lock` に従って CPU 版に戻ります）。
+
+```bash
+uv pip install --python "$TRAINING_DIR/.venv/bin/python" \
+  --reinstall-package torch \
+  --index-url https://download.pytorch.org/whl/cu124 \
+  "torch==2.5.1"
+
+# 以降の学習・再開コマンドは --no-sync を維持し、--device=cpu を --device=gpu に変更する
+uv run --project "$TRAINING_DIR" --locked --no-sync python -m vizdoom_training.train_duel \
+  --env=doom_duel --device=gpu --timelimit=2.0 ...
+```
+
+CUDA バージョン（例：`cu124`）は利用環境のドライバに合わせて選んでください。提出時には `training/examples/competition/requirements.txt` の `torch==2.5.1+cpu` を維持して ZIP を作成します。
 
 ## Teacher の試作例を実行する
 
