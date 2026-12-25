@@ -347,6 +347,89 @@ def test_competition_recovers_prestart_oom_before_removing_container(tmp_path, m
     assert removed and not (directory / 'resources').exists()
 
 
+def test_cleanup_removes_server_before_agents_regardless_of_ps_order(monkeypatch):
+    labels = {'vizdoom.owner': 'owner', 'vizdoom.match': 'match', 'vizdoom.runtime': 'runtime'}
+    server_id, agent_a, agent_b = '1' * 64, 'a' * 64, 'b' * 64
+    active = {agent_b: '/runtime-b', agent_a: '/runtime-a', server_id: '/runtime'}
+    removed = []
+
+    def docker(command, *args, **kwargs):
+        if command == 'ps':
+            return '\n'.join(active)
+        if command == 'inspect':
+            cid = args[0]
+            return json.dumps([{'Id': cid, 'Name': active[cid], 'Config': {'Labels': labels}, 'State': {}}])
+        if command == 'rm':
+            cid = args[-1]
+            removed.append(cid)
+            active.pop(cid)
+        return ''
+
+    monkeypatch.setattr(sandbox, 'docker', docker)
+    assert cleanup_containers(labels)[2] == []
+    assert removed == [server_id, agent_a, agent_b]
+
+
+@pytest.mark.parametrize('mode', ['rm_error', 'still_listed'])
+def test_competition_recovery_retains_agents_when_server_removal_fails(tmp_path, monkeypatch, mode):
+    directory, match, _ = competition_recovery_job(tmp_path)
+    labels = job_ownership(directory)
+    runtime = '/' + labels['vizdoom.runtime']
+    resources = directory / 'resources'
+    checkpoint = resources / 'results/result.json'
+    checkpoint.with_name('running').touch()
+    server_id, agent_a, agent_b = '1' * 64, 'a' * 64, 'b' * 64
+    names = {agent_b: runtime + '-b', server_id: runtime, agent_a: runtime + '-a'}
+    active = [agent_b, agent_a, server_id]
+    fail_server = True
+    removed = []
+
+    def docker(command, *args, **kwargs):
+        if command == 'ps':
+            return '\n'.join(active)
+        if command == 'inspect':
+            cid = args[0]
+            return json.dumps([{'Id': cid, 'Name': names[cid], 'Config': {'Labels': labels},
+                                'State': {'Running': True, 'OOMKilled': False}}])
+        if command == 'rm':
+            cid = args[-1]
+            if cid == server_id and fail_server:
+                if mode == 'rm_error':
+                    raise RuntimeError('server stop failed')
+                return ''
+            if cid in (agent_a, agent_b) and server_id in active:
+                atomic_json(checkpoint, {
+                    'match_id': match.match_id, 'seed': match.seed,
+                    'profile_id': match.game_profile.id, 'profile_version': match.game_profile.version,
+                    'participants': [p.id for p in match.participants],
+                    'completed': False, 'reason': 'agent_error',
+                    'execution': {'match_started': True, 'game_completed': False, 'participant_failures': [
+                        {'slot': 0 if cid == agent_a else 1, 'phase': 'running',
+                         'reason': 'participant_disconnected'}]},
+                })
+                pytest.fail('removed agent while battle server was still running')
+            removed.append(cid)
+            active.remove(cid)
+        return ''
+
+    monkeypatch.setattr(sandbox, 'docker', docker)
+    first = recover_job(directory)
+    assert first['containers_remaining'] == sorted([server_id, agent_a, agent_b])
+    assert first['filesystem_remaining'] == [str(resources)]
+    assert removed == [] and not checkpoint.exists()
+    assert resources.exists()
+
+    fail_server = False
+    monkeypatch.setattr('sys.argv', ['orchestrator', '--state-dir', str(tmp_path), '--recover'])
+    orch.main()
+    assert removed == [server_id, agent_a, agent_b]
+    assert not resources.exists()
+    formal = json.loads((tmp_path / 'evaluation.json').read_text())['results'][match.match_id]
+    assert formal['outcome'] == 'aborted'
+    assert formal['resources']['execution']['match_started'] is True
+    assert formal['resources']['execution']['participant_failures'] == []
+
+
 def test_cleanup_only_verified_immutable_id(monkeypatch):
     calls = []
     cid = 'a' * 64
