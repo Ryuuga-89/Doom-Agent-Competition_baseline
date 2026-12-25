@@ -305,3 +305,14 @@ def test_competition_match_with_python_runners(case, monkeypatch):
         assert runners[0].agent.seen == [0, *range(8, end_tic, 4)]
         assert [row.actions[0].status for row in result.competition.applied_actions[:3]] == [
             'action_timeout', 'observation_skipped', 'accepted']
+
+
+def test_competition_dockerfile_normalizes_submission_permissions():
+    dockerfile = (Path(__file__).parents[1] / 'examples' / 'competition' / 'Dockerfile').read_text()
+    assert 'COPY --chmod=0644 agent.py /agent.py' in dockerfile
+    assert 'COPY --chmod=0644 cnn_agent.py /submission/agent.py' in dockerfile
+    local_stage = dockerfile.split('AS local-zip-agent', 1)[1].split('\nFROM ', 1)[0]
+    copy_pos = local_stage.index('COPY . /submission/')
+    chmod_pos = local_stage.index('RUN chmod -R a+rX /submission')
+    user_pos = local_stage.index('USER 10001:10001')
+    assert copy_pos < chmod_pos < user_pos
