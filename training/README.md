@@ -76,11 +76,13 @@ sudo apt-get install -y --no-install-recommends \
   libboost-iostreams-dev libboost-regex-dev libboost-system-dev libboost-thread-dev \
   libbz2-dev libopenal-dev libsdl2-dev ninja-build patch pkg-config zlib1g-dev
 
-mkdir -p "$TRAINING_DIR/train_dir"
-ENGINE_DIR=$(mktemp -d "${RUN_DIR:-$TRAINING_DIR/train_dir}/engine.XXXXXXXX")
-BUILD_DIR=$(mktemp -d "${RUN_DIR:-$TRAINING_DIR/train_dir}/vizdoom-build.XXXXXXXX")
+BASE_DIR="${RUN_DIR:-$TRAINING_DIR/train_dir}"
+mkdir -p "$BASE_DIR" && \
+ENGINE_DIR=$(mktemp -d "$BASE_DIR/engine.XXXXXXXX") && \
 (
-  set -e
+  set -euo pipefail
+  BUILD_DIR=$(mktemp -d "$BASE_DIR/vizdoom-build.XXXXXXXX")
+  trap 'rm -rf "$BUILD_DIR"' EXIT
   curl -fsSL \
     https://codeload.github.com/Farama-Foundation/ViZDoom/tar.gz/53d758a64f113ef3ef8f67bea5b4b717e51e1c0a \
     -o "$BUILD_DIR/vizdoom.tar.gz"
@@ -101,12 +103,12 @@ BUILD_DIR=$(mktemp -d "${RUN_DIR:-$TRAINING_DIR/train_dir}/vizdoom-build.XXXXXXX
   cp "$pk3" "$ENGINE_DIR/vizdoom.pk3"
   cd "$ENGINE_DIR"
   sha256sum vizdoom-battle vizdoom.pk3 > SHA256SUMS
-)
-export BATTLE_VIZDOOM_PATH="$ENGINE_DIR/vizdoom-battle"
+) && \
+export BATTLE_VIZDOOM_PATH="$ENGINE_DIR/vizdoom-battle" && \
 ldd "$BATTLE_VIZDOOM_PATH"
 ```
 
-ビルド完了後に一時ディレクトリ `"$BUILD_DIR"` を削除して構いません。`vizdoom.pk3` は `vizdoom-battle` と同じディレクトリに置く必要があります。
+一時ディレクトリ `"$BUILD_DIR"` はサブシェル終了時に自動削除されます。`vizdoom.pk3` は `vizdoom-battle` と同じディレクトリに置く必要があります。
 
 実行環境は抽出元イメージと同じ CPU アーキテクチャおよび互換のシステムライブラリを用意します。Debian Bookworm では `libboost-thread1.74.0` を OS パッケージで入れる方法もあります。Training の既存 Bookworm Agent イメージには Boost 以外の実行時ライブラリが入っています。コンテナで学習する場合は Engine ディレクトリを読み取り専用でマウントし、2つの環境変数の値にはコンテナ内のパスを使います。起動には `ldd` で表示されるライブラリがすべて必要です。
 
@@ -183,19 +185,32 @@ uv run --project "$TRAINING_DIR" --locked --no-sync python -m vizdoom_training.t
 
 #### GPU（CUDA）で学習する
 
-`training/pyproject.toml` は CPU 互換のため `torch==2.5.1+cpu` を固定しています。公式評価環境も CPU 専用のため、**`training/pyproject.toml`・`training/uv.lock`・提出 ZIP の `requirements.txt` は CPU 版のまま変更しないでください。**
+`training/pyproject.toml` では `torch==2.5.1` を指定し、`[tool.uv.sources]` の `pytorch-cpu` インデックスによって Linux x86_64 向け `training/uv.lock` で `torch==2.5.1+cpu` が選ばれています。公式評価環境も CPU 専用のため、**`training/pyproject.toml`・`training/uv.lock`・提出 ZIP の `requirements.txt` は CPU 版のまま変更しないでください。**
 
-CUDA GPU がある Linux 学習環境だけで GPU 版 PyTorch を使う場合は、`training/.venv` 内の `torch` だけを差し替えて、`--no-sync` と `--device=gpu` を付けて実行します（`uv run` で `--no-sync` を省略すると `uv.lock` に従って CPU 版に戻ります）。
+CUDA GPU がある Linux 学習環境だけで GPU 版 PyTorch を使う場合は、`--no-config` でプロジェクトのインデックス設定を外し、`training/.venv` 内の `torch` だけを CUDA wheel に差し替えたうえで、`--no-sync` と `--device=gpu` を付けて実行します（`uv run` で `--no-sync` を省略すると `uv.lock` に従って CPU 版に戻ります）。
 
 ```bash
-uv pip install --python "$TRAINING_DIR/.venv/bin/python" \
+uv pip install --no-config \
+  --python "$TRAINING_DIR/.venv/bin/python" \
   --reinstall-package torch \
-  --index-url https://download.pytorch.org/whl/cu124 \
-  "torch==2.5.1"
+  --index https://download.pytorch.org/whl/cu124 \
+  "torch==2.5.1+cu124"
 
-# 以降の学習・再開コマンドは --no-sync を維持し、--device=cpu を --device=gpu に変更する
-uv run --project "$TRAINING_DIR" --locked --no-sync python -m vizdoom_training.train_duel \
-  --env=doom_duel --device=gpu --timelimit=2.0 ...
+"$TRAINING_DIR/.venv/bin/python" -c \
+  'import torch; print(torch.__version__, torch.version.cuda); assert torch.cuda.is_available()'
+
+mkdir -p "$TRAINING_DIR/train_dir" && \
+GPU_TRAIN_DIR=$(mktemp -d "$TRAINING_DIR/train_dir/doom-duel-gpu.XXXXXXXX") && \
+(
+  cd "$GPU_TRAIN_DIR"
+  OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+    uv run --project "$TRAINING_DIR" --locked --no-sync python -m vizdoom_training.train_duel \
+      --env=doom_duel --device=gpu --timelimit=2.0 --train_dir="$GPU_TRAIN_DIR" --experiment=smoke \
+      --seed=42 --with_wandb=False --serial_mode=True --async_rl=False \
+      --num_workers=1 --num_envs_per_worker=1 --worker_num_splits=1 \
+      --rollout=16 --recurrence=16 --batch_size=32 --num_batches_per_epoch=1 --num_epochs=1 \
+      --save_every_sec=5 --train_for_env_steps=256
+)
 ```
 
 CUDA バージョン（例：`cu124`）は利用環境のドライバに合わせて選んでください。提出時には `training/examples/competition/requirements.txt` の `torch==2.5.1+cpu` を維持して ZIP を作成します。
