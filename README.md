@@ -4,7 +4,7 @@ ViZDoom の 1 対 1 対戦で自作 AI エージェントを競わせる **Doom 
 
 ## Doom Agent Competition に参加する
 
-初めて参加する方は、まず **[大会ガイド（参加者向け）](docs/participant-guide.md)**、公式 traQ チャンネル（[#team/Kaggle/competition/DAC-2026](https://q.trap.jp/channels/team/Kaggle/competition/DAC-2026)）、**[提出形式と ZIP の作り方](docs/competition.md)** を確認してください。日次評価の途中からや、**最終評価のみの参加も可能**です。
+初めて参加する方は、まず **[大会ガイド（参加者向け）](docs/participant-guide.md)**、公式 traQ チャンネル（[#team/Kaggle/competition/DAC-2026](https://q.trap.jp/channels/team/Kaggle/competition/DAC-2026)）、**[提出形式と ZIP の作り方](docs/competition.md)** を確認してください。開催期間の途中からの参加や、**最終評価のみの参加も可能**です。
 
 1. **参加登録する** — 公式 traQ チャンネル（[#team/Kaggle/competition/DAC-2026](https://q.trap.jp/channels/team/Kaggle/competition/DAC-2026)）の運営案内に掲載する参加登録フォームを開いて登録します（登録締切：**2027-01-09(土) 00:00 JST 未満（1月8日中）**）。登録後、traQ DM で **個別提出フォルダ**、**別の traQ DM** で結果サイト（[https://dac.ryuuga.dev/](https://dac.ryuuga.dev/)）の認証情報が届きます。
 2. **Agent を作成・ローカル確認する** — [Training Quickstart](training/README.md#quickstart) / [Sample Factory のチェックポイントを提出する](docs/competition.md#sample-factory-のチェックポイントを提出する) / [独自 Python Agent を提出する](docs/competition.md#独自-python-agent-を提出する) / [公開 Game I/O・行動仕様](docs/game-profiles.md) / [評価 CLI・Python API](docs/evaluation.md) / [Web Human Quickstart](web/README.md#quickstart)。
