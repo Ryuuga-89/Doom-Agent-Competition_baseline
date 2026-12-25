@@ -79,29 +79,31 @@ sudo apt-get install -y --no-install-recommends \
 BASE_DIR="${RUN_DIR:-$TRAINING_DIR/train_dir}"
 mkdir -p "$BASE_DIR" && \
 ENGINE_DIR=$(mktemp -d "$BASE_DIR/engine.XXXXXXXX") && \
+test -n "$ENGINE_DIR" && \
 (
-  set -euo pipefail
-  BUILD_DIR=$(mktemp -d "$BASE_DIR/vizdoom-build.XXXXXXXX")
+  BUILD_DIR=$(mktemp -d "$BASE_DIR/vizdoom-build.XXXXXXXX") && \
+  test -n "$BUILD_DIR" || exit 1
   trap 'rm -rf "$BUILD_DIR"' EXIT
   curl -fsSL \
     https://codeload.github.com/Farama-Foundation/ViZDoom/tar.gz/53d758a64f113ef3ef8f67bea5b4b717e51e1c0a \
-    -o "$BUILD_DIR/vizdoom.tar.gz"
-  printf '260cc8fcfa5a0aa2e667d255f1124503a0c05b9fe7560ebb434e02af38d8a3d0  %s\n' "$BUILD_DIR/vizdoom.tar.gz" | sha256sum -c -
-  mkdir "$BUILD_DIR/source"
-  tar -xzf "$BUILD_DIR/vizdoom.tar.gz" -C "$BUILD_DIR/source" --strip-components=1
+    -o "$BUILD_DIR/vizdoom.tar.gz" && \
+  printf '260cc8fcfa5a0aa2e667d255f1124503a0c05b9fe7560ebb434e02af38d8a3d0  %s\n' "$BUILD_DIR/vizdoom.tar.gz" | sha256sum -c - && \
+  mkdir "$BUILD_DIR/source" && \
+  tar -xzf "$BUILD_DIR/vizdoom.tar.gz" -C "$BUILD_DIR/source" --strip-components=1 && \
   sed -i 's/\r$//' \
     "$BUILD_DIR/source/src/vizdoom/src/d_net.h" \
     "$BUILD_DIR/source/src/vizdoom/src/g_game.cpp" \
     "$BUILD_DIR/source/src/vizdoom/src/i_net.h" \
-    "$BUILD_DIR/source/src/vizdoom/src/p_mobj.cpp"
-  patch --batch --forward --fuzz=0 -d "$BUILD_DIR/source" -p1 < "$TRAINING_DIR/../battle/docker/vizdoom-1.3.2.patch"
-  cmake -G Ninja -S "$BUILD_DIR/source" -B "$BUILD_DIR/build" -DBUILD_PYTHON=OFF -DCMAKE_BUILD_TYPE=Release
-  cmake --build "$BUILD_DIR/build" --target vizdoom --parallel 4
-  cp "$BUILD_DIR/build/bin/vizdoom" "$ENGINE_DIR/vizdoom-battle"
+    "$BUILD_DIR/source/src/vizdoom/src/p_mobj.cpp" && \
+  patch --batch --forward --fuzz=0 -d "$BUILD_DIR/source" -p1 < "$TRAINING_DIR/../battle/docker/vizdoom-1.3.2.patch" && \
+  cmake -G Ninja -S "$BUILD_DIR/source" -B "$BUILD_DIR/build" -DBUILD_PYTHON=OFF -DCMAKE_BUILD_TYPE=Release && \
+  cmake --build "$BUILD_DIR/build" --target vizdoom --parallel 4 && \
+  cp "$BUILD_DIR/build/bin/vizdoom" "$ENGINE_DIR/vizdoom-battle" && \
   pk3=$(uv run --project "$TRAINING_DIR" --locked --no-sync python -c \
-    'from pathlib import Path; import vizdoom; print(Path(vizdoom.exe_path).with_name("vizdoom.pk3"))')
-  cp "$pk3" "$ENGINE_DIR/vizdoom.pk3"
-  cd "$ENGINE_DIR"
+    'from pathlib import Path; import vizdoom; print(Path(vizdoom.exe_path).with_name("vizdoom.pk3"))') && \
+  test -n "$pk3" && \
+  cp "$pk3" "$ENGINE_DIR/vizdoom.pk3" && \
+  cd "$ENGINE_DIR" && \
   sha256sum vizdoom-battle vizdoom.pk3 > SHA256SUMS
 ) && \
 export BATTLE_VIZDOOM_PATH="$ENGINE_DIR/vizdoom-battle" && \
@@ -190,22 +192,23 @@ uv run --project "$TRAINING_DIR" --locked --no-sync python -m vizdoom_training.t
 CUDA GPU がある Linux 学習環境だけで GPU 版 PyTorch を使う場合は、`--no-config` でプロジェクトのインデックス設定を外し、`training/.venv` 内の `torch` だけを CUDA wheel に差し替えたうえで、`--no-sync` と `--device=gpu` を付けて実行します（`uv run` で `--no-sync` を省略すると `uv.lock` に従って CPU 版に戻ります）。
 
 ```bash
+BASE_DIR="${RUN_DIR:-$TRAINING_DIR/train_dir}"
 uv pip install --no-config \
   --python "$TRAINING_DIR/.venv/bin/python" \
   --reinstall-package torch \
   --index https://download.pytorch.org/whl/cu124 \
-  "torch==2.5.1+cu124"
-
+  "torch==2.5.1+cu124" && \
 "$TRAINING_DIR/.venv/bin/python" -c \
-  'import torch; print(torch.__version__, torch.version.cuda); assert torch.cuda.is_available()'
-
-mkdir -p "$TRAINING_DIR/train_dir" && \
-GPU_TRAIN_DIR=$(mktemp -d "$TRAINING_DIR/train_dir/doom-duel-gpu.XXXXXXXX") && \
+  'import torch; print(torch.__version__, torch.version.cuda); assert torch.cuda.is_available()' && \
+mkdir -p "$BASE_DIR" && \
+TRAIN_DIR=$(mktemp -d "$BASE_DIR/doom-duel.XXXXXXXX") && \
+test -n "$TRAIN_DIR" && \
+printf '%s\n' "$TRAIN_DIR" && \
 (
-  cd "$GPU_TRAIN_DIR"
+  cd "$TRAIN_DIR" && \
   OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
     uv run --project "$TRAINING_DIR" --locked --no-sync python -m vizdoom_training.train_duel \
-      --env=doom_duel --device=gpu --timelimit=2.0 --train_dir="$GPU_TRAIN_DIR" --experiment=smoke \
+      --env=doom_duel --device=gpu --timelimit=2.0 --train_dir="$TRAIN_DIR" --experiment=smoke \
       --seed=42 --with_wandb=False --serial_mode=True --async_rl=False \
       --num_workers=1 --num_envs_per_worker=1 --worker_num_splits=1 \
       --rollout=16 --recurrence=16 --batch_size=32 --num_batches_per_epoch=1 --num_epochs=1 \
@@ -213,7 +216,7 @@ GPU_TRAIN_DIR=$(mktemp -d "$TRAINING_DIR/train_dir/doom-duel-gpu.XXXXXXXX") && \
 )
 ```
 
-CUDA バージョン（例：`cu124`）は利用環境のドライバに合わせて選んでください。提出時には `training/examples/competition/requirements.txt` の `torch==2.5.1+cpu` を維持して ZIP を作成します。
+保存先の `$TRAIN_DIR/smoke`（`RUN_DIR` 設定時はその配下）は、そのまま [学習済みモデルを同じ条件で評価する](#学習済みモデルを同じ条件で評価する) に渡せます。CUDA バージョン（例：`cu124`）は利用環境のドライバに合わせて選んでください。提出時には `training/examples/competition/requirements.txt` の `torch==2.5.1+cpu` を維持して ZIP を作成します。
 
 ## Teacher の試作例を実行する
 
