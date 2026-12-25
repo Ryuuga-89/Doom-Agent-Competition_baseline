@@ -136,8 +136,8 @@ def test_disconnected_and_timeout():
 
 
 @pytest.mark.parametrize('case', ['start', 'load_failed', 'disconnected'])
-def test_entrypoint_preparation(tmp_path, monkeypatch, case):
-    control_path, game_path = tmp_path / 'control.sock', tmp_path / 'game.sock'
+def test_entrypoint_preparation(socket_dir, monkeypatch, case):
+    control_path, game_path = socket_dir / 'control.sock', socket_dir / 'game.sock'
     monkeypatch.setattr(sys, 'argv', ['sf_agent', '--socket', str(game_path), '--match-id', 'test', '--slot', '0'])
     monkeypatch.setenv('VIZDOOM_PREPARE_SOCKET', str(control_path))
     loading, loaded = threading.Event(), threading.Event()

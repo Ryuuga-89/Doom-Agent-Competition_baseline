@@ -85,15 +85,15 @@ def test_send_backpressure_timeout(peers):
     assert connection.socket.fileno() == -1
 
 
-def test_agent_directories_and_lifecycle(tmp_path):
+def test_agent_directories_and_lifecycle(socket_dir):
     # Dockerでは各directoryだけを該当Agentにmountする（親は渡さない）。
-    with AgentListener(tmp_path / "agent-a") as a, AgentListener(tmp_path / "agent-b") as b:
+    with AgentListener(socket_dir / "agent-a") as a, AgentListener(socket_dir / "agent-b") as b:
         assert a.directory != b.directory
         for own, other in ((a, b), (b, a)):
             mount = own.agent_mount()
             assert mount == {"Type": "bind", "Source": str(own.directory.resolve()),
                              "Target": "/run/vizdoom", "ReadOnly": True}
-            assert mount["Source"] != str(tmp_path.resolve())
+            assert mount["Source"] != str(socket_dir.resolve())
             assert not other.path.is_relative_to(own.directory)
         assert list(a.directory.iterdir()) == [a.path]
         assert list(b.directory.iterdir()) == [b.path]
@@ -110,7 +110,7 @@ def test_agent_directories_and_lifecycle(tmp_path):
         finally:
             client.close()
             server.close()
-    assert list(tmp_path.iterdir()) == []
+    assert list(socket_dir.iterdir()) == []
 
 
 def test_existing_directory_is_not_removed(tmp_path):
@@ -123,17 +123,17 @@ def test_existing_directory_is_not_removed(tmp_path):
     assert marker.read_text() == "keep"
 
 
-def test_accept_and_connect_timeout_cleanup(tmp_path):
-    with AgentListener(tmp_path / "a", .02) as listener:
+def test_accept_and_connect_timeout_cleanup(socket_dir):
+    with AgentListener(socket_dir / "a", .02) as listener:
         with pytest.raises(TimeoutError):
             listener.accept()
     with pytest.raises(OSError):
-        connect(tmp_path / "missing", .02)
-    assert list(tmp_path.iterdir()) == []
+        connect(socket_dir / "missing", .02)
+    assert list(socket_dir.iterdir()) == []
 
 
-def test_startup_allowance_does_not_change_frame_deadline(tmp_path):
-    with AgentListener(tmp_path / 'a', .02) as listener:
+def test_startup_allowance_does_not_change_frame_deadline(socket_dir):
+    with AgentListener(socket_dir / 'a', .02) as listener:
         def delayed_connect():
             time.sleep(.08)  # 旧accept/frame期限より遅い、正常な準備。
             return connect(listener.path, .5)
@@ -153,8 +153,8 @@ def test_startup_allowance_does_not_change_frame_deadline(tmp_path):
 
 
 @pytest.mark.parametrize('timeout', [0, -1, float('inf'), float('nan')])
-def test_invalid_startup_allowance(tmp_path, timeout):
-    with AgentListener(tmp_path / 'a') as listener:
+def test_invalid_startup_allowance(socket_dir, timeout):
+    with AgentListener(socket_dir / 'a') as listener:
         with pytest.raises(ValueError):
             listener.accept(timeout=timeout)
 
@@ -166,8 +166,8 @@ def test_invalid_timeout(tmp_path, timeout):
     assert not (tmp_path / "a").exists()
 
 
-def test_listener_close_is_idempotent(tmp_path):
-    with AgentListener(tmp_path / "a") as listener:
+def test_listener_close_is_idempotent(socket_dir):
+    with AgentListener(socket_dir / "a") as listener:
         listener.close()
         listener.close()
-    assert list(tmp_path.iterdir()) == []
+    assert list(socket_dir.iterdir()) == []
