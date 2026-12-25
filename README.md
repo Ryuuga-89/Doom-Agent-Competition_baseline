@@ -1,25 +1,17 @@
 # ViZDoom Agent Lab
 
-**Doom Agent Competition** の参加者配布用リポジトリです。ViZDoom（1 対 1 デスマッチ）向けの独立した **対戦・評価基盤（Battle Platform）** と **ゲーム AI 学習基盤（Training Platform）** を提供します。
+ViZDoom の 1 対 1 対戦で自作 AI エージェントを競わせる **Doom Agent Competition** の参加者配布用リポジトリです。独立した **対戦・評価基盤（Battle Platform）** と **ゲーム AI 学習基盤（Training Platform）** を提供します。
 
-## Doom Agent Competition に参加する（まずやること）
+## Doom Agent Competition に参加する
 
-初見の方は、まず **[大会ガイド（参加者向け）](docs/participant-guide.md)** と **[提出形式と ZIP の作り方](docs/competition.md)** を確認してください。参加から結果閲覧までの手順は次の 4 ステップです。
+初めて参加する方は、まず **[大会ガイド（参加者向け）](docs/participant-guide.md)**、公式 traQ チャンネル（[#team/Kaggle/competition/DAC-2026](https://q.trap.jp/channels/team/Kaggle/competition/DAC-2026)）、**[提出形式と ZIP の作り方](docs/competition.md)** を確認してください。日次評価の途中からや、**最終評価のみの参加も可能**です。
 
-1. **参加登録する** — 大会の公式案内に記載された登録用 Google Forms から、自分の **traQ ユーザー名**（`@` なし・完全一致）を送信します（登録締切：**2027-01-09(土) 00:00 JST**、開始時刻・フォーム URL は公式案内を参照）。登録後、traQ DM で **個別提出フォルダ** が届き、**別の traQ DM** で **結果サイトの認証情報** が届きます。
-2. **Agent を作成し、ローカルで確認する**
-   - **Sample Factory で学習して提出する**：[Training Quickstart](training/README.md#quickstart) → [Sample Factory のチェックポイントを提出する](docs/competition.md#sample-factory-のチェックポイントを提出する)
-   - **独自 Python Agent を実装して提出する**：[独自 Python Agent を提出する](docs/competition.md#独自-python-agent-を提出する) · [公開 Game I/O・行動仕様](docs/game-profiles.md)
-   - **手元で AI 同士・人間対 AI を対戦させる**：[評価 CLI・Python API](docs/evaluation.md)（[大会の正式条件](docs/evaluation.md#大会の正式条件で実行する)） · [Web Human Quickstart](web/README.md#quickstart)
-3. **ZIP を提出して 2 段階検証の合格を確認する** — 個別提出フォルダに評価してほしい `.zip` を **1 つだけ** 置きます（毎分確認）。形式検証合格 DM の配送確認から **5 分間の取り下げ猶予** を経て動作検証（1 人 1 評価回あたり最大 5 回）が行われ、受理・不合格の結果が traQ DM で届きます。
-4. **日次評価・最終評価の結果を閲覧する** — 評価完了後に参加者向け traQ チャンネルへ届く速報のリンクから結果ページへアクセスし、別 DM で届いた Basic 認証情報で順位表・リーグ戦表・対戦明細を確認します。
+1. **参加登録する** — 公式 traQ チャンネル（[#team/Kaggle/competition/DAC-2026](https://q.trap.jp/channels/team/Kaggle/competition/DAC-2026)）の運営案内に掲載する参加登録フォームを開いて登録します（登録締切：**2027-01-09(土) 00:00 JST 未満（1月8日中）**）。登録後、traQ DM で **個別提出フォルダ**、**別の traQ DM** で結果サイト（[https://dac.ryuuga.dev/](https://dac.ryuuga.dev/)）の認証情報が届きます。
+2. **Agent を作成・ローカル確認する** — [Training Quickstart](training/README.md#quickstart) / [Sample Factory のチェックポイントを提出する](docs/competition.md#sample-factory-のチェックポイントを提出する) / [独自 Python Agent を提出する](docs/competition.md#独自-python-agent-を提出する) / [公開 Game I/O・行動仕様](docs/game-profiles.md) / [評価 CLI・Python API](docs/evaluation.md) / [Web Human Quickstart](web/README.md#quickstart)。
+3. **ZIP を提出して検証結果を確認する** — 個別提出フォルダに `.zip` を **1 つだけ** 置き、traQ DM で形式検証・動作検証の合格を確認します（最終 ZIP 締切：**2027-01-09(土) 22:00 JST**）。
+4. **結果を閲覧する** — 公式 traQ チャンネルの速報リンク、または結果サイト（[https://dac.ryuuga.dev/](https://dac.ryuuga.dev/)）から閲覧します。
 
-### 日程・ルールの要点（すべて JST）
-
-- **提出受付**：2026-12-25(金) 01:00 〜 2027-01-09(土) 22:00 JST（12/25・12/26・1/9 は評価予定なし）。
-- **日次評価（全 13 回）**：2026-12-27(日) 〜 2027-01-08(金) の毎日 00:00 開始予定（提出締切は前日 22:00 JST、固定 1 seed・席入れ替え各組 2 試合）。
-- **最終評価（1 回）**：2027-01-10(日) 00:00 開始予定（最終 ZIP 締切は **2027-01-09(土) 22:00 JST**、非公開 3 seed・席入れ替え各組 6 試合）。**日次評価の順位・勝点は最終評価に通算されず、最終評価の結果のみで最終順位が決まります。**
-- 動作検証回数を消費しない条件、締切採用と前回採用版の引き継ぎ、障害時の日次見送り／最終再開、勝点・タイブレーク・同順位・順位なし、運営担当 `ryuuga89` への連絡方法は **[大会ガイド（参加者向け）](docs/participant-guide.md)** にまとめています。
+日程表、2 段階検証、締切採用・引き継ぎ、勝敗・順位規則の詳細は **[大会ガイド（参加者向け）](docs/participant-guide.md)** を参照してください。個別提出フォルダ URL や閲覧パスワードはチャンネルに載せず、個別相談は `ryuuga89` へ traQ DM で連絡してください。
 
 ---
 
