@@ -11,7 +11,7 @@ np = pytest.importorskip("numpy")
 pytest.importorskip("sample_factory")
 from sf_examples.vizdoom.doom.multiplayer.doom_multiagent import VizdoomEnvMultiplayer
 
-from vizdoom_training.evaluate_duel import _checkpoint_path, main, play_episodes
+from vizdoom_training.evaluate_duel import _checkpoint_path, build_parser, main, play_episodes
 from vizdoom_training.sf_adapter import ACTION_SIZES
 from vizdoom_training.teacher import NO_OP
 
@@ -90,6 +90,11 @@ def test_episode_accounting_and_seeded_opponent_use_the_requested_slot():
     assert results[0]["players"][1]["reward"] == -0.5
     assert results[0]["players"][1]["deaths"] is None
     assert results[2]["players"][1]["truncated"]
+
+
+def test_cli_default_max_decisions_covers_competition_and_standard_matches():
+    args = build_parser().parse_args(["--model-dir", "model", "--output", "out.json"])
+    assert args.max_decisions == 2100
 
 
 def test_cli_refuses_to_replace_an_existing_report(tmp_path, monkeypatch):
