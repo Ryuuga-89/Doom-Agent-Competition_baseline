@@ -31,7 +31,7 @@ python3.12 -m zipfile -l "$OUT/minimal.zip"
 
 ## Sample Factory のチェックポイントを提出する
 
-Sample Factory 2.1.1 の標準 `doom_duel` 用で、学習時に `env_frameskip=4`・`wide_aspect_ratio=false`（標準入力形式 RGB CHW 128×72）のチェックポイントを使います。公開観測は学習時の入力形式に変換して CPU で推論します（補助入力の変換内訳は [SF Agent Profile](sf-agent-profile.md) を参照）。同じ学習の `config.json` と提出したい `.pth`（RL・BC→RL は `checkpoint_p0/` 内、標準モデルの BC は `student/checkpoint.pth`）を指定し、自身が学習したものなど信頼できるファイルを使ってください。 [Training の学習手順](../training/README.md)
+Sample Factory 2.1.1 の標準 `doom_duel` 用で、学習時に `env_frameskip=4`・`env_framestack=1`・`wide_aspect_ratio=false`（標準入力形式 RGB CHW 128×72）のチェックポイントを使います。`env_framestack` が `config.json` にない場合は既定値の `1` が使われます。公開観測は学習時の入力形式に変換して CPU で推論します（補助入力の変換内訳は [SF Agent Profile](sf-agent-profile.md) を参照）。同じ学習の `config.json` と提出したい `.pth`（RL・BC→RL は `checkpoint_p0/` 内、標準モデルの BC は `student/checkpoint.pth`）を指定し、自身が学習したものなど信頼できるファイルを使ってください。 [Training の学習手順](../training/README.md)
 
 提出テンプレートはモデルの行動分布からサンプリングするため、argmax を使う `vizdoom_training.evaluate_duel` と同じチェックポイントでも行動系列や評価結果が変わり得ます。
 
