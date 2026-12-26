@@ -12,14 +12,27 @@ ZIP_LIMIT = 100 * 1024**2
 EXPANDED_LIMIT = 1024**3
 
 
+_DUEL_CONTRACT = (
+    ("res_w", 128),
+    ("res_h", 72),
+    ("pixel_format", "CHW"),
+    ("wide_aspect_ratio", False),
+    ("env_frameskip", 4),
+)
+
+
 def make_submission(config: Path, checkpoint: Path, output: Path) -> None:
     config_bytes = config.read_bytes()
     settings = json.loads(config_bytes)
     if not isinstance(settings, dict) or settings.get("env") != "doom_duel":
         raise ValueError("config.json must describe a doom_duel checkpoint")
-    frameskip = settings.get("env_frameskip")
-    if type(frameskip) is not int or frameskip != 4:
-        raise ValueError("competition requires a checkpoint trained with env_frameskip=4")
+    for field, expected in _DUEL_CONTRACT:
+        actual = settings.get(field)
+        if type(actual) is not type(expected) or actual != expected:
+            raise ValueError(f"competition requires standard doom_duel {field}={expected!r}")
+    framestack = settings.get("env_framestack", 1)
+    if type(framestack) is not int or framestack != 1:
+        raise ValueError("competition requires standard doom_duel env_framestack=1")
 
     sources = {
         "agent.py": HERE / "agent.py",

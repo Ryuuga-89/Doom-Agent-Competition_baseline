@@ -35,8 +35,13 @@ class CheckpointPolicy:
     def __init__(self, config: Path, checkpoint: Path, deterministic=False):
         self.cfg = AttrDict(json.loads(config.read_text()))
         cfg = self.cfg
-        if (cfg.env != 'doom_duel' or cfg.res_w != 128 or cfg.res_h != 72
-                or cfg.pixel_format != 'CHW' or cfg.wide_aspect_ratio):
+        framestack = cfg.get('env_framestack', 1)
+        if (cfg.env != 'doom_duel'
+                or type(cfg.res_w) is not int or cfg.res_w != 128
+                or type(cfg.res_h) is not int or cfg.res_h != 72
+                or cfg.pixel_format != 'CHW'
+                or type(cfg.wide_aspect_ratio) is not bool or cfg.wide_aspect_ratio
+                or type(framestack) is not int or framestack != 1):
             raise ValueError('checkpoint does not match sf-doom-duel@1.0.0')
         if type(cfg.env_frameskip) is not int or cfg.env_frameskip < 1:
             raise ValueError('invalid checkpoint env_frameskip')

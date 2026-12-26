@@ -1,3 +1,4 @@
+import argparse
 from contextlib import nullcontext
 from hashlib import file_digest
 from pathlib import Path
@@ -8,11 +9,16 @@ import pytest
 pytest.importorskip("sample_factory")
 import gymnasium as gym
 import vizdoom
+from sample_factory import train as sf_train
+from sample_factory.algo.utils.context import global_env_registry
+from sample_factory.algo.utils.misc import ExperimentStatus
+from sample_factory.cfg.arguments import parse_full_cfg, parse_sf_args
 from sample_factory.utils.attr_dict import AttrDict
+from sf_examples.vizdoom.doom.doom_params import add_doom_env_args, doom_override_defaults
 from sf_examples.vizdoom.doom.multiplayer.doom_multiagent_wrapper import MultiAgentEnv
 
 from vizdoom_training import train_duel
-from vizdoom_training.duel_env import MAX_EPISODE_TICS, _make_duel, duel_timelimit, prepare_duel
+from vizdoom_training.duel_env import DUEL, MAX_EPISODE_TICS, _make_duel, duel_timelimit, prepare_duel
 
 
 def test_factory_seeds_only_the_first_reset_for_each_worker_vector_and_slot(monkeypatch):
@@ -50,18 +56,25 @@ def test_factory_seeds_only_the_first_reset_for_each_worker_vector_and_slot(monk
     (None, 4.0),
     (0.02, 0.02),
     (0.05, 0.05),
-    (1.5 / 2100, 1.5 / 2100),
+    (5.5 / 2100, 5.5 / 2100),
     ((MAX_EPISODE_TICS + 0.5) / 2100, (MAX_EPISODE_TICS + 0.5) / 2100),
 ])
 def test_accepts_time_limits_after_sf_truncation(minutes, expected):
     assert duel_timelimit(minutes) == expected
 
 
+def test_timelimit_minimum_tracks_frameskip():
+    assert duel_timelimit(9.5 / 2100, frameskip=8) == 9.5 / 2100
+    with pytest.raises(ValueError, match=r"timelimit.*9–1,073,741,823 tics"):
+        duel_timelimit(8.5 / 2100, frameskip=8)
+
+
 @pytest.mark.parametrize("minutes", [
-    0, -1, float("inf"), float("nan"), 0.5 / 2100, (MAX_EPISODE_TICS + 1) / 2100, 1e308,
+    0, -1, float("inf"), float("nan"), 0.5 / 2100, 1.5 / 2100, 0.002, 4.5 / 2100,
+    (MAX_EPISODE_TICS + 1) / 2100, 1e308,
 ])
 def test_factory_rejects_invalid_time_limit_before_building_env(minutes):
-    with pytest.raises(ValueError, match=r"timelimit.*1–1,073,741,823 tics"):
+    with pytest.raises(ValueError, match=r"timelimit.*5–1,073,741,823 tics"):
         _make_duel(None, "doom_duel", AttrDict(timelimit=minutes), None)
 
 
@@ -112,3 +125,77 @@ def test_engine_is_validated_before_runner_can_overwrite_experiment(monkeypatch)
     monkeypatch.setattr(train_duel, "make_runner", lambda _: pytest.fail("created runner before checking engine"))
     with pytest.raises(ValueError, match="BATTLE_VIZDOOM_PATH"):
         train_duel.run_duel_rl(cfg)
+
+
+def _parse_cli_cfg(argv):
+    parser, _ = parse_sf_args(argv=argv)
+    add_doom_env_args(parser)
+    doom_override_defaults(parser)
+    return parse_full_cfg(parser, argv)
+
+
+@pytest.mark.parametrize("restart_behavior", ["resume", "restart", "overwrite"])
+def test_make_duel_and_run_duel_rl_support_all_restart_behaviors(tmp_path, monkeypatch, restart_behavior):
+    cli_cfg = _parse_cli_cfg([
+        "--env=doom_duel",
+        f"--train_dir={tmp_path}",
+        "--experiment=exp",
+        "--seed=42",
+        f"--restart_behavior={restart_behavior}",
+        "--serial_mode=True",
+    ])
+    assert isinstance(cli_cfg, argparse.Namespace)
+    seen = []
+
+    def fake_make_env(spec, env_name, cfg, env_config, render_mode=None, **kwargs):
+        assert isinstance(cfg, AttrDict)
+        assert "fps" in cfg
+        assert cfg.get("seed") == 42
+        seen.append(cfg)
+        return object()
+
+    monkeypatch.setattr("vizdoom_training.duel_env.doom_utils.make_doom_env_from_spec", fake_make_env)
+    _make_duel(None, DUEL, cli_cfg, AttrDict(worker_index=0, vector_index=0))
+    assert len(seen) == 1
+
+    class FakeRunner:
+        def __init__(self, cfg):
+            self.cfg = cfg
+
+        def init(self):
+            assert isinstance(self.cfg, AttrDict)
+            assert self.cfg.get("seed") == 42
+            global_env_registry()[DUEL](DUEL, self.cfg, AttrDict(worker_index=0, vector_index=0))
+            return ExperimentStatus.SUCCESS
+
+        def run(self):
+            return ExperimentStatus.SUCCESS
+
+    monkeypatch.setattr(sf_train, "SerialRunner", FakeRunner)
+    monkeypatch.setattr(sf_train, "ParallelRunner", FakeRunner)
+    monkeypatch.setattr(train_duel, "prepare_duel", lambda: nullcontext(
+        (lambda env_name, cfg, env_config: _make_duel(None, env_name, cfg, env_config), {"path": "x", "sha256": "y"})
+    ))
+    monkeypatch.setattr(train_duel, "register_vizdoom_models", lambda: None)
+    monkeypatch.setitem(global_env_registry(), DUEL, None)
+
+    assert train_duel.run_duel_rl(cli_cfg) == ExperimentStatus.SUCCESS
+    assert len(seen) == 2
+
+
+def test_short_timelimit_rejected_before_overwrite_deletes_experiment(tmp_path, monkeypatch):
+    exp_dir = tmp_path / "exp"
+    exp_dir.mkdir()
+    marker = exp_dir / "keep.txt"
+    marker.write_text("existing")
+    cfg = _parse_cli_cfg([
+        "--env=doom_duel",
+        f"--train_dir={tmp_path}",
+        "--experiment=exp",
+        "--restart_behavior=overwrite",
+        "--timelimit=0.002",
+    ])
+    monkeypatch.setattr(train_duel, "make_runner", lambda _: pytest.fail("created runner for invalid timelimit"))
+    with pytest.raises(ValueError, match=r"timelimit.*5–1,073,741,823 tics"):
+        train_duel.run_duel_rl(cfg)
+    assert marker.exists()

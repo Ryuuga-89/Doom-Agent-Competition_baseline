@@ -130,7 +130,7 @@ ldd "$BATTLE_VIZDOOM_PATH"
 
 この手順では、標準 `doom_duel` の `ssl2` シナリオで、同じ方策を使う AI 2 体が対戦します。Student の観測は RGB 画像（`uint8[3,72,128]`）と補助入力（`float32[23]`）です。行動は 7 成分の離散値（各選択肢数 `3, 3, 8, 2, 2, 2, 21`）で、4 tic ごとに選びます。シナリオは Sample Factory に同梱されています。
 
-試合時間は既定で **4 分**（8,400 tic・2,100 判断）です。大会本番（`competition-ai-vs-ai@1.0.0`）は **2 分**（4,200 tic・1,050 判断）のため、大会と試合時間を合わせたい場合は `--timelimit=2.0` を指定します。どちらの設定で学習したチェックポイントも、観測・行動契約（`env_frameskip=4` など）が一致していれば `make_submission.py` で提出 ZIP に梱包できます。`--timelimit` に分単位で指定した値は `int(timelimit * 60 * 35)` で 1〜1,073,741,823 tic に収まる必要があります。 [大会の対戦条件](../docs/competition.md#対戦条件)
+試合時間は既定で **4 分**（8,400 tic・2,100 判断）です。大会本番（`competition-ai-vs-ai@1.0.0`）は **2 分**（4,200 tic・1,050 判断）のため、大会と試合時間を合わせたい場合は `--timelimit=2.0` を指定します。どちらの設定で学習したチェックポイントも、観測・行動契約（`env_frameskip=4` など）が一致していれば `make_submission.py` で提出 ZIP に梱包できます。`--timelimit` に分単位で指定した値は `int(timelimit * 60 * 35)` で `env_frameskip + 1`〜1,073,741,823 tic（既定の `env_frameskip=4` では 5〜1,073,741,823 tic）に収まる必要があります。 [大会の対戦条件](../docs/competition.md#対戦条件)
 
 ### 短い PPO 学習を開始する
 

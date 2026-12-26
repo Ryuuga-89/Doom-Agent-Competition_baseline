@@ -178,15 +178,35 @@ def cleanup_containers(labels, *, before_remove=None):
     states = {info['Name'].lstrip('/'): info['State'] for info in records}
     if before_remove is not None:
         before_remove(states)
-    for container_id, info in zip(ids, records, strict=True):
+    owned = sorted(zip(ids, records, strict=True), key=lambda item: (item[1]['Name'] != runtime, item[1]['Name']))
+    for container_id, info in owned:
         try:
             logs[info['Name'].lstrip('/')] = docker('logs', '--tail', '15', container_id, timeout=5)[-3000:]
         except Exception:
             pass
+    servers = [container_id for container_id, info in owned if info['Name'] == runtime]
+    agents = [container_id for container_id, info in owned if info['Name'] != runtime]
+    server_stopped = True
+    for container_id in servers:
         try:
             docker('rm', '--force', '--volumes', container_id, timeout=10)
         except Exception:
             remaining.append(container_id)
+            server_stopped = False
+    if server_stopped and servers and agents:
+        present = set(docker('ps', '-aq', '--no-trunc', *filters).splitlines())
+        still_present = [container_id for container_id in servers if container_id in present]
+        if still_present:
+            remaining.extend(still_present)
+            server_stopped = False
+    if server_stopped:
+        for container_id in agents:
+            try:
+                docker('rm', '--force', '--volumes', container_id, timeout=10)
+            except Exception:
+                remaining.append(container_id)
+    else:
+        remaining.extend(agents)
     # Confirm against the daemon even when every rm appeared successful.
     remaining = sorted(set(remaining + docker('ps', '-aq', '--no-trunc', *filters).splitlines()))
     return states, logs, remaining

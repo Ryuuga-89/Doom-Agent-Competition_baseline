@@ -48,3 +48,8 @@ def test_checkpoint_inference_matches_sf(tmp_path):
     (tmp_path / 'config.json').write_text(json.dumps(config))
     with pytest.raises(ValueError, match='does not match'):
         CheckpointPolicy(tmp_path / 'config.json', tmp_path / 'checkpoint.pth')
+    config['wide_aspect_ratio'] = False
+    config['env_framestack'] = 4
+    (tmp_path / 'config.json').write_text(json.dumps(config))
+    with pytest.raises(ValueError, match='does not match'):
+        CheckpointPolicy(tmp_path / 'config.json', tmp_path / 'checkpoint.pth')
