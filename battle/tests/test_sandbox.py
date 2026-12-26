@@ -1,5 +1,6 @@
 """Policy rejection and cleanup behavior without a Docker daemon."""
 
+from collections import deque
 import json
 from pathlib import Path
 import signal
@@ -12,7 +13,14 @@ from pydantic import ValidationError
 
 from vizdoom_battle import sandbox
 from vizdoom_battle.match_config import MatchConfig
-from vizdoom_battle.participant_control import ParticipantState, PreparationError, PreparationPolicy
+from vizdoom_battle.participant_control import (
+    FAILED,
+    ParticipantControl,
+    ParticipantState,
+    PreparationError,
+    PreparationPolicy,
+    READY,
+)
 from vizdoom_battle.sandbox import SandboxPolicy, verify
 
 
@@ -168,6 +176,93 @@ def test_competition_prepare_rechecks_ready_after_slow_inspect(monkeypatch, tmp_
     else:
         assert stopped.value.slot is None
         assert start.failures == {}
+
+
+def _fake_control(slot, packets=()):
+    queue = deque(packets)
+
+    class Peer:
+        closed = False
+
+        def recv(self, _size):
+            if not queue:
+                raise BlockingIOError
+            return queue.popleft()
+
+        def close(self):
+            self.closed = True
+
+    class Listener:
+        def accept(self):
+            raise BlockingIOError
+
+    control = object.__new__(ParticipantControl)
+    control.slot = slot
+    control.state = ParticipantState.PREPARING
+    control.listener = Listener()
+    control.peer = Peer()
+    control.packets = queue
+    return control
+
+
+def test_competition_prepare_drains_explicit_failure_arriving_during_inspect(monkeypatch, tmp_path):
+    start = sandbox._SynchronizedStart(tmp_path, PreparationPolicy(), ['server', 'a', 'b'], tmp_path,
+                                       competition=True)
+    start.started_slots = [0, 1]
+    start.controls = {0: _fake_control(0), 1: _fake_control(1)}
+
+    def inspect(*args, **kwargs):
+        start.controls[0].packets.append(FAILED)
+        return json.dumps([
+            {'State': {'Running': False, 'OOMKilled': False}},
+            {'State': {'Running': True, 'OOMKilled': False}},
+        ])
+
+    monkeypatch.setattr(sandbox, 'docker', inspect)
+    with pytest.raises(PreparationError) as exc:
+        start.check_competition(inspect_now=True)
+    assert exc.value.reason == 'participant_prepare_failed'
+    assert exc.value.slot == 0
+    assert start.failures == {0: {'slot': 0, 'phase': 'prepare', 'reason': 'participant_prepare_failed'}}
+
+
+@pytest.mark.parametrize('stopping', [False, True])
+@pytest.mark.parametrize('inspect_times_out', [False, True])
+def test_competition_prepare_preserves_double_explicit_failures_during_inspect(
+        monkeypatch, tmp_path, stopping, inspect_times_out):
+    start = sandbox._SynchronizedStart(tmp_path, PreparationPolicy(), ['server', 'a', 'b'], tmp_path,
+                                       competition=True)
+    start.started_slots = [0, 1]
+    start.controls = {0: _fake_control(0, (FAILED,)), 1: _fake_control(1)}
+
+    def inspect(*args, **kwargs):
+        start.controls[1].packets.append(FAILED)
+        if inspect_times_out:
+            raise subprocess.TimeoutExpired('docker inspect', kwargs['timeout'])
+        return json.dumps([{'State': {'Running': False, 'OOMKilled': False}}] * 2)
+
+    monkeypatch.setattr(sandbox, 'docker', inspect)
+    with pytest.raises(PreparationError) as exc:
+        start.check_competition(inspect_now=True, stopping=stopping)
+    assert exc.value.reason == 'participant_prepare_failed'
+    assert start.failures == {
+        0: {'slot': 0, 'phase': 'prepare', 'reason': 'participant_prepare_failed'},
+        1: {'slot': 1, 'phase': 'prepare', 'reason': 'participant_prepare_failed'},
+    }
+    assert start.container_state_error == ('TimeoutExpired' if inspect_times_out else None)
+
+
+@pytest.mark.parametrize('packets', [(READY,), (READY, b'')])
+def test_competition_prepare_stopping_ignores_late_ready_and_disconnect(monkeypatch, tmp_path, packets):
+    start = sandbox._SynchronizedStart(tmp_path, PreparationPolicy(), ['server', 'a', 'b'], tmp_path,
+                                       competition=True)
+    start.started_slots = [0, 1]
+    start.controls = {0: _fake_control(0, packets), 1: _fake_control(1)}
+    monkeypatch.setattr(sandbox, 'docker', Mock(return_value=json.dumps(
+        [{'State': {'Running': True, 'OOMKilled': False}}] * 2)))
+    start.check_competition(inspect_now=True, stopping=True)
+    assert start.states == [ParticipantState.PREPARING, ParticipantState.PREPARING]
+    assert start.failures == {}
 
 
 def test_competition_oom_after_release_before_start(monkeypatch, tmp_path):

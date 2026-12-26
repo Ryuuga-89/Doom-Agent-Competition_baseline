@@ -233,21 +233,52 @@ class _SynchronizedStart:
                 if not was_ready and control.state == ParticipantState.READY and time.monotonic() >= self.deadline:
                     readiness_unverified = True
 
-        if not self.released and not stopping:
+        def drain_preparing(*, explicit_only=False):
+            if self.released:
+                return
             for slot, control in self.controls.items():
-                poll(slot, control)
+                if control.peer is None or control.state != ParticipantState.PREPARING:
+                    continue
+                if not explicit_only:
+                    poll(slot, control)
+                    continue
+                try:
+                    control.poll()
+                except PreparationError as exc:
+                    if exc.reason in ('participant_prepare_failed', 'participant_protocol_error'):
+                        errors.append(exc)
+                        self.record_failure(slot, exc.reason)
+                        self.states[slot] = control.state
+                    else:
+                        control.state = ParticipantState.PREPARING
+                else:
+                    if control.state == ParticipantState.READY:
+                        control.state = ParticipantState.PREPARING
+
+        if not self.released:
+            if stopping:
+                drain_preparing(explicit_only=True)
+            else:
+                for slot, control in self.controls.items():
+                    poll(slot, control)
         inspected = True
         if self.started_slots and (at_deadline or inspect_now or time.monotonic() >= self.next_inspect):
             names = [self.names[slot + 1] for slot in self.started_slots]
             try:
-                records = json.loads(docker('inspect', *names, timeout=2.) if at_deadline or inspect_now
-                                     else self.docker('inspect', *names))
+                try:
+                    output = (docker('inspect', *names, timeout=2.) if at_deadline or inspect_now
+                              else self.docker('inspect', *names))
+                finally:
+                    # An explicit PREPARE failure can arrive even when Docker inspection fails.
+                    drain_preparing(explicit_only=stopping)
+                records = json.loads(output)
                 for slot, record in zip(self.started_slots, records, strict=True):
                     state = record['State']
                     if not state['Running'] and state['OOMKilled']:
-                        self.record_failure(slot, 'oom')
+                        self.states[slot] = ParticipantState.FAILED
+                        self.failures[slot] = {'slot': slot, 'phase': self.phase, 'reason': 'oom'}
                         errors.append(PreparationError('participant_exited', slot))
-                    elif not state['Running'] and not self.released:
+                    elif not state['Running'] and not self.released and slot not in self.failures:
                         self.states[slot] = ParticipantState.FAILED
                         errors.append(PreparationError('participant_exited', slot))
             except (OSError, RuntimeError, subprocess.TimeoutExpired, ValueError, KeyError) as exc:
