@@ -8,9 +8,9 @@ ViZDoom の 1 対 1 対戦で自作 AI エージェントを競わせる **Doom 
 
 大会開始時に GitHub でこのリポジトリを公開し、整備完了時の `main` コミットを配布版として公式 traQ チャンネルで案内します。コードの利用範囲は [今回の大会への参加](LICENSE.md) です。
 
-1. **参加登録する** — 公式 traQ チャンネル（[#team/Kaggle/competition/DAC-2026](https://q.trap.jp/channels/team/Kaggle/competition/DAC-2026)）の運営案内に掲載する参加登録フォームから登録します（締切：2027-01-09(土) 00:00 JST 未満）。登録後、traQ DM で個別提出フォルダ、別の DM で結果ページの認証情報が届きます。
+1. **参加登録する** — 公式 traQ チャンネル（[#team/Kaggle/competition/DAC-2026](https://q.trap.jp/channels/team/Kaggle/competition/DAC-2026)）の運営案内に掲載する参加登録フォームから登録します（締切：2027-01-10(日) 00:00 JST 未満）。登録後、traQ DM で個別提出フォルダ、別の DM で結果ページの認証情報が届きます。
 2. **Agent を作って ZIP にまとめる** — [提出形式と ZIP の作り方](docs/competition.md) に沿って、最小の RandomAgent 例、Sample Factory モデル、または独自 Python Agent を ZIP に梱包します。
-3. **提出して検証結果を確認する** — 個別提出フォルダに `.zip` を 1 つだけ置き、traQ DM で形式検証・動作検証の合格を確認します（最終 ZIP 締切：2027-01-09(土) 22:00 JST）。
+3. **提出して検証結果を確認する** — 個別提出フォルダに `.zip` を 1 つだけ置き、traQ DM で形式検証・動作検証の合格を確認します（最終 ZIP 締切：2027-01-10(日) 22:00 JST）。
 4. **結果を確認する** — 公式 traQ チャンネルの速報に載る各回の結果ページリンクから閲覧します（結果の案内ページ：[https://dac.ryuuga.dev/](https://dac.ryuuga.dev/)）。
 
 個別提出フォルダの URL や閲覧パスワードはチャンネルに載せないでください。個別相談は `ryuuga89` へ traQ DM で連絡してください。
@@ -26,5 +26,5 @@ ViZDoom の 1 対 1 対戦で自作 AI エージェントを競わせる **Doom 
 
 ## 開発・設計情報
 
-- 設計・開発フロー：[アーキテクチャ](docs/architecture.md) · [Training の方針](docs/training-guidelines.md) · [開発フロー](docs/agent-workflow.md) · [`AGENTS.md`](AGENTS.md)
+- 設計：[アーキテクチャ](docs/architecture.md) · [Training の方針](docs/training-guidelines.md)
 - 各プロジェクト README：[Battle](battle/README.md) · [Training](training/README.md) · [Human](human/README.md) · [Ingress](ingress/README.md) · [Web Human](web/README.md)
