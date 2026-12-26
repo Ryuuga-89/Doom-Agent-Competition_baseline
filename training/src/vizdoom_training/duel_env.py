@@ -15,6 +15,7 @@ from tempfile import TemporaryDirectory
 import gymnasium as gym
 from numpy.random import SeedSequence
 import vizdoom
+from sample_factory.cfg.arguments import cfg_dict
 from sample_factory.utils.utils import log
 from sf_examples.vizdoom.doom import doom_utils
 from sf_examples.vizdoom.doom.multiplayer.doom_multiagent_wrapper import MultiAgentEnv
@@ -39,15 +40,18 @@ class _SeededPlayer(gym.Wrapper):
         return self.env.reset(**kwargs)
 
 
-def duel_timelimit(minutes: float | None) -> float:
+def duel_timelimit(minutes: float | None, *, frameskip: int = 4) -> float:
+    if type(frameskip) is not int or not 1 <= frameskip < MAX_EPISODE_TICS:
+        raise ValueError(f"env_frameskip must be an integer in 1–{MAX_EPISODE_TICS - 1:,} (got {frameskip!r})")
+    min_tics = frameskip + 1
     if minutes is None:
         minutes = doom_utils.doom_env_by_name(DUEL).timelimit
     try:
         tics = int(minutes * 60 * 35)  # Same order of operations as SF's set_episode_timeout.
     except (TypeError, OverflowError, ValueError):
         tics = 0
-    if not 1 <= tics <= MAX_EPISODE_TICS:
-        raise ValueError(f"timelimit must be finite and convert to 1–{MAX_EPISODE_TICS:,} tics at 35 Hz "
+    if not min_tics <= tics <= MAX_EPISODE_TICS:
+        raise ValueError(f"timelimit must be finite and convert to {min_tics}–{MAX_EPISODE_TICS:,} tics at 35 Hz "
                          f"(in minutes, got {minutes!r})")
     return minutes
 
@@ -119,8 +123,10 @@ def prepare_duel():
 
 
 def _make_duel(spec, env_name, cfg, env_config, render_mode=None, *, game_seed=None, players=None, **kwargs):
-    # Sample Factory can replace cfg with values from a checkpoint before creating the env.
-    duel_timelimit(cfg.timelimit)
+    # Sample Factory leaves cfg as an argparse.Namespace on restart/overwrite,
+    # or replaces it with an AttrDict from a checkpoint on resume.
+    cfg = cfg_dict(cfg)
+    duel_timelimit(cfg.timelimit, frameskip=cfg.get("env_frameskip", 4))
     if game_seed is None and cfg.get("seed") is not None:
         coordinates = env_config or {}
         entropy = [cfg.seed, coordinates.get("worker_index", 0), coordinates.get("vector_index", 0)]

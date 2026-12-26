@@ -83,7 +83,7 @@ ldd "$BATTLE_VIZDOOM_PATH"
 
 この手順では、標準 `doom_duel` の `ssl2` シナリオで、同じ方策を使う AI 2 体が対戦します。Student の観測は RGB 画像（`uint8[3,72,128]`）と補助入力（`float32[23]`）です。行動は 7 成分の離散値（各選択肢数 `3, 3, 8, 2, 2, 2, 21`）で、4 tic ごとに選びます。シナリオは Sample Factory に同梱されています。
 
-試合時間は既定で4分です。`--timelimit` に分単位で指定した値は `int(timelimit * 60 * 35)` で 1〜1,073,741,823 tic に収まる必要があります。
+試合時間は既定で4分です。`--timelimit` に分単位で指定した値は `int(timelimit * 60 * 35)` で `env_frameskip + 1`〜1,073,741,823 tic（既定の `env_frameskip=4` では 5〜1,073,741,823 tic）に収まる必要があります。
 
 ### 短い PPO 学習を開始する
 
