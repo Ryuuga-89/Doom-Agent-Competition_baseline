@@ -145,7 +145,7 @@ uv run --project battle --locked python -m vizdoom_battle.evaluation \
   --output "$RUN/evaluation.json"
 ```
 
-結果の `completed` が `true` なら完走です。行動の応答時間が気になる場合は `competition.action_timeouts` を確認してください。途中で停止したときは、同じ `STATE_DIR` で [試合の回収手順](evaluation.md#matchconfigと呼び出し) に従ってください。両方を自作 Agent にしたい場合は、もう一方の ZIP からもイメージを作り、`$RANDOM_IMAGE` の代わりに指定します。
+結果の `completed` が `true` なら完走です。行動の応答時間が気になる場合は `competition.action_timeouts` を確認してください。途中で停止したときは、リポジトリ直下から同じ `STATE_DIR` で `uv run --project battle --locked python -m vizdoom_battle.orchestrator --state-dir "$STATE_DIR" --recover` を実行して回収してください（詳細は [試合の回収手順](evaluation.md#matchconfigと呼び出し) を参照）。両方を自作 Agent にしたい場合は、もう一方の ZIP からもイメージを作り、`$RANDOM_IMAGE` の代わりに指定します。
 
 ## 対戦条件
 
