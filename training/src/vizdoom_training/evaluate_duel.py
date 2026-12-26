@@ -88,7 +88,7 @@ def _file_sha256(path: Path) -> str:
         return file_digest(stream, "sha256").hexdigest()
 
 
-def main() -> None:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model-dir", required=True, type=Path, help="BC output or SF experiment directory")
     parser.add_argument("--checkpoint", type=Path, help="evaluate this file instead of the default checkpoint")
@@ -99,7 +99,12 @@ def main() -> None:
     parser.add_argument("--opponent-seed", type=int, default=42, help="starting action RNG seed for a random opponent")
     parser.add_argument("--episodes", type=int, default=2)
     parser.add_argument("--timelimit", type=float, default=0.1, help="Doom match time limit in minutes")
-    parser.add_argument("--max-decisions", type=int, default=1024, help="maximum decisions per episode")
+    parser.add_argument("--max-decisions", type=int, default=2100, help="maximum decisions per episode")
+    return parser
+
+
+def main() -> None:
+    parser = build_parser()
     args = parser.parse_args()
     if args.episodes < 1 or args.max_decisions < 1 or args.opponent_seed < 0:
         parser.error("episode and decision counts must be positive and the opponent seed nonnegative")
