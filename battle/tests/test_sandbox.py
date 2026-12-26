@@ -227,7 +227,9 @@ def test_competition_prepare_drains_explicit_failure_arriving_during_inspect(mon
 
 
 @pytest.mark.parametrize('stopping', [False, True])
-def test_competition_prepare_preserves_double_explicit_failures_during_inspect(monkeypatch, tmp_path, stopping):
+@pytest.mark.parametrize('inspect_times_out', [False, True])
+def test_competition_prepare_preserves_double_explicit_failures_during_inspect(
+        monkeypatch, tmp_path, stopping, inspect_times_out):
     start = sandbox._SynchronizedStart(tmp_path, PreparationPolicy(), ['server', 'a', 'b'], tmp_path,
                                        competition=True)
     start.started_slots = [0, 1]
@@ -235,6 +237,8 @@ def test_competition_prepare_preserves_double_explicit_failures_during_inspect(m
 
     def inspect(*args, **kwargs):
         start.controls[1].packets.append(FAILED)
+        if inspect_times_out:
+            raise subprocess.TimeoutExpired('docker inspect', kwargs['timeout'])
         return json.dumps([{'State': {'Running': False, 'OOMKilled': False}}] * 2)
 
     monkeypatch.setattr(sandbox, 'docker', inspect)
@@ -245,6 +249,7 @@ def test_competition_prepare_preserves_double_explicit_failures_during_inspect(m
         0: {'slot': 0, 'phase': 'prepare', 'reason': 'participant_prepare_failed'},
         1: {'slot': 1, 'phase': 'prepare', 'reason': 'participant_prepare_failed'},
     }
+    assert start.container_state_error == ('TimeoutExpired' if inspect_times_out else None)
 
 
 @pytest.mark.parametrize('packets', [(READY,), (READY, b'')])

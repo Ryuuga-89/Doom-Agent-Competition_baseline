@@ -265,9 +265,13 @@ class _SynchronizedStart:
         if self.started_slots and (at_deadline or inspect_now or time.monotonic() >= self.next_inspect):
             names = [self.names[slot + 1] for slot in self.started_slots]
             try:
-                records = json.loads(docker('inspect', *names, timeout=2.) if at_deadline or inspect_now
-                                     else self.docker('inspect', *names))
-                drain_preparing(explicit_only=stopping)
+                try:
+                    output = (docker('inspect', *names, timeout=2.) if at_deadline or inspect_now
+                              else self.docker('inspect', *names))
+                finally:
+                    # An explicit PREPARE failure can arrive even when Docker inspection fails.
+                    drain_preparing(explicit_only=stopping)
+                records = json.loads(output)
                 for slot, record in zip(self.started_slots, records, strict=True):
                     state = record['State']
                     if not state['Running'] and state['OOMKilled']:
